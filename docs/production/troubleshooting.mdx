@@ -15,6 +15,9 @@ Look up specific codes in [error codes](/docs/production/error-codes). For the p
   <AccordionItem title="Submission returns 422 YIR_NO_EXECUTABLE_ROUTE">
     No channel can run this exact request right now. Quote it and check `supply`. Remove a restrictive `routing.only` or `variants`, or try other parameters.
   </AccordionItem>
+  <AccordionItem title="Submission returns 422 YIR_MODEL_UNAVAILABLE">
+    Every channel for this model is down; the request itself is fine. Do not retry in a loop: wait the number of seconds in `Retry-After` before submitting again, or switch to another model for now.
+  </AccordionItem>
   <AccordionItem title="The submit request timed out">
     Resend the identical request with the same idempotency key. You will get the original Job if it was accepted. A new key could create a second Job and a second charge.
   </AccordionItem>
