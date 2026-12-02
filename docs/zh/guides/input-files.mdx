@@ -7,15 +7,17 @@ description: 用 Files API 上传参考图片、视频和音频，或直接传�
 
 ## 公开 URL
 
-在 `input.references`（视频的 `input.image` 同样适用）中传 `{ "role": "...", "url": "https://..." }`。提交时 Yir 下载一次并存为输入文件，每次尝试和渠道切换都读取同一份字节：
+在 `input.references`（视频的 `input.image` 同样适用）中传 `{ "role": "...", "url": "https://..." }`。提交时只检查 URL 格式并立即返回 Job，随后 Yir 下载一次并存为输入文件，每次尝试和渠道切换都读取同一份字节：
 
-- 仅 HTTPS，最长 2,048 个字符；最多跟随 3 次跳转，拒绝内网与保留地址。
+- 仅 HTTPS、443 端口、使用域名，最长 2,048 个字符；拒绝 IP 地址、内网与保留地址，最多跟随 3 次跳转。
 - 最大 100 MiB，媒体类型按文件内容识别。
-- 无法导入的 URL 返回 `400 YIR_INVALID_REQUEST` 并指明对应参考；仅远端超时、连接失败、HTTP 429 和 5xx 时 `retryable` 为 `true`。
-- 每个账户同时最多导入 16 个 URL，每个参考单独计数。URL 最多等待 20 秒名额，之后请求返回 `429 YIR_RATE_LIMITED` 与 `Retry-After`，不创建 Job，也不收费。重试时沿用原 `Idempotency-Key`。
+- URL 下载失败或媒体不符合模型要求时，Job 以 `failed` 结束，错误码 `YIR_INPUT_REJECTED`，消息指明对应参考，不收费。远端超时和 5xx 会先重试再判失败。
+- 失败的 Job 占用原 `Idempotency-Key`，修正 URL 后请换新键提交。
+- 含 URL 视频或音频参考时，`max_cost` 与余额在文件测量后检查，超出时 Job 失败、不收费。
+- `duration: "auto"` 需要已测量的参考视频，请用 `file_id` 传入。
 - 报价不下载 URL，依赖输入媒体的价格只是估算。
 
-文件超过 100 MiB、需要按实际媒体精确报价、源文件不能公开访问，或批量任务复用同一批参考时，请使用 Files API：上传一次后在每个 Job 中传 `file_id`，提交时不再导入 URL。TypeScript SDK 与 Vercel AI SDK 适配器只发送 `file_id` 参考。
+文件超过 100 MiB、需要按实际媒体精确报价、源文件不能公开访问，或批量任务复用同一批参考时，请使用 Files API：上传一次后在每个 Job 中传 `file_id`，不再下载 URL。TypeScript SDK 与 Vercel AI SDK 适配器只发送 `file_id` 参考。
 
 ## 限制
 

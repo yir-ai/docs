@@ -51,7 +51,7 @@ HTTP 调用立即返回。生成请求以这种方式被拒绝时，不会创建
 | `YIR_BUDGET_EXCEEDED` | 422 | 请求的 `max_cost` 低于所有可用渠道的当前估价，消息给出最低估价。价格会变，之前能通过的上限现在可能失败。 | 重新报价；接受新价格就在新请求中调高 `max_cost`，否则换更便宜的模型或规格。 |
 | `YIR_NO_EXECUTABLE_ROUTE` | 422 | 当前没有渠道能在约束内执行此请求。 | `retryable` 为 `true` 时按退避稍后重试；支持此请求的渠道暂时全部故障时，响应带 `Retry-After`（1–30 分钟），等待这么久再提交。为 `false` 时放宽 `routing`、调整参数或换模型。报价可查看 `supply`。 |
 | `YIR_FIDELITY_EXCLUDED` | 422 | 该规格的所有渠道都低于请求的 `routing.fidelity`。 | 降低 `fidelity`，或换模型、换规格。见[规格真实性](/zh/docs/concepts/routing#规格真实性)。 |
-| `YIR_RATE_LIMITED` | 429 | 以下任一情况：<br />• 该 API Key 超出每分钟请求上限，任意网关端点都可能返回。<br />• 账户进行中的 Job 过多。<br />• 生成请求等不到参考 URL 的导入名额。 | • 每分钟上限：按响应头 `Retry-After` 的秒数等待后重试，见[请求频率上限](#请求频率上限)。<br />• 进行中的 Job 过多：等待其结束。<br />• URL 导入：见[公开 URL](/zh/docs/guides/input-files#公开-url)。 |
+| `YIR_RATE_LIMITED` | 429 | 以下任一情况：<br />• 该 API Key 超出每分钟请求上限，任意网关端点都可能返回。<br />• 账户进行中的 Job 过多。 | • 每分钟上限：按响应头 `Retry-After` 的秒数等待后重试，见[请求频率上限](#请求频率上限)。<br />• 进行中的 Job 过多：等待其结束。 |
 | `YIR_TEMPORARILY_UNAVAILABLE` | 503 | 临时的服务问题。 | 退避重试；提交请求请复用同一个幂等键。 |
 
 ### 请求频率上限
@@ -64,7 +64,7 @@ HTTP 调用立即返回。生成请求以这种方式被拒绝时，不会创建
 | 报价：`POST /v1/images/quotes`、`/v1/videos/quotes`、`/v1/audio/quotes`（及旧名 `/v1/music/quotes`）、`/v1/3d/quotes`、`/v1/quotes` | 每分钟 1,500 次 |
 | 写入：`POST /v1/images/generations`、`/v1/videos/generations`、`/v1/audio/generations`（及旧名 `/v1/music/generations`）、`/v1/3d/generations`、`/v1/files`、`/v1/files/{id}/complete`、`/v1/jobs/{id}/cancel` | 每分钟 600 次 |
 
-按固定的一分钟窗口计数。超出上限时返回 `429` 与 `YIR_RATE_LIMITED`（`retryable: true`，`action: retry_later`），并带以秒为单位的 `Retry-After` 响应头；不会创建任何资源，也不收费。进行中 Job 过多导致的 `429` 不带 `Retry-After`。URL 导入导致的 `429` 与这些每分钟上限无关，见[公开 URL](/zh/docs/guides/input-files#公开-url)。触发上限时先检查客户端是否有循环；正常流量确实需要更高上限请联系支持。
+按固定的一分钟窗口计数。超出上限时返回 `429` 与 `YIR_RATE_LIMITED`（`retryable: true`，`action: retry_later`），并带以秒为单位的 `Retry-After` 响应头；不会创建任何资源，也不收费。进行中 Job 过多导致的 `429` 不带 `Retry-After`。触发上限时先检查客户端是否有循环；正常流量确实需要更高上限请联系支持。
 
 Yir 内容安全审核多次确认拦截后，可能暂停提交新 Job 24 小时。错误消息给出自动恢复的 UTC 时间，`Retry-After` 给出重试前应等待的秒数。期间仍可登录、查看账单和查询已有 Job。
 
@@ -75,7 +75,7 @@ Yir 内容安全审核多次确认拦截后，可能暂停提交新 Job 24 小�
 | 错误码 | 含义 | 处理方式 |
 | --- | --- | --- |
 | `YIR_EXECUTION_FAILED` | 所有可用尝试均失败，或 Yir 在发起尝试前未能准备好输入文件（此时 `action` 为 `contact_support`）。 | 检查提示词和输入后提交新请求；持续出现请联系支持。 |
-| `YIR_INPUT_REJECTED` | 渠道拒绝了请求参数或输入素材，例如参考视频低于模型的像素下限。`provider_error` 给出渠道的原因。渠道未计费的被拒尝试不收费。 | 不可重试（`action: modify_input`），按 `provider_error.message` 修正输入或参数后提交新请求。 |
+| `YIR_INPUT_REJECTED` | 参考 URL 无法下载或媒体不符合模型要求（消息指明对应参考），或渠道拒绝了请求参数或输入素材，例如参考视频低于模型的像素下限。`provider_error` 给出渠道的原因。渠道未计费的被拒尝试不收费。 | 不可重试（`action: modify_input`），按 `provider_error.message` 修正输入或参数后提交新请求。 |
 | `YIR_CONTENT_REJECTED` | Job 被内容安全检测拒绝：Yir 在提交前对参考图的检测、渠道对提示词、参考图或生成结果的审核，或 Yir 对无审核渠道图片结果的检测（见[内容安全](/zh/docs/concepts/task-lifecycle#内容安全)）。Yir 不会再切换到其他渠道。提交前被拦截，或渠道未对该尝试计费时不收费；渠道对该尝试计了费时（无论是拒绝提示词或参考图，还是生成后拒绝结果），按该上游实际费用 × 你的折扣收费，且不交付结果。Job 状态仍为 `failed`，Console 将其标为「内容拦截」，不计入成功率和失败率。 | 不可重试（`action: modify_input`），请让终端用户修改提示词或参考图后提交新请求。 |
 | `YIR_NO_EXECUTABLE_ROUTE` | 准入后没有渠道能执行，或所有可用渠道均已用尽。 | 稍后重新提交，或放宽 `routing`。 |
 | `YIR_TEMPORARILY_UNAVAILABLE` | 容量或网络问题导致无法执行。 | 稍后重新提交。 |

@@ -7,15 +7,17 @@ Give each image, video, or audio reference as either a `file_id` from the Files 
 
 ## Public URLs
 
-Pass `{ "role": "...", "url": "https://..." }` in `input.references` (or `input.image` for video). At submission, Yir downloads the URL once and stores it as an input file, so every attempt and fallback reads the same bytes:
+Pass `{ "role": "...", "url": "https://..." }` in `input.references` (or `input.image` for video). The submission only checks the URL format and returns the Job right away. Yir then downloads the URL once and stores it as an input file, so every attempt and fallback reads the same bytes:
 
-- HTTPS only, up to 2,048 characters. At most 3 redirects; private and reserved addresses are refused.
+- HTTPS on port 443 with a hostname, up to 2,048 characters. IP addresses, private and reserved addresses are refused. At most 3 redirects.
 - Up to 100 MiB. The media type is detected from the file contents.
-- A URL that cannot be imported returns `400 YIR_INVALID_REQUEST` naming the reference. `retryable` is `true` only for remote timeouts, connection failures, HTTP 429, and 5xx.
-- Each account imports up to 16 URLs at once, and every reference counts separately. A URL waits up to 20 seconds for a free slot; after that the request returns `429 YIR_RATE_LIMITED` with `Retry-After`, creates no Job, and is not charged. Retry with the same `Idempotency-Key`.
+- If a URL cannot be downloaded or its media does not fit the model, the Job ends `failed` with `YIR_INPUT_REJECTED`, naming the reference in the message, and is not charged. Remote timeouts and 5xx are retried before the Job fails.
+- A failed Job keeps its `Idempotency-Key`. Fix the URL and submit with a new key.
+- With URL video or audio references, `max_cost` and your balance are checked once the files are measured; a Job that exceeds them fails then without charge.
+- `duration: "auto"` needs measured reference videos, so pass them as `file_id`.
 - Quotes do not download URLs, so prices that depend on input media are only estimated.
 
-Use the Files API for files over 100 MiB, for exact media-dependent quotes, when the source is not publicly reachable, or for batches that reuse the same references: upload once and pass the `file_id` to every Job, which skips URL imports. The TypeScript SDK and the Vercel AI SDK adapter send only `file_id` references.
+Use the Files API for files over 100 MiB, for exact media-dependent quotes, when the source is not publicly reachable, or for batches that reuse the same references: upload once and pass the `file_id` to every Job, which skips URL downloads. The TypeScript SDK and the Vercel AI SDK adapter send only `file_id` references.
 
 ## Limits
 
