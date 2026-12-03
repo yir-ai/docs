@@ -1539,14 +1539,15 @@
         "$ref": "#/components/responses/StandardError"
       },
       "SubmitNoExecutableRoute": {
-        "description": "没有路线能在约束内执行此请求（YIR_NO_EXECUTABLE_ROUTE），或支持此请求的渠道当前全部故障（YIR_MODEL_UNAVAILABLE，不可重试；按 Retry-After 等待后再提交）。",
+        "description": "没有路线能在约束内执行此请求（YIR_NO_EXECUTABLE_ROUTE）。支持此请求的渠道暂时全部故障时，该错误可重试，并带 Retry-After。",
         "headers": {
           "Retry-After": {
             "schema": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 60,
+              "maximum": 1800
             },
-            "description": "错误为 YIR_MODEL_UNAVAILABLE 时，再次提交前应等待的秒数。"
+            "description": "支持此请求的渠道暂时全部故障时，再次提交前应等待的秒数。"
           }
         },
         "content": {
@@ -3459,7 +3460,6 @@
               "YIR_IDEMPOTENCY_CONFLICT",
               "YIR_JOB_NOT_CANCELLABLE",
               "YIR_NO_EXECUTABLE_ROUTE",
-              "YIR_MODEL_UNAVAILABLE",
               "YIR_RATE_LIMITED",
               "YIR_TEMPORARILY_UNAVAILABLE",
               "YIR_EXECUTION_FAILED",

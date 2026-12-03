@@ -205,6 +205,6 @@
   "Seconds to wait when the per-minute rate was exceeded.": "超出每分钟请求上限时，重试前需等待的秒数。",
   "The API key reached its monthly spend limit (YIR_SPEND_LIMIT_EXCEEDED), or the account is restricted from submitting new Jobs (YIR_ACCOUNT_RESTRICTED), for example paused after repeated content safety rejections. Neither is retried automatically.": "API Key 已达月度消费上限（YIR_SPEND_LIMIT_EXCEEDED），或账户被限制提交新 Job（YIR_ACCOUNT_RESTRICTED），例如多次触发内容安全拦截后暂停提交。两者都不会自动重试。",
   "Seconds until submission resumes when YIR_ACCOUNT_RESTRICTED has action retry_later.": "YIR_ACCOUNT_RESTRICTED 的 action 为 retry_later 时，距恢复提交的秒数。",
-  "No route can execute the request within its constraints (YIR_NO_EXECUTABLE_ROUTE), or every channel that supports the request is currently down (YIR_MODEL_UNAVAILABLE, not retryable; wait for Retry-After before submitting again).": "没有路线能在约束内执行此请求（YIR_NO_EXECUTABLE_ROUTE），或支持此请求的渠道当前全部故障（YIR_MODEL_UNAVAILABLE，不可重试；按 Retry-After 等待后再提交）。",
-  "Seconds to wait before submitting again when the error is YIR_MODEL_UNAVAILABLE.": "错误为 YIR_MODEL_UNAVAILABLE 时，再次提交前应等待的秒数。"
+  "No route can execute the request within its constraints (YIR_NO_EXECUTABLE_ROUTE). When every channel that supports the request is temporarily down, the error is retryable and carries Retry-After.": "没有路线能在约束内执行此请求（YIR_NO_EXECUTABLE_ROUTE）。支持此请求的渠道暂时全部故障时，该错误可重试，并带 Retry-After。",
+  "Seconds to wait before submitting again when every channel that supports the request is temporarily down.": "支持此请求的渠道暂时全部故障时，再次提交前应等待的秒数。"
 }

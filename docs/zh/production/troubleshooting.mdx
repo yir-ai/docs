@@ -13,10 +13,7 @@ description: 排查 Yir 接入中认证、提交与幂等、轮询、结果下�
     `402 YIR_INSUFFICIENT_BALANCE` 表示余额不足以覆盖本次估价加上其他执行中和排队中 Job 的估价，或余额为负，请先充值。`403 YIR_SPEND_LIMIT_EXCEEDED` 表示该 Key 已达月度上限，可在 Console → API Key 提高。
   </AccordionItem>
   <AccordionItem title="提交返回 422 YIR_NO_EXECUTABLE_ROUTE">
-    当前没有渠道能执行这个具体请求。先报价并检查 `supply`，然后移除过严的 `routing.only` 或 `variants`，或尝试其他参数。
-  </AccordionItem>
-  <AccordionItem title="提交返回 422 YIR_MODEL_UNAVAILABLE">
-    这个模型的渠道当前全部故障，不是请求的问题。不要循环重试：按 `Retry-After` 的秒数等待后再提交，或先换一个模型。
+    当前没有渠道能执行这个具体请求。先报价并检查 `supply`，然后移除过严的 `routing.only` 或 `variants`，或尝试其他参数。响应带 `Retry-After` 时，说明支持此请求的渠道暂时全部故障，请求本身没有问题：等待相应秒数后用同一个幂等键再提交，不要循环重试。
   </AccordionItem>
   <AccordionItem title="提交请求超时">
     用相同的幂等键重发完全相同的请求。如果之前已被接受，会返回原来的 Job。换新键可能产生第二个 Job 和第二笔费用。
