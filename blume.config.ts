@@ -145,6 +145,7 @@ export default defineConfig({
     catalog: false,
     llmsTxt: true,
     mcp: { enabled: false },
+    skillMd: false,
     webmcp: false,
   },
   i18n: {

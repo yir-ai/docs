@@ -112,6 +112,10 @@ test(
       await cp(path.join(docsRoot, entry), path.join(blumeRoot, entry), { recursive: true })
     }
     await symlink(path.join(docsRoot, 'node_modules'), path.join(blumeRoot, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+    // The copy sits in this repo's ignored .tmp/, and Blume drops the edit link
+    // from pages git ignores; a repo of its own keeps the pages unignored.
+    const gitInit = spawnSync('git', ['init', '-q'], { cwd: blumeRoot, encoding: 'utf8', windowsHide: true })
+    assert.equal(gitInit.status, 0, gitInit.stderr)
     const result = spawnSync(
       pnpmCommand.executable,
       [...pnpmCommand.prefix, 'run', 'build'],
