@@ -15,6 +15,9 @@ const distRoot = path.resolve(scriptDirectory, '..', 'dist')
 const englishRoot = path.join(distRoot, 'docs')
 const chineseRoot = path.join(distRoot, 'zh', 'docs')
 
+// A quoted asset path with no leading slash, as Vite's preload dependency lists write it.
+const unmountedAssetPath = /(["'`])_astro\//gu
+
 const sharedDirectories = ['_astro', 'og', 'blume-nav']
 const sharedFiles = [
   '404.html',
@@ -66,6 +69,7 @@ await rm(path.join(distRoot, 'blume-redirects.json'), { force: true })
 await rm(path.join(distRoot, '.well-known'), { force: true, recursive: true })
 
 await rewriteTextFiles(distRoot)
+await assertNoUnmountedAssetPaths(distRoot)
 
 const allowedRootEntries = new Set([
   'docs',
@@ -154,8 +158,27 @@ function rewriteMountedPaths(content, chinese) {
       '(`/`,`blume-search.json`)',
       '(`/docs/`,`blume-search.json`)',
     )
+    // Vite's preload helper prefixes dependency lists with the "/" base, so a
+    // bare "_astro/x.js" would preload from /_astro/ and 404 under the mount.
+    // Runs after the rootPath rewrites, whose lookbehind would double it.
+    .replace(unmountedAssetPath, '$1docs/_astro/')
 
   return rewritten
+}
+
+async function assertNoUnmountedAssetPaths(directory) {
+  const entries = await readdir(directory, { withFileTypes: true })
+  for (const entry of entries) {
+    const entryPath = path.join(directory, entry.name)
+    if (entry.isDirectory()) {
+      await assertNoUnmountedAssetPaths(entryPath)
+    } else if (entry.isFile() && /\.(?:html|js)$/u.test(entry.name)) {
+      const content = await readFile(entryPath, 'utf8')
+      if (/(?<![\w/])\/_astro\/|(["'`])_astro\//u.test(content)) {
+        throw new Error(`Asset path outside the docs mount in ${path.relative(distRoot, entryPath)}`)
+      }
+    }
+  }
 }
 
 function isWithinDirectory(filePath, directory) {
