@@ -36,7 +36,7 @@ stateDiagram-v2
 使用两个接口：
 
 - `GET /v1/jobs/{id}/status` 返回精简摘要（`id`、`status`、`error`，以及可选的 `cancellation`），用于反复轮询。
-- `GET /v1/jobs/{id}` 返回完整 Job，包括 `parameters`、`result`、`billing`、`usage`、`final_provider`、`urls` 和 `parameter_notices`，在状态进入终态后读取一次。`parameters` 回显 Job 实际执行的规范化参数，与报价回显同形，可据此核对交付结果与扣费。
+- `GET /v1/jobs/{id}` 返回完整 Job，包括 `parameters`、`result`、`billing`、`usage`、`final_provider`、`urls`、`parameter_notices`，以及请求传入时的 `end_user`，在状态进入终态后读取一次。`parameters` 回显 Job 实际执行的规范化参数，与报价回显同形，可据此核对交付结果与扣费。
 
 ### 长轮询
 
@@ -97,6 +97,8 @@ Yir 不是素材库。Job 成功后请尽快把需要的结果复制到自己的
 | `{"status": "unchecked"}` | 该结果没有经过检测。Yir 检测图片，视频按全片均匀抽取的画面检测；上游没有可靠审核的音频和 3D 结果都是 `unchecked`，图片或视频的检测没能完成时也是。 |
 
 所有图片与视频生成 Job，以及其他带参考图的 Job，在发送给渠道前，Yir 都会检测提示词和每张参考图，查找露骨性内容、涉及未成年人的性内容，以及真人的裸露或露骨形象。性感但不露骨的内容可以通过。检测拦截时，Job 以 `YIR_CONTENT_REJECTED` 失败，未发送、不收费，也不会换其他渠道。参考图过大或无法读取时，Job 以 `YIR_INPUT_REJECTED` 失败，同样未发送、不收费。状态为 `passed` 时，可以跳过你自己对结果的 NSFW 检测；为 `unchecked` 或没有该字段（该字段上线前交付的结果）时，请按你自己的策略处理。未通过检测的输出不会交付：Job 以 `failed` 结束，错误码为 [`YIR_CONTENT_REJECTED`](/zh/docs/production/error-codes)，只有渠道已对该次生成计费时才收费。Webhook 携带相同的 `result` 对象。
+
+`result.content_safety` 只描述已交付的结果。被拦截的 Job 没有结果，由 `error.content_rejection` 说明是谁拒绝的（`checked_by`），由 Yir 自己的检测拒绝时还给出类别，以及拒绝的是输入还是结果（`stage`）。见[内容拦截详情](/zh/docs/production/error-codes#content-rejection)。
 
 ## 终态只处理一次
 

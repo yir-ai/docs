@@ -77,7 +77,7 @@ report, err := account.Analytics(ctx, url.Values{
 | GET / PUT | `/alerts/settings` | 读取 / 替换邮件告警设置 |
 | GET / PUT | `/wallet/low-balance-alert` | 读取 / 替换低余额提醒策略 |
 
-分析查询支持 `from`、`to`、`timezone`、`core_model`、`attempt_provider` 和 `group_by`（`model`、`provider`、`api_key`、`status`）。解释结果时检查返回的 `coverage` 和样本数；缺失指标不等于零。日志支持 `page_offset`、`page_limit`、时间和状态筛选；查询失败任务时，可以通过 `exclude_error_code=YIR_CONTENT_REJECTED` 排除内容拦截。
+分析查询支持 `from`、`to`、`timezone`、`core_model`、`attempt_provider` 和 `group_by`（`model`、`provider`、`api_key`、`status`）。解释结果时检查返回的 `coverage` 和样本数；缺失指标不等于零。日志支持 `page_offset`、`page_limit`、时间和状态筛选，以及按创建 Job 时传入的 `end_user` 精确筛选；查询失败任务时，可以通过 `exclude_error_code=YIR_CONTENT_REJECTED` 排除内容拦截。
 
 ```sh
 curl 'https://api.yir.ai/account/v1/analytics?group_by=model' \

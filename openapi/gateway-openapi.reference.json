@@ -1889,6 +1889,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "type": "object",
             "additionalProperties": true,
@@ -1944,6 +1947,9 @@
           },
           "webhook_url": {
             "description": "Submit-only. A quote ignores any value and reports webhook_url in parameter_notices."
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -2234,6 +2240,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "type": "object",
             "additionalProperties": true,
@@ -2308,6 +2317,9 @@
           },
           "webhook_url": {
             "description": "Submit-only. A quote ignores any value and reports webhook_url in parameter_notices."
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -2564,6 +2576,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "$ref": "#/components/schemas/StandardMusicParameters"
           }
@@ -2583,6 +2598,9 @@
           },
           "webhook_url": {
             "description": "Submit-only. A quote ignores any value and reports webhook_url in parameter_notices."
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -2943,6 +2961,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "$ref": "#/components/schemas/Standard3DParameters"
           }
@@ -2962,6 +2983,9 @@
           },
           "webhook_url": {
             "description": "Submit-only. A quote ignores any value and reports webhook_url in parameter_notices."
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -3433,6 +3457,87 @@
           }
         }
       },
+      "EndUser": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 128,
+        "pattern": "^(?:[\\x21-\\x7E](?:[\\x20-\\x7E]*[\\x21-\\x7E])?)?$",
+        "description": "Optional identifier of your own end user who made this request, for platforms that serve many end users through one Yir account. Send a stable opaque value such as a SHA-256 hex digest of your internal user ID, never an email address or other personal data. Printable ASCII, 1-128 characters, no leading or trailing spaces; omitted, null or an empty string mean none. Yir stores it and echoes it on the Job, in webhooks and in Console logs, where you can filter by it; it never affects routing, price or billing. A quote validates and ignores it."
+      },
+      "ContentRejection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked_by"
+        ],
+        "description": "Present only with YIR_CONTENT_REJECTED. checked_by yir means Yir's own content check rejected the request inputs (stage input) or the generated output (stage output); category is the most severe category it matched. checked_by provider means the upstream provider rejected the content; its category is unknown, so category and stage are omitted. On sexual_minors, block the end user (see end_user) instead of only asking them to rephrase. No scores, detector names or prompts are returned. Jobs that failed before this field shipped may omit it.",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "sexual",
+              "sexual_minors",
+              "real_person"
+            ],
+            "description": "Most severe category Yir matched: sexual_minors (sexual content involving minors) outranks real_person (sexual or undressing content of a real, identifiable person), which outranks sexual. Absent when checked_by is provider."
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "input",
+              "output"
+            ],
+            "description": "Whether Yir rejected the request inputs before generation or the generated output before delivery. Absent when checked_by is provider."
+          },
+          "checked_by": {
+            "type": "string",
+            "enum": [
+              "yir",
+              "provider"
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "checked_by": {
+                "const": "yir"
+              }
+            },
+            "required": [
+              "checked_by",
+              "category",
+              "stage"
+            ]
+          },
+          {
+            "properties": {
+              "checked_by": {
+                "const": "provider"
+              }
+            },
+            "required": [
+              "checked_by"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "category"
+                  ]
+                },
+                {
+                  "required": [
+                    "stage"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
       "Error": {
         "type": "object",
         "additionalProperties": false,
@@ -3509,6 +3614,9 @@
                 "maxLength": 500
               }
             }
+          },
+          "content_rejection": {
+            "$ref": "#/components/schemas/ContentRejection"
           },
           "details": {
             "type": "array",
@@ -3621,6 +3729,10 @@
           "model": {
             "type": "string",
             "minLength": 1
+          },
+          "end_user": {
+            "type": "string",
+            "description": "The end_user sent when the job was created; omitted when none was sent."
           },
           "parameters": {
             "$ref": "#/components/schemas/QuoteParameters",

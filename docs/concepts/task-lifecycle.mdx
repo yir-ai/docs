@@ -36,7 +36,7 @@ These six states are the whole public contract. Provider-specific states and int
 Use two endpoints:
 
 - `GET /v1/jobs/{id}/status` returns a small summary (`id`, `status`, `error`, optional `cancellation`). Use it for repeated polling.
-- `GET /v1/jobs/{id}` returns the complete Job, including `parameters`, `result`, `billing`, `usage`, `final_provider`, `urls`, and `parameter_notices`. Read it once the status is terminal. `parameters` echoes the normalized parameters the Job runs with, in the same shape as the quote echo, so you can check the delivered result against what was charged.
+- `GET /v1/jobs/{id}` returns the complete Job, including `parameters`, `result`, `billing`, `usage`, `final_provider`, `urls`, `parameter_notices`, and `end_user` when the request sent one. Read it once the status is terminal. `parameters` echoes the normalized parameters the Job runs with, in the same shape as the quote echo, so you can check the delivered result against what was charged.
 
 ### Long polling
 
@@ -97,6 +97,8 @@ A successful result can carry `result.content_safety`, which tells you whether t
 | `{"status": "unchecked"}` | This output was not checked. Yir checks images, and videos on frames taken across the whole clip; audio and 3D results from a provider without reliable moderation are `unchecked`, and so is an image or video whose check could not be completed. |
 
 Before any image or video generation Job, or any other Job with reference images, is sent to a channel, Yir checks the prompt and every reference image for explicit sexual content, sexual content involving minors, and nude or explicit depictions of real people. Suggestive content that is not explicit passes. If the check blocks the request, the Job fails with `YIR_CONTENT_REJECTED` without being sent, is not charged, and is not tried on another channel. A reference image that is too large or cannot be read fails the Job with `YIR_INPUT_REJECTED`, also without being sent or charged. When the status is `passed`, you can skip your own NSFW check on the result. When it is `unchecked`, or the field is absent (results delivered before the field existed), apply your own policy. Output that fails a check is never delivered: the Job ends as `failed` with [`YIR_CONTENT_REJECTED`](/docs/production/error-codes), and is charged only if the provider had already billed the generation. Webhooks carry the same `result` object.
+
+`result.content_safety` describes a delivered result only. A rejected Job has no result; its `error.content_rejection` says who rejected it (`checked_by`) and, for Yir's own check, the category and whether the input or the output was rejected (`stage`). See [content rejection](/docs/production/error-codes#content-rejection).
 
 ## Applying terminal results once
 

@@ -1889,6 +1889,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "type": "object",
             "additionalProperties": true,
@@ -1944,6 +1947,9 @@
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -2234,6 +2240,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "type": "object",
             "additionalProperties": true,
@@ -2308,6 +2317,9 @@
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -2564,6 +2576,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "$ref": "#/components/schemas/StandardMusicParameters"
           }
@@ -2583,6 +2598,9 @@
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -2943,6 +2961,9 @@
             "maxLength": 1000,
             "pattern": "^https://"
           },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
+          },
           "parameters": {
             "$ref": "#/components/schemas/Standard3DParameters"
           }
@@ -2962,6 +2983,9 @@
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
+          },
+          "end_user": {
+            "$ref": "#/components/schemas/EndUser"
           },
           "billing_mode": {
             "$ref": "#/components/schemas/ActualBillingMode"
@@ -3433,6 +3457,87 @@
           }
         }
       },
+      "EndUser": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "maxLength": 128,
+        "pattern": "^(?:[\\x21-\\x7E](?:[\\x20-\\x7E]*[\\x21-\\x7E])?)?$",
+        "description": "可选，发起此请求的你方终端用户标识，供一个 Yir 账户服务众多终端用户的平台使用。请传稳定的不透明值，例如你方内部用户 ID 的 SHA-256 十六进制摘要；不要传邮箱或其他个人信息。可打印 ASCII 字符，1–128 个，首尾不能是空格；省略、null 或空字符串都视为未提供。Yir 只存储并在 Job、Webhook 和 Console 日志中回显，Console 日志可按它筛选；它不影响路由、价格或计费。报价会校验并忽略它。"
+      },
+      "ContentRejection": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checked_by"
+        ],
+        "description": "只在 YIR_CONTENT_REJECTED 时出现。checked_by 为 yir 表示 Yir 自身的内容检测拒绝了请求输入（stage 为 input）或生成结果（stage 为 output），category 是命中的最严重类别。checked_by 为 provider 表示上游渠道拒绝了内容，类别未知，因此不返回 category 和 stage。遇到 sexual_minors 时，请停用对应终端用户（见 end_user），而不只是让其改写。不返回分数、检测器名称或提示词。此字段上线前失败的 Job 可能没有它。",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "sexual",
+              "sexual_minors",
+              "real_person"
+            ],
+            "description": "Yir 命中的最严重类别：sexual_minors（涉及未成年人的性内容）高于 real_person（可识别真人的露骨或脱衣内容），real_person 高于 sexual。checked_by 为 provider 时不返回。"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "input",
+              "output"
+            ],
+            "description": "Yir 是在生成前拒绝了请求输入，还是在交付前拒绝了生成结果。checked_by 为 provider 时不返回。"
+          },
+          "checked_by": {
+            "type": "string",
+            "enum": [
+              "yir",
+              "provider"
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "properties": {
+              "checked_by": {
+                "const": "yir"
+              }
+            },
+            "required": [
+              "checked_by",
+              "category",
+              "stage"
+            ]
+          },
+          {
+            "properties": {
+              "checked_by": {
+                "const": "provider"
+              }
+            },
+            "required": [
+              "checked_by"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "category"
+                  ]
+                },
+                {
+                  "required": [
+                    "stage"
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
       "Error": {
         "type": "object",
         "additionalProperties": false,
@@ -3509,6 +3614,9 @@
                 "maxLength": 500
               }
             }
+          },
+          "content_rejection": {
+            "$ref": "#/components/schemas/ContentRejection"
           },
           "details": {
             "type": "array",
@@ -3621,6 +3729,10 @@
           "model": {
             "type": "string",
             "minLength": 1
+          },
+          "end_user": {
+            "type": "string",
+            "description": "创建 Job 时传入的 end_user；未传时不返回。"
           },
           "parameters": {
             "$ref": "#/components/schemas/QuoteParameters",

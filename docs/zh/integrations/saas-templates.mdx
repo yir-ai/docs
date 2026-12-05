@@ -97,7 +97,43 @@ references.push({ role: "reference_image", file_id: file.id });
 
 无论哪种 action，失败任务都应退还积分。
 
-## 6. 按模型合同生成控件
+## 6. 终端用户与内容拦截 [#end-users]
+
+你的用户通过你的 Yir 账户提交请求，你要对他们生成的内容负责。请为每个请求标记发起它的用户，并按用户处置内容拦截。
+
+在每个图片、视频、音频和 3D 生成请求中加上 `end_user`：
+
+```json
+{
+  "model": "openai/gpt-image-2",
+  "input": { "type": "text", "prompt": "雾中的灯塔" },
+  "parameters": { "resolution": "1K", "aspect_ratio": "1:1", "n": 1 },
+  "end_user": "u_9f86d081884c7d65"
+}
+```
+
+- 传稳定的不透明值，例如你方内部用户 ID 的 SHA-256 十六进制摘要。**不要传邮箱或其他个人信息。** 取值为 1–128 个可打印 ASCII 字符，首尾不能是空格；不合法时返回 `400 YIR_INVALID_REQUEST`，`details[0].field` 为 `"end_user"`。省略、`null` 和 `""` 都视为未提供。
+- Yir 只存储和回显该值：Job 的 `end_user` 字段、Webhook 和 Console 日志中都会显示，日志可按它筛选。它不影响路由、价格或计费，也不属于幂等身份：用同一个幂等键重放会返回原 Job。报价接口接受但忽略它。
+
+Job 以 `YIR_CONTENT_REJECTED` 失败时，从 Webhook 或 Job 中读取 [`error.content_rejection`](/zh/docs/production/error-codes#content-rejection)：
+
+```ts
+// job：Webhook 请求体，或 yir.getJob(taskId) 的结果
+const rejection = job.error?.code === "YIR_CONTENT_REJECTED" ? job.error.content_rejection : undefined;
+if (rejection) {
+  const user = await findUserByEndUser(job.end_user); // 也可以按 job.id 查你的任务表
+  if (rejection.category === "sexual_minors") await suspendUser(user);
+  else await recordContentRejection(user, rejection); // 提示改写；对屡次违规者累计处置
+}
+```
+
+- `sexual_minors`：停用或封禁该终端用户，而不只是拦下这条提示词。
+- `sexual`、`real_person`：提示用户改写，并按你自己的政策累计处置屡次违规者。
+- `checked_by: provider`，或没有 `content_rejection`：类别未知，按普通内容拦截处理。
+
+你对终端用户的义务见[服务条款](https://yir.ai/zh/terms)第 6 节。
+
+## 7. 按模型合同生成控件
 
 不必为每个模型写死比例、分辨率和参考图上限，从合同读取即可。在服务端用 `yir.getModelContracts()` 获取目录，或在构建时生成快照并提交到仓库：
 
@@ -133,3 +169,4 @@ if (operation) {
 - 失败任务由服务端退还积分。
 - `add_funds` 类错误和 `YIR_SPEND_LIMIT_EXCEEDED`（Key 的月度消费上限，`action` 为 `fix_request`）告警给你，而不是你的用户。
 - 价格表未定价的选项已隐藏。
+- 每个请求都带上哈希后的 `end_user`，`sexual_minors` 拦截会停用对应的终端用户。

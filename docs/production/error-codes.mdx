@@ -76,7 +76,7 @@ Appear on a Job whose status is `failed`. A failed Job is charged only what the 
 | --- | --- | --- |
 | `YIR_EXECUTION_FAILED` | Every eligible attempt failed, or Yir could not prepare the input files before any attempt (then `action` is `contact_support`). | Review the prompt and inputs, then submit a new request. Contact support if it keeps happening. |
 | `YIR_INPUT_REJECTED` | A reference URL could not be downloaded or its media does not fit the model (the message names the reference), or the provider rejected the request parameters or input files, for example a reference video below the model's pixel minimum. `provider_error` carries the provider's reason. Rejected attempts the channel did not bill cost nothing. | Not retryable (`action: modify_input`). Fix the input or parameters named in `provider_error.message`, then submit a new request. |
-| `YIR_CONTENT_REJECTED` | A content safety check rejected the Job: Yir's check of the prompt and reference images before submission, the provider's moderation of the prompt, references or output, or Yir's own check of the output (see [content safety](/docs/concepts/task-lifecycle#content-safety)). Yir does not fall back to another channel. If the Job was blocked before submission, or the provider did not bill the attempt, nothing is charged. If the provider billed the attempt, whether it rejected the prompt or references or generated and then rejected the result, the Job is charged that actual upstream cost × your discount, and no result is delivered. The Job status is still `failed`; the Console labels it Content rejected and leaves it out of success and failure rates. | Not retryable (`action: modify_input`). Ask the end user to change the prompt or reference images, then submit a new request. |
+| `YIR_CONTENT_REJECTED` | A content safety check rejected the Job: Yir's check of the prompt and reference images before submission, the provider's moderation of the prompt, references or output, or Yir's own check of the output (see [content safety](/docs/concepts/task-lifecycle#content-safety)). Yir does not fall back to another channel. If the Job was blocked before submission, or the provider did not bill the attempt, nothing is charged. If the provider billed the attempt, whether it rejected the prompt or references or generated and then rejected the result, the Job is charged that actual upstream cost × your discount, and no result is delivered. The Job status is still `failed`; the Console labels it Content rejected and leaves it out of success and failure rates. | Not retryable (`action: modify_input`). Ask the end user to change the prompt or reference images, then submit a new request. Read [`content_rejection`](#content-rejection) for who rejected it and why; on `sexual_minors`, block the end user. |
 | `YIR_NO_EXECUTABLE_ROUTE` | No channel could run the Job after admission, or all eligible channels were used up. | Submit again later, or widen `routing`. |
 | `YIR_TEMPORARILY_UNAVAILABLE` | Capacity or network problems prevented execution. | Submit again later. |
 | `YIR_BUDGET_EXCEEDED` | No further attempt fits the Job's `max_cost`. | Quote again. Raise `max_cost` on a new request if you accept the higher price. |
@@ -87,6 +87,30 @@ Appear on a Job whose status is `failed`. A failed Job is charged only what the 
 | `YIR_RESULT_DELIVERY_FAILED` | A result was generated but could not be copied to Yir storage. | Submit again later. |
 
 `retryable: true` on a Job error means a **new** request may succeed. It never means the same Job will be retried; resubmitting under the original idempotency key returns the same failed Job, so use a new key for the new attempt.
+
+### Content rejection [#content-rejection]
+
+A `YIR_CONTENT_REJECTED` error carries `content_rejection`, which says who rejected the content and, when it was Yir, what and at which stage. It appears on `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/status`, Webhooks and Console Job details.
+
+```json
+"error": {
+  "code": "YIR_CONTENT_REJECTED",
+  "message": "Content safety checks rejected the input or generated output.",
+  "retryable": false,
+  "action": "modify_input",
+  "content_rejection": { "category": "sexual_minors", "stage": "input", "checked_by": "yir" }
+}
+```
+
+| Field | Values |
+| --- | --- |
+| `checked_by` | `yir`: Yir's own check rejected it. `provider`: the upstream provider rejected it. The provider's reason is unknown, so `category` and `stage` are omitted; `provider_error` usually carries its message. |
+| `category` | Only with `checked_by: yir`. The most severe match, in this order: `sexual_minors` (sexual content involving minors), `real_person` (undressing a real person or a real photo, or showing them explicitly), `sexual` (other explicit sexual content). |
+| `stage` | Only with `checked_by: yir`. `input`: Yir rejected the prompt or reference images before generation. `output`: Yir rejected the generated result before delivery. |
+
+No scores, detector names or prompts are returned. Jobs that failed before this field existed do not have it, and a few older Jobs rejected by Yir may also lack it; treat a missing field like `checked_by: provider`.
+
+If your users submit requests through your account, block the end user behind a `sexual_minors` rejection instead of only asking them to rephrase. Handle `sexual` and `real_person` by your own policy, for example ask for a rewrite and act on repeat offenders. Treat `checked_by: provider` as an ordinary content rejection. Send [`end_user`](/docs/integrations/saas-templates#end-users) to know which user it was; your obligations for end users are in §6 of the [Terms of Service](https://yir.ai/terms).
 
 ## Errors outside this list
 

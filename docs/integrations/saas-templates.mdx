@@ -97,7 +97,43 @@ Each failed Job and API error carries a stable `code` and a suggested `action`:
 
 Refund credits for every failed task, whatever the action.
 
-## 6. Generate controls from the model contract
+## 6. End users and content rejections [#end-users]
+
+Your users submit through your Yir account, so you are responsible for what they generate. Tag each request with the user who made it, and act on content rejections per user.
+
+Add `end_user` to every image, video, audio and 3D generation request:
+
+```json
+{
+  "model": "openai/gpt-image-2",
+  "input": { "type": "text", "prompt": "A lighthouse in fog" },
+  "parameters": { "resolution": "1K", "aspect_ratio": "1:1", "n": 1 },
+  "end_user": "u_9f86d081884c7d65"
+}
+```
+
+- Send a stable opaque value, such as a SHA-256 hex digest of your internal user ID. **Never send an email address or other personal data.** It must be 1–128 printable ASCII characters without leading or trailing spaces; an invalid value returns `400 YIR_INVALID_REQUEST` with `details[0].field: "end_user"`. Omitted, `null` and `""` all mean none.
+- Yir only stores and echoes it: on the Job (`end_user`), in Webhooks, and in Console logs, where you can filter by it. It never affects routing, price or billing, and it is not part of the idempotency key: a replay with the same key returns the original Job. Quotes accept and ignore it.
+
+When a Job fails with `YIR_CONTENT_REJECTED`, read [`error.content_rejection`](/docs/production/error-codes#content-rejection) from the Webhook or the Job:
+
+```ts
+// job: the Webhook body, or the result of yir.getJob(taskId)
+const rejection = job.error?.code === "YIR_CONTENT_REJECTED" ? job.error.content_rejection : undefined;
+if (rejection) {
+  const user = await findUserByEndUser(job.end_user); // or by job.id from your task row
+  if (rejection.category === "sexual_minors") await suspendUser(user);
+  else await recordContentRejection(user, rejection); // ask for a rewrite; act on repeats
+}
+```
+
+- `sexual_minors`: suspend or ban the end user, not only the prompt.
+- `sexual`, `real_person`: ask for a rewrite, and act on repeat offenders by your own policy.
+- `checked_by: provider`, or no `content_rejection`: the category is unknown; handle it as an ordinary content rejection.
+
+Your obligations for end users are in §6 of the [Terms of Service](https://yir.ai/terms).
+
+## 7. Generate controls from the model contract
 
 Instead of hard-coding aspect ratios, resolutions, and reference limits per model, read them from the contract. Fetch the catalog on the server with `yir.getModelContracts()`, or commit a snapshot generated at build time:
 
@@ -133,3 +169,4 @@ if (operation) {
 - Failed tasks refund credits from the server side.
 - `add_funds` errors and `YIR_SPEND_LIMIT_EXCEEDED` (your key's monthly spend limit, returned with `fix_request`) alert you, not your users.
 - Options without a price in your table are hidden.
+- Every request carries a hashed `end_user`, and `sexual_minors` rejections suspend that end user.

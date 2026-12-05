@@ -88,7 +88,7 @@ Results are kept for 7 days after the Job is created. Download anything you want
 
 ## Logs
 
-[Console → Logs](https://yir.ai/console/logs) lists your Jobs. Use the list to scan outcomes and open a Job for details.
+[Console → Logs](https://yir.ai/console/logs) lists your Jobs. Use the list to scan outcomes and open a Job for details. Jobs created with [`end_user`](/docs/integrations/saas-templates#end-users) show it in the list and details; filter by it, or type the exact value in the search box.
 
 ### Job details
 
@@ -101,7 +101,7 @@ When available, the detail page shows:
 
 ### Content rejected
 
-When a content safety check rejects a Job (Yir's check of the prompt and reference images before submission, the provider's moderation, or Yir's own check of the output), the Job ends as `failed` with [`YIR_CONTENT_REJECTED`](/docs/production/error-codes). It is free unless the provider billed the attempt (some providers bill a moderation rejection of the prompt or references, others only a generated result they reject); then the upstream cost is charged and no result is delivered. Logs label these Jobs Content rejected instead of Failed, and the time chart shows them as a separate segment: the Failed legend filters execution failures only, and the Content rejected legend filters rejected Jobs only. Analytics success rates leave them out. Change the prompt or references before submitting again.
+When a content safety check rejects a Job (Yir's check of the prompt and reference images before submission, the provider's moderation, or Yir's own check of the output), the Job ends as `failed` with [`YIR_CONTENT_REJECTED`](/docs/production/error-codes). It is free unless the provider billed the attempt (some providers bill a moderation rejection of the prompt or references, others only a generated result they reject); then the upstream cost is charged and no result is delivered. Logs label these Jobs Content rejected instead of Failed, and the time chart shows them as a separate segment: the Failed legend filters execution failures only, and the Content rejected legend filters rejected Jobs only. Analytics success rates leave them out. Change the prompt or references before submitting again. Details show who rejected the Job and, for Yir's own check, the category and stage; see [content rejection](/docs/production/error-codes#content-rejection).
 
 For successful Jobs, details show the result's [content safety](/docs/concepts/task-lifecycle#content-safety) outcome next to the files: passed (provider), passed (Yir), or not checked.
 

@@ -6,7 +6,7 @@ seo:
   description: "通过 HTTPS Webhook 接收 Yir Job 的终态（成功、失败或取消），校验请求签名防伪造，处理重试与重复投递，确保每个 Job 只处理一次；附 JavaScript 与 Python 校验示例。"
 ---
 
-在生成请求中设置 `webhook_url`，Job 进入 `succeeded`、`failed` 或 `cancelled` 时即会收到回调。回调请求体是完整的终态 Job，与 `GET /v1/jobs/{id}` 相同，包含 `result` 和 `billing`，绝不会是渠道的原始响应。
+在生成请求中设置 `webhook_url`，Job 进入 `succeeded`、`failed` 或 `cancelled` 时即会收到回调。回调请求体是完整的终态 Job，与 `GET /v1/jobs/{id}` 相同，包含 `result` 和 `billing`；请求传入了 `end_user` 时也包含它，[内容拦截](/zh/docs/production/error-codes#content-rejection)时包含 `error.content_rejection`。绝不会是渠道的原始响应。
 
 ```json
 {
