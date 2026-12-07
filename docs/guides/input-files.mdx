@@ -14,7 +14,7 @@ Pass `{ "role": "...", "url": "https://..." }` in `input.references` (or `input.
 - If a URL cannot be downloaded or its media does not fit the model, the Job ends `failed` with `YIR_INPUT_REJECTED`, naming the reference in the message, and is not charged. Remote timeouts and 5xx are retried before the Job fails.
 - A failed Job keeps its `Idempotency-Key`. Fix the URL and submit with a new key.
 - With URL video or audio references, `max_cost` and your balance are checked once the files are measured; a Job that exceeds them fails then without charge.
-- `duration: "auto"` needs measured reference videos, so pass them as `file_id`.
+- With `duration: "auto"`, a URL reference video sets the output duration once it is downloaded and measured. If the measured video does not fit (for example, `task_type: "edit"` needs 4 to 30 seconds), the Job fails without charge.
 - Quotes do not download URLs, so prices that depend on input media are only estimated.
 
 Use the Files API for files over 100 MiB, for exact media-dependent quotes, when the source is not publicly reachable, or for batches that reuse the same references: upload once and pass the `file_id` to every Job, which skips URL downloads. The TypeScript SDK and the Vercel AI SDK adapter send only `file_id` references.
