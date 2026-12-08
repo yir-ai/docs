@@ -17,8 +17,8 @@ seo:
 | Mode | References | Reference roles |
 | --- | --- | --- |
 | `text` Text only | — | — |
-| `image` Image input | 1 to 2 | `first_frame` 1<br />`last_frame` 0 to 1 |
-| `reference` Reference media | 1 to 60 | `reference_audio` 0 to 10<br />`reference_image` 0 to 50 |
+| `image` Image input | 1 to 2 | `first_frame` 0 to 1<br />`last_frame` 0 to 1<br />At least one `first_frame`, `last_frame` |
+| `reference` Reference media | 1 to 70 | `reference_audio` 0 to 10<br />`reference_image` 0 to 50<br />`reference_video` 0 to 10 |
 
 Prompt limit: 20,000 characters; longer prompts are rejected with 400.
 
@@ -26,11 +26,13 @@ Prompt limit: 20,000 characters; longer prompts are rejected with 400.
 
 | Parameter | Description | Values | Default | Required |
 | --- | --- | --- | --- | --- |
-| `duration` | Duration: Output video duration in seconds. | `2` to `45` | `5` | No |
+| `duration` | Duration: Output video duration in seconds. Only in `text`, `image`. | `2` to `45` | `5` | No |
+| `duration` | Duration: Output video duration in seconds. "auto" is only for task_type edit, which follows the first reference video; edit implies auto. Only in `reference`. | `2` to `45`, `auto` | `5` | No |
 | `resolution` | Resolution: Output resolution. | `480p`, `720p`, `1080p` | `1080p` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. | `adaptive`, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `adaptive` | No |
 | `generate_audio` | Generate audio: Generate native audio with the video. | `false`, `true` | `true` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
+| `task_type` | Task type: How the references are used. auto (default) and reference generate a new video guided by them. edit changes the first reference video (Video 1, 2 to 45 seconds); its duration and aspect ratio follow that video, and extra reference images, videos and audio are allowed. extend continues Video 1 and returns only the new part; aspect_ratio follows it, duration is the length of the new part, and only reference videos are allowed. All input video seconds are billed in addition to the output. Only in `reference`. | `auto`, `reference`, `edit`, `extend` | `auto` | No |
 
 ## Examples
 
@@ -98,7 +100,8 @@ Prompt limit: 20,000 characters; longer prompts are rejected with 400.
     "resolution": "1080p",
     "aspect_ratio": "adaptive",
     "generate_audio": true,
-    "n": 1
+    "n": 1,
+    "task_type": "auto"
   }
 }
 ```

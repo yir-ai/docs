@@ -17,7 +17,7 @@ Submit video Jobs to `POST /v1/videos/generations`. Video Jobs follow the same [
 
 Reference each image, video, or audio input by `role` plus either a `file_id` from the [Files API](/docs/guides/input-files) (wait for `ready` first) or a public HTTPS `url` that Yir downloads at submission. See [input files](/docs/guides/input-files#public-urls) for URL limits.
 
-Which modes, roles, and counts a model accepts is defined in its contract. For example, Seedance 2.0 accepts `first_frame` plus an optional `last_frame` in `image` mode, and in `reference` mode up to 9 images, 3 videos, and 3 audio clips (at least one image or video). Kling 4.0 also accepts up to 8 `keyframe` references in `image` mode; keyframes play in the order they appear in `references`.
+Which modes, roles, and counts a model accepts is defined in its contract. For example, Seedance 2.0 accepts `first_frame` plus an optional `last_frame` in `image` mode, and in `reference` mode up to 9 images, 3 videos, and 3 audio clips (at least one image or video). Kling 4.0 also accepts up to 8 `keyframe` references in `image` mode; keyframes play in the order they appear in `references`. HappyWan also accepts a `last_frame` alone, so the video ends on that image.
 
 ## Genjutsu motion transfer and object swap
 
@@ -77,7 +77,7 @@ In an object-swap prompt, `@video_1` refers to the source video and `@image_1`, 
 | Parameter | Description |
 | --- | --- |
 | `duration` | Output length in seconds, within the model's range, or `"auto"` for supported reference-video edits. Quote and Job preserve `"auto"`; URL quotes may have available supply without a known amount. See [Seedance 2.5](/docs/models/bytedance/seedance-2-5). |
-| `task_type` | Seedance 2.5 `reference` mode only: `auto` (default), `reference`, `edit` or `extend`. See [Seedance 2.5](/docs/models/bytedance/seedance-2-5). |
+| `task_type` | Seedance 2.5 and HappyWan `reference` mode only: `auto` (default), `reference`, `edit` or `extend`. `edit` changes the reference video and follows its length; `extend` continues it, and `duration` is the length of the new part. On HappyWan, the first reference video is the one edited or extended, and `extend` returns only the new part. See [Seedance 2.5](/docs/models/bytedance/seedance-2-5) and [HappyWan](/docs/models/alibaba/happywan). |
 | `resolution` | For example `480p`, `720p`, `1080p`. |
 | `aspect_ratio` | For example `16:9`, `9:16`, `1:1`, or `adaptive` where supported. |
 | `generate_audio` | Generate native audio with the video, where supported. |

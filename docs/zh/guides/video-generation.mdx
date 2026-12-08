@@ -18,7 +18,7 @@ seo:
 
 每个图片、视频或音频参考用 `role` 加上 `file_id`（先通过 [Files API](/zh/docs/guides/input-files) 上传并等到 `ready`）或由 Yir 在提交时下载的公开 HTTPS `url` 引用。URL 限制见[输入文件](/zh/docs/guides/input-files#公开-url)。
 
-模型支持哪些输入方式、角色和数量由其合同决定。例如 Seedance 2.0 在 `image` 模式下接受一个 `first_frame` 和可选的 `last_frame`；在 `reference` 模式下最多接受 9 张图片、3 段视频和 3 段音频（至少一张图片或一段视频）。Kling 4.0 在 `image` 模式下还接受最多 8 个 `keyframe`，按在 `references` 中出现的先后顺序排列。
+模型支持哪些输入方式、角色和数量由其合同决定。例如 Seedance 2.0 在 `image` 模式下接受一个 `first_frame` 和可选的 `last_frame`；在 `reference` 模式下最多接受 9 张图片、3 段视频和 3 段音频（至少一张图片或一段视频）。Kling 4.0 在 `image` 模式下还接受最多 8 个 `keyframe`，按在 `references` 中出现的先后顺序排列。HappyWan 还可以只传一个 `last_frame`，视频收在那张画面上。
 
 ## 幻术动作迁移与对象替换
 
@@ -78,7 +78,7 @@ seo:
 | 参数 | 说明 |
 | --- | --- |
 | `duration` | 输出时长（秒），需在模型范围内；支持的参考视频编辑可用 `"auto"`。Quote 和 Job 保留 `"auto"`；URL 报价可在供给可用时保持金额未知。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)。 |
-| `task_type` | 仅 Seedance 2.5 的 `reference` 模式：`auto`（默认）、`reference`、`edit` 或 `extend`。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)。 |
+| `task_type` | 仅 Seedance 2.5 与 HappyWan 的 `reference` 模式：`auto`（默认）、`reference`、`edit` 或 `extend`。`edit` 修改参考视频，时长跟随原视频；`extend` 续写参考视频，`duration` 为新增部分的秒数。HappyWan 编辑或续写的是第一段参考视频，`extend` 只返回新增部分。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5) 与 [HappyWan](/zh/docs/models/alibaba/happywan)。 |
 | `resolution` | 例如 `480p`、`720p`、`1080p`。 |
 | `aspect_ratio` | 例如 `16:9`、`9:16`、`1:1`，支持时可用 `adaptive`。 |
 | `generate_audio` | 支持时随视频生成原生音频。 |
