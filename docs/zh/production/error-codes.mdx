@@ -21,7 +21,7 @@ description: Yir 所有稳定错误码的 HTTP 状态、出现位置、是否可
 - `retryable` 表示稍后再试是否可能成功。
 - `action` 建议下一步：`fix_request`、`modify_input`、`add_funds`、`retry_later` 或 `contact_support`。
 - `request_id` 标识这次 HTTP 请求，联系支持时请提供。
-- 字段级的 `YIR_INVALID_REQUEST` 错误带 `details`。每一项给出字段 `field`（如 `parameters.resolution`）、稳定原因码 `reason`（`unsupported`、`required`、`wrong_type`、`not_allowed`、`invalid`、`unknown_field`、`invalid_body` 或 `retired`），字段取值固定时还给出模型合同中的允许值 `allowed`，其他限制用 `expected` 说明要求。据此修正请求，不要解析 `message`。
+- 字段级的 `YIR_INVALID_REQUEST` 错误带 `details`。每一项给出字段 `field`（如 `parameters.resolution`）、稳定原因码 `reason`（`unsupported`、`required`、`wrong_type`、`not_allowed`、`invalid`、`unknown_field`、`invalid_body` 或 `retired`），字段取值固定时还给出模型合同中的允许值 `allowed`，其他限制用 `expected` 说明要求。据此修正请求，不要解析 `message`。能确定改法的拒绝，`message` 末尾会接一句说明怎么改，例如该用哪种 `input.type`、该去掉哪个参数。
 - 渠道设置排除了所有可用渠道时，`422 YIR_NO_EXECUTABLE_ROUTE` 可能带一项 `field` 为 `routing` 的 `details`，`allowed` 列出支持此请求的渠道。
 
 Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相同的 `error` 对象（不含 `request_id`）。
@@ -74,7 +74,7 @@ Yir 内容安全审核多次确认拦截后，可能暂停提交新 Job 24 小�
 
 | 错误码 | 含义 | 处理方式 |
 | --- | --- | --- |
-| `YIR_EXECUTION_FAILED` | 所有可用尝试均失败，或 Yir 在发起尝试前未能准备好输入文件（此时 `action` 为 `contact_support`）。 | 检查提示词和输入后提交新请求；持续出现请联系支持。 |
+| `YIR_EXECUTION_FAILED` | 所有可用尝试均失败，或 Yir 在发起尝试前未能准备好输入文件（此时 `action` 为 `contact_support`）。渠道让任务失败、但没有给出与请求内容有关的原因时（只说失败、超时、繁忙或内部错误），`retryable` 为 `true`、`action` 为 `retry_later`，`provider_error` 给出渠道的原话。 | `retryable` 为 `true` 时原样再提交一次；否则检查提示词和输入后提交新请求。持续出现请联系支持。 |
 | `YIR_INPUT_REJECTED` | 参考 URL 无法下载或媒体不符合模型要求（消息指明对应参考），或渠道拒绝了请求参数或输入素材，例如参考视频低于模型的像素下限。`provider_error` 给出渠道的原因。渠道未计费的被拒尝试不收费。 | 不可重试（`action: modify_input`），按 `provider_error.message` 修正输入或参数后提交新请求。 |
 | `YIR_CONTENT_REJECTED` | Job 被内容安全检测拒绝：Yir 在提交前对提示词和参考图的检测、渠道对提示词、参考图或生成结果的审核，或 Yir 对生成结果的检测（见[内容安全](/zh/docs/concepts/task-lifecycle#内容安全)）。Yir 不会再切换到其他渠道。提交前被拦截，或渠道未对该尝试计费时不收费；渠道对该尝试计了费时（无论是拒绝提示词或参考图，还是生成后拒绝结果），按该上游实际费用 × 你的折扣收费，且不交付结果。Job 状态仍为 `failed`，Console 将其标为「内容拦截」，不计入成功率和失败率。 | 不可重试（`action: modify_input`），请让终端用户修改提示词或参考图后提交新请求。拦截方与原因见 [`content_rejection`](#content-rejection)；遇到 `sexual_minors` 时停用该终端用户。 |
 | `YIR_NO_EXECUTABLE_ROUTE` | 准入后没有渠道能执行，或所有可用渠道均已用尽。 | 稍后重新提交，或放宽 `routing`。 |
