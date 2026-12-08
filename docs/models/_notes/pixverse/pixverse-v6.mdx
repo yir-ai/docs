@@ -1,4 +1,6 @@
-Use `input.type: "image"` and provide one `first_frame` image and one `last_frame` image. APIMart supports 5- and 8-second transitions at 720p. The source images determine the aspect ratio.
+For text-to-video, use `input.type: "text"`. APIMart supports 1–15 seconds at 720p, with 16:9 as the default aspect ratio.
+
+For image-to-video, use `input.type: "image"` with one `first_frame` image; the video runs 1–15 seconds. Add one `last_frame` image for a transition, which supports only 5 or 8 seconds. The source images determine the aspect ratio.
 
 Set `parameters.generate_audio` to `true` to generate audio. Quote accounts for the audio setting and duration. Yir settles from the provider's task-level charge.
 
