@@ -19,7 +19,7 @@ const LOCALES = {
 // Creator ID → sidebar group title.
 const CREATORS = {
   alibaba: 'Alibaba', bfl: 'Black Forest Labs', bytedance: 'ByteDance', elevenlabs: 'ElevenLabs', google: 'Google', heygen: 'HeyGen', higgsfield: 'Higgsfield', hitem3d: 'Hitem3D', ideogram: 'Ideogram', krea: "Krea", klingai: 'Kling AI',
-  meshy: 'Meshy', meta: 'Meta', microsoft: 'Microsoft', midjourney: 'Midjourney', minimax: 'MiniMax', nanoapi: 'NanoAPI', openai: 'OpenAI', pixverse: 'PixVerse', prodia: 'Prodia', pruna: 'Pruna AI', recraft: 'Recraft', reve: 'Reve', 'sand-ai': 'Sand AI', 'skywork-ai': 'Skywork AI', spacexai: 'xAI', suno: 'Suno',
+  meituan: 'Meituan', meshy: 'Meshy', meta: 'Meta', microsoft: 'Microsoft', midjourney: 'Midjourney', minimax: 'MiniMax', nanoapi: 'NanoAPI', openai: 'OpenAI', pixverse: 'PixVerse', prodia: 'Prodia', pruna: 'Pruna AI', recraft: 'Recraft', reve: 'Reve', 'sand-ai': 'Sand AI', 'skywork-ai': 'Skywork AI', spacexai: 'xAI', suno: 'Suno',
   tencent: 'Tencent', topaz: 'Topaz Labs', tripo: 'Tripo',
 }
 
@@ -371,7 +371,7 @@ export function renderPage(model, lang, notesFile) {
 // it follows the sidebar text color in both themes. Same marks as yir-web.
 function creatorIcon(creator) {
   const paths = creatorMarks[creator]
-  if (!paths && ['ideogram', 'krea', 'pixverse', 'skywork-ai', 'tencent'].includes(creator)) return ''
+  if (!paths && ['ideogram', 'krea', 'meituan', 'pixverse', 'skywork-ai', 'tencent'].includes(creator)) return ''
   if (!paths) throw new Error(`Add a sidebar mark for creator ${creator}`)
   return `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" fill-rule="evenodd" xmlns="http://www.w3.org/2000/svg">${paths.map((d) => `<path d="${d}"/>`).join('')}</svg>`
 }
