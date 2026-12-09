@@ -5,5 +5,5 @@ export default defineMeta({
   title: "Tencent",
   display: "group",
   collapsed: true,
-  pages: ["hy-image-3-5-preview"],
+  pages: ["hy-3d-3-6","hy-image-3-5-preview"],
 });

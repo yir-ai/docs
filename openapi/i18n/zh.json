@@ -213,5 +213,5 @@
   "Most severe category Yir matched: sexual_minors (sexual content involving minors) outranks real_person (sexual or undressing content of a real, identifiable person), which outranks sexual. Absent when checked_by is provider.": "Yir 命中的最严重类别：sexual_minors（涉及未成年人的性内容）高于 real_person（可识别真人的露骨或脱衣内容），real_person 高于 sexual。checked_by 为 provider 时不返回。",
   "Whether Yir rejected the request inputs before generation or the generated output before delivery. Absent when checked_by is provider.": "Yir 是在生成前拒绝了请求输入，还是在交付前拒绝了生成结果。checked_by 为 provider 时不返回。",
   "The end_user sent when the job was created; omitted when none was sent.": "创建 Job 时传入的 end_user；未传时不返回。",
-  "mask is a binary PNG (white editable, black kept) applied to the first reference_image, with the same dimensions. At most one, never first; only models that declare the role accept it.": "mask 是黑白二值 PNG（白色可改、黑色保留），作用于第一张 reference_image，尺寸须与它一致。最多一张，不能排第一；只有声明了该角色的模型接受。"
+  "mask is a binary PNG (white editable, black kept) applied to the first reference_image, with the same dimensions; at most one, after that image. reference_video adds one video as context; at most one. Only models that declare a role accept it.": "mask 是黑白二值 PNG（白色可改、黑色保留），作用于第一张 reference_image，尺寸须一致；最多一张，排在该图之后。reference_video 附一段视频作为上下文，最多一段。只有声明了对应角色的模型接受。"
 }

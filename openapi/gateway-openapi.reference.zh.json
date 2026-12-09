@@ -1729,9 +1729,10 @@
                   "type": "string",
                   "enum": [
                     "reference_image",
-                    "mask"
+                    "mask",
+                    "reference_video"
                   ],
-                  "description": "mask 是黑白二值 PNG（白色可改、黑色保留），作用于第一张 reference_image，尺寸须与它一致。最多一张，不能排第一；只有声明了该角色的模型接受。"
+                  "description": "mask 是黑白二值 PNG（白色可改、黑色保留），作用于第一张 reference_image，尺寸须一致；最多一张，排在该图之后。reference_video 附一段视频作为上下文，最多一段。只有声明了对应角色的模型接受。"
                 },
                 "file_id": {
                   "$ref": "#/components/schemas/FileID"

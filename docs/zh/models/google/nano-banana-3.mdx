@@ -17,7 +17,7 @@ seo:
 | 模式 | 参考数量 | 参考角色 |
 | --- | --- | --- |
 | `text` 纯文本 | — | — |
-| `image` 图片输入 | 1–15 | `mask` 0–1<br />`reference_image` 1–14 |
+| `image` 图片输入 | 1–16 | `mask` 0–1<br />`reference_image` 0–14<br />`reference_video` 0–1<br />至少包含 `reference_image`、`reference_video` 之一 |
 | `layer_decomposition`  | 1 | `reference_image` |
 
 以下输入模式可在明确支持的渠道省略文字： `layer_decomposition`

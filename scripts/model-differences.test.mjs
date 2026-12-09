@@ -44,7 +44,7 @@ check('nano-banana-2.1 aspect default auto, no search', def(nb21, 'aspect_ratio'
 const nb3 = 'google/nano-banana-3'
 check('nano-banana-3 aspect default auto, no search', def(nb3, 'aspect_ratio') === 'auto' && !P(nb3, 'web_search') && !P(nb3, 'image_search'), vals(nb3, 'aspect_ratio'))
 check('nano-banana-3 background auto/opaque/transparent, default auto', def(nb3, 'background') === 'auto' && sameSet(vals(nb3, 'background'), ['auto', 'opaque', 'transparent']), vals(nb3, 'background'))
-check('nano-banana-3 edit takes 14 images plus one mask', sameSet(C(nb3, 'image')?.allowed_reference_roles, ['reference_image', 'mask']) && C(nb3, 'image')?.reference_counts_by_role?.mask?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_image?.maximum === 14, C(nb3, 'image'))
+check('nano-banana-3 edit takes 14 images, one mask and one video', sameSet(C(nb3, 'image')?.allowed_reference_roles, ['reference_image', 'mask', 'reference_video']) && C(nb3, 'image')?.reference_counts_by_role?.mask?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_video?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_image?.maximum === 14, C(nb3, 'image'))
 const nbp = 'google/nano-banana-pro'
 check('nano-banana-pro no web_search', !P(nbp, 'web_search'), !!P(nbp, 'web_search'))
 check('nano-banana-pro 10 ratios + auto', vals(nbp, 'aspect_ratio').length === 11 && vals(nbp, 'aspect_ratio').includes('auto'), vals(nbp, 'aspect_ratio'))
