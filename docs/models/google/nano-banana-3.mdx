@@ -30,6 +30,7 @@ Prompt limit: 50,000 characters; longer prompts are rejected with 400.
 | --- | --- | --- | --- | --- |
 | `resolution` | Resolution: Output resolution. | `1K`, `2K`, `4K`, `8K` | `1K` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `text`, `image`. | `auto`, `21:9`, `16:9`, `3:2`, `4:3`, `5:4`, `1:1`, `4:5`, `3:4`, `2:3`, `9:16`, `4:1`, `1:4`, `8:1`, `1:8` | `auto` | No |
+| `output_format` | Output format: svg for a layered vector file: editable text and shapes, with picture elements embedded as PNG or JPEG layers (1K or 2K; usually a few MB; fonts load from Google Fonts). Takes the same reference images as a still image and costs about four still images. Omit for a still image. Only in `text`, `image`. | `svg` | Not set | No |
 | `background` | Background: auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them. Only in `text`, `image`. | `auto`, `opaque`, `transparent` | `auto` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. Only in `text`, `image`. | `1` | `1` | No |
 | `max_images` | Maximum images: Maximum number of files, including the base image. Only in `layer_decomposition`. | `3` to `6` | `4` | No |

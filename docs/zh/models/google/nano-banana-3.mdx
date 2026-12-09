@@ -30,6 +30,7 @@ seo:
 | --- | --- | --- | --- | --- |
 | `resolution` | 分辨率：输出内容的分辨率。 | `1K`、`2K`、`4K`、`8K` | `1K` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `text`、`image` 模式。 | `auto`、`21:9`、`16:9`、`3:2`、`4:3`、`5:4`、`1:1`、`4:5`、`3:4`、`2:3`、`9:16`、`4:1`、`1:4`、`8:1`、`1:8` | `auto` | 否 |
+| `output_format` | 输出格式：svg 输出分层矢量文件：文字与形状可编辑，画面元素以 PNG 或 JPEG 图层内嵌（1K 或 2K，通常几 MB，字体从 Google Fonts 加载）。可带与静态图相同的参考图，费用约为四张静态图。省略时输出静态图。 仅 `text`、`image` 模式。 | `svg` | 不设置 | 否 |
 | `background` | 背景：auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。 仅 `text`、`image` 模式。 | `auto`、`opaque`、`transparent` | `auto` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 仅 `text`、`image` 模式。 | `1` | `1` | 否 |
 | `max_images` | 最多返回图片：底图和拆分图层合计可返回的最大张数。 仅 `layer_decomposition` 模式。 | `3`–`6` | `4` | 否 |
