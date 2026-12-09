@@ -101,6 +101,7 @@
   "Present when the model declares generate_audio.": "模型声明 generate_audio 时出现。",
   "Video dynamic range. Defaults to SDR. HDR requires a model, resolution, and channel that declare HDR support.": "视频动态范围，默认 SDR。HDR 要求模型、分辨率和渠道均明确支持。",
   "Present for HDR video requests. Omitted for SDR.": "请求 HDR 视频时返回。SDR 时省略。",
+  "Image models that declare background: auto (default), opaque, or transparent (PNG with an alpha channel). opaque and transparent only run on channels that support them.": "声明了 background 的图片模型返回：auto（默认）、opaque 或 transparent（带透明通道的 PNG）。opaque 与 transparent 只走支持该选项的渠道。",
   "The normalized parameters the Job executes with, in the same shape as the quote echo, so a caller can check the delivered result against what was charged. Present from creation.": "Job 实际执行的规范化参数，与报价回显同形，供调用方核对交付结果与扣费。自创建起即存在。",
   "true when a request must send the parameter because the contract publishes no default. A parameter with a default is optional: an omitted value executes and is billed at that default.": "合同未发布默认值、请求必须传该参数时为 true。有默认值的参数是可选的：省略时按该默认值执行并计费。",
   "The value an omitted parameter resolves to. Absent only for required parameters and for quality, whose omission means no constraint.": "省略该参数时采用的值。只有必填参数和 quality 没有默认值；省略 quality 表示不约束。",
@@ -211,5 +212,6 @@
   "Present only with YIR_CONTENT_REJECTED. checked_by yir means Yir's own content check rejected the request inputs (stage input) or the generated output (stage output); category is the most severe category it matched. checked_by provider means the upstream provider rejected the content; its category is unknown, so category and stage are omitted. On sexual_minors, block the end user (see end_user) instead of only asking them to rephrase. No scores, detector names or prompts are returned. Jobs that failed before this field shipped may omit it.": "只在 YIR_CONTENT_REJECTED 时出现。checked_by 为 yir 表示 Yir 自身的内容检测拒绝了请求输入（stage 为 input）或生成结果（stage 为 output），category 是命中的最严重类别。checked_by 为 provider 表示上游渠道拒绝了内容，类别未知，因此不返回 category 和 stage。遇到 sexual_minors 时，请停用对应终端用户（见 end_user），而不只是让其改写。不返回分数、检测器名称或提示词。此字段上线前失败的 Job 可能没有它。",
   "Most severe category Yir matched: sexual_minors (sexual content involving minors) outranks real_person (sexual or undressing content of a real, identifiable person), which outranks sexual. Absent when checked_by is provider.": "Yir 命中的最严重类别：sexual_minors（涉及未成年人的性内容）高于 real_person（可识别真人的露骨或脱衣内容），real_person 高于 sexual。checked_by 为 provider 时不返回。",
   "Whether Yir rejected the request inputs before generation or the generated output before delivery. Absent when checked_by is provider.": "Yir 是在生成前拒绝了请求输入，还是在交付前拒绝了生成结果。checked_by 为 provider 时不返回。",
-  "The end_user sent when the job was created; omitted when none was sent.": "创建 Job 时传入的 end_user；未传时不返回。"
+  "The end_user sent when the job was created; omitted when none was sent.": "创建 Job 时传入的 end_user；未传时不返回。",
+  "mask is a binary PNG (white editable, black kept) applied to the first reference_image, with the same dimensions. At most one, never first; only models that declare the role accept it.": "mask 是黑白二值 PNG（白色可改、黑色保留），作用于第一张 reference_image，尺寸须与它一致。最多一张，不能排第一；只有声明了该角色的模型接受。"
 }

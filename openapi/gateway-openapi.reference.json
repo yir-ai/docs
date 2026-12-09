@@ -1728,8 +1728,10 @@
                 "role": {
                   "type": "string",
                   "enum": [
-                    "reference_image"
-                  ]
+                    "reference_image",
+                    "mask"
+                  ],
+                  "description": "mask is a binary PNG (white editable, black kept) applied to the first reference_image, with the same dimensions. At most one, never first; only models that declare the role accept it."
                 },
                 "file_id": {
                   "$ref": "#/components/schemas/FileID"
@@ -3433,6 +3435,15 @@
             ],
             "description": "Present for HDR video requests. Omitted for SDR."
           },
+          "background": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "opaque",
+              "transparent"
+            ],
+            "description": "Image models that declare background: auto (default), opaque, or transparent (PNG with an alpha channel). opaque and transparent only run on channels that support them."
+          },
           "instrumental": {
             "type": "boolean",
             "description": "Music only: no vocals."
@@ -5115,7 +5126,8 @@
                 "last_frame",
                 "reference_image",
                 "reference_video",
-                "reference_audio"
+                "reference_audio",
+                "mask"
               ]
             }
           },
@@ -5130,7 +5142,8 @@
                 "last_frame",
                 "reference_image",
                 "reference_video",
-                "reference_audio"
+                "reference_audio",
+                "mask"
               ]
             }
           },
@@ -5174,7 +5187,8 @@
                 "last_frame",
                 "reference_image",
                 "reference_video",
-                "reference_audio"
+                "reference_audio",
+                "mask"
               ]
             }
           },

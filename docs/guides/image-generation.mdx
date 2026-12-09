@@ -52,6 +52,8 @@ Set `input.type` to `image` and list references in order. Every reference uses t
 
 Replace the example file IDs with your own ready files. The model contract sets the maximum number of references; many models accept more than one.
 
+Models whose contract lists the `mask` role (Nano Banana 3) also take one mask for editing: a black-and-white PNG the same size as the first reference image, added after the reference images as `{ "role": "mask", ... }`. White areas are redrawn from the prompt; black areas stay as they are.
+
 ## Layer decomposition
 
 Seedream 5.5 can split one image into a base plus separate PNG layers. Set `input.type` to `layer_decomposition` and send exactly one `reference_image`; the prompt is optional. `parameters.max_images` caps the total file count including the base.

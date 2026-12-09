@@ -80,7 +80,9 @@ Migrating: set `duration` explicitly to one of the supported lengths; other valu
 | `google/nano-banana-2.1` | Web and image search, `thinking_level`, video input | Available. | Not available. |
 | `google/nano-banana-3` | `aspect_ratio` | Omit to follow the input image, or 1:1 without one. | `auto` (the default) does the same as omitting it. |
 | `google/nano-banana-3` | Layer count for layer decomposition | Stated in the prompt (3–6). | `max_images` sets the number of layers, background included; defaults to 4. |
-| `google/nano-banana-3` | Web and image search, `thinking_level`, video input, transparent background, mask editing, upscaling, SVG layering, object segmentation, dense perception | Available. | Not available. |
+| `google/nano-banana-3` | `background` | `imageConfig.background`: `auto` (default), `opaque` or `transparent`, on Google's API. | Same values for text-to-image and editing; `opaque` and `transparent` run on fal, not the official route. |
+| `google/nano-banana-3` | Mask editing | A binary mask (`BASE_IMAGE` + `MASK`): white areas change, black areas stay. | A reference with `role: mask` after the reference images (one at most, same size as the first image) on editing; runs on fal, not the official route. |
+| `google/nano-banana-3` | Web and image search, `thinking_level`, video input, upscaling, SVG layering, object segmentation, dense perception | Available. | Not available. |
 | `google/nano-banana-pro` | Google Search grounding | Available. | Not available (`web_search` is not offered for this model). |
 | `google/nano-banana-pro` | `aspect_ratio` | Vertex AI also lists `1:4`, `4:1`, `1:8`, `8:1`, `9:21`. | 10 standard ratios plus `auto`. |
 | `google/veo-3.1-generate-001`, `google/veo-3.1-fast-generate-001` | Last frame | Available. | `image` mode accepts a `first_frame` plus an optional `last_frame`, priced the same as first-frame video. First and last frames run on the official channel and APIMart, and for Fast also on KIE; APIMart's Ext variant and KIE support them only at 8 seconds with audio (KIE at 720p). |

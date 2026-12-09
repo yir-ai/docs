@@ -17,7 +17,7 @@ seo:
 | 模式 | 参考数量 | 参考角色 |
 | --- | --- | --- |
 | `text` 纯文本 | — | — |
-| `image` 图片输入 | 1–14 | `reference_image` |
+| `image` 图片输入 | 1–15 | `mask` 0–1<br />`reference_image` 1–14 |
 | `layer_decomposition`  | 1 | `reference_image` |
 
 以下输入模式可在明确支持的渠道省略文字： `layer_decomposition`
@@ -30,6 +30,7 @@ seo:
 | --- | --- | --- | --- | --- |
 | `resolution` | 分辨率：输出内容的分辨率。 | `1K`、`2K`、`4K`、`8K` | `1K` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `text`、`image` 模式。 | `auto`、`21:9`、`16:9`、`3:2`、`4:3`、`5:4`、`1:1`、`4:5`、`3:4`、`2:3`、`9:16`、`4:1`、`1:4`、`8:1`、`1:8` | `auto` | 否 |
+| `background` | 背景：auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。 仅 `text`、`image` 模式。 | `auto`、`opaque`、`transparent` | `auto` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 仅 `text`、`image` 模式。 | `1` | `1` | 否 |
 | `max_images` | 最多返回图片：底图和拆分图层合计可返回的最大张数。 仅 `layer_decomposition` 模式。 | `3`–`6` | `4` | 否 |
 
@@ -47,6 +48,7 @@ seo:
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
+    "background": "auto",
     "n": 1
   }
 }
@@ -70,6 +72,7 @@ seo:
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
+    "background": "auto",
     "n": 1
   }
 }

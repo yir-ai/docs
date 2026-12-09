@@ -42,7 +42,9 @@ check('nano-banana-2 has image_search', !!P(nb2, 'image_search'), !!P(nb2, 'imag
 const nb21 = 'google/nano-banana-2.1'
 check('nano-banana-2.1 aspect default auto, no search', def(nb21, 'aspect_ratio') === 'auto' && !P(nb21, 'web_search') && !P(nb21, 'image_search'), vals(nb21, 'aspect_ratio'))
 const nb3 = 'google/nano-banana-3'
-check('nano-banana-3 aspect default auto, no search or background', def(nb3, 'aspect_ratio') === 'auto' && !P(nb3, 'web_search') && !P(nb3, 'image_search') && !P(nb3, 'background'), vals(nb3, 'aspect_ratio'))
+check('nano-banana-3 aspect default auto, no search', def(nb3, 'aspect_ratio') === 'auto' && !P(nb3, 'web_search') && !P(nb3, 'image_search'), vals(nb3, 'aspect_ratio'))
+check('nano-banana-3 background auto/opaque/transparent, default auto', def(nb3, 'background') === 'auto' && sameSet(vals(nb3, 'background'), ['auto', 'opaque', 'transparent']), vals(nb3, 'background'))
+check('nano-banana-3 edit takes 14 images plus one mask', sameSet(C(nb3, 'image')?.allowed_reference_roles, ['reference_image', 'mask']) && C(nb3, 'image')?.reference_counts_by_role?.mask?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_image?.maximum === 14, C(nb3, 'image'))
 const nbp = 'google/nano-banana-pro'
 check('nano-banana-pro no web_search', !P(nbp, 'web_search'), !!P(nbp, 'web_search'))
 check('nano-banana-pro 10 ratios + auto', vals(nbp, 'aspect_ratio').length === 11 && vals(nbp, 'aspect_ratio').includes('auto'), vals(nbp, 'aspect_ratio'))
@@ -182,7 +184,7 @@ test('the Yir column of the official API differences page matches the model cont
 })
 
 test('rules for every model hold across the contract', () => {
-  const roles = new Set(['reference_image', 'first_frame', 'keyframe', 'last_frame', 'reference_video', 'reference_audio', 'front_view', 'left_view', 'back_view', 'right_view'])
+  const roles = new Set(['reference_image', 'first_frame', 'keyframe', 'last_frame', 'reference_video', 'reference_audio', 'mask', 'front_view', 'left_view', 'back_view', 'right_view'])
   for (const model of c.models) {
     for (const op of model.operations) {
       const n = op.parameters.find(p => p.name === 'n')

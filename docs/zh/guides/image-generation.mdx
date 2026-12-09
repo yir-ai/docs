@@ -52,6 +52,8 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 
 请把示例文件 ID 替换为你自己的 ready 文件。参考图数量上限由模型合同决定，许多模型支持多张。
 
+合同列出 `mask` 角色的模型（Nano Banana 3）编辑时还可以带一张掩码：与第一张参考图同尺寸的黑白 PNG，放在参考图之后，写作 `{ "role": "mask", ... }`。白色区域按提示词重画，黑色区域原样保留。
+
 ## 图层拆分
 
 Seedream 5.5 可以把一张图拆成底图和若干独立的 PNG 图层。把 `input.type` 设为 `layer_decomposition`，并且只传一张 `reference_image`；提示词可省略。`parameters.max_images` 限制文件总数（含底图）。

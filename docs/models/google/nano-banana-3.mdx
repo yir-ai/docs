@@ -17,7 +17,7 @@ seo:
 | Mode | References | Reference roles |
 | --- | --- | --- |
 | `text` Text only | — | — |
-| `image` Image input | 1 to 14 | `reference_image` |
+| `image` Image input | 1 to 15 | `mask` 0 to 1<br />`reference_image` 1 to 14 |
 | `layer_decomposition`  | 1 | `reference_image` |
 
 Text is optional in these input modes on explicitly supported channels: `layer_decomposition`
@@ -30,6 +30,7 @@ Prompt limit: 50,000 characters; longer prompts are rejected with 400.
 | --- | --- | --- | --- | --- |
 | `resolution` | Resolution: Output resolution. | `1K`, `2K`, `4K`, `8K` | `1K` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `text`, `image`. | `auto`, `21:9`, `16:9`, `3:2`, `4:3`, `5:4`, `1:1`, `4:5`, `3:4`, `2:3`, `9:16`, `4:1`, `1:4`, `8:1`, `1:8` | `auto` | No |
+| `background` | Background: auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them. Only in `text`, `image`. | `auto`, `opaque`, `transparent` | `auto` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. Only in `text`, `image`. | `1` | `1` | No |
 | `max_images` | Maximum images: Maximum number of files, including the base image. Only in `layer_decomposition`. | `3` to `6` | `4` | No |
 
@@ -47,6 +48,7 @@ Prompt limit: 50,000 characters; longer prompts are rejected with 400.
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
+    "background": "auto",
     "n": 1
   }
 }
@@ -70,6 +72,7 @@ Prompt limit: 50,000 characters; longer prompts are rejected with 400.
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
+    "background": "auto",
     "n": 1
   }
 }

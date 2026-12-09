@@ -1728,8 +1728,10 @@
                 "role": {
                   "type": "string",
                   "enum": [
-                    "reference_image"
-                  ]
+                    "reference_image",
+                    "mask"
+                  ],
+                  "description": "mask 是黑白二值 PNG（白色可改、黑色保留），作用于第一张 reference_image，尺寸须与它一致。最多一张，不能排第一；只有声明了该角色的模型接受。"
                 },
                 "file_id": {
                   "$ref": "#/components/schemas/FileID"
@@ -3433,6 +3435,15 @@
             ],
             "description": "请求 HDR 视频时返回。SDR 时省略。"
           },
+          "background": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "opaque",
+              "transparent"
+            ],
+            "description": "声明了 background 的图片模型返回：auto（默认）、opaque 或 transparent（带透明通道的 PNG）。opaque 与 transparent 只走支持该选项的渠道。"
+          },
           "instrumental": {
             "type": "boolean",
             "description": "仅音乐：不含人声。"
@@ -5115,7 +5126,8 @@
                 "last_frame",
                 "reference_image",
                 "reference_video",
-                "reference_audio"
+                "reference_audio",
+                "mask"
               ]
             }
           },
@@ -5130,7 +5142,8 @@
                 "last_frame",
                 "reference_image",
                 "reference_video",
-                "reference_audio"
+                "reference_audio",
+                "mask"
               ]
             }
           },
@@ -5174,7 +5187,8 @@
                 "last_frame",
                 "reference_image",
                 "reference_video",
-                "reference_audio"
+                "reference_audio",
+                "mask"
               ]
             }
           },
