@@ -41,6 +41,8 @@ check('nano-banana-2 aspect default auto, no 9:21', def(nb2, 'aspect_ratio') ===
 check('nano-banana-2 has image_search', !!P(nb2, 'image_search'), !!P(nb2, 'image_search'))
 const nb21 = 'google/nano-banana-2.1'
 check('nano-banana-2.1 aspect default auto, no search', def(nb21, 'aspect_ratio') === 'auto' && !P(nb21, 'web_search') && !P(nb21, 'image_search'), vals(nb21, 'aspect_ratio'))
+const nb3 = 'google/nano-banana-3'
+check('nano-banana-3 aspect default auto, no search or background', def(nb3, 'aspect_ratio') === 'auto' && !P(nb3, 'web_search') && !P(nb3, 'image_search') && !P(nb3, 'background'), vals(nb3, 'aspect_ratio'))
 const nbp = 'google/nano-banana-pro'
 check('nano-banana-pro no web_search', !P(nbp, 'web_search'), !!P(nbp, 'web_search'))
 check('nano-banana-pro 10 ratios + auto', vals(nbp, 'aspect_ratio').length === 11 && vals(nbp, 'aspect_ratio').includes('auto'), vals(nbp, 'aspect_ratio'))
@@ -185,10 +187,12 @@ test('rules for every model hold across the contract', () => {
     for (const op of model.operations) {
       const n = op.parameters.find(p => p.name === 'n')
       if (op.input_modes.includes('layer_decomposition')) {
-        assert.equal(model.id, 'bytedance/seedream-5.5')
+        // Seedream 5.5: 2–100 images, default 30; Nano Banana 3: 3–6 layers including the background, default 4.
+        const expected = { 'bytedance/seedream-5.5': [2, 100, 30], 'google/nano-banana-3': [3, 6, 4] }[model.id]
+        assert.ok(expected, `${model.id}: unexpected layer decomposition model`)
         assert.equal(n, undefined)
         const maxImages = op.parameters.find(p => p.name === 'max_images')
-        assert.deepEqual([maxImages?.minimum, maxImages?.maximum, maxImages?.default], [2, 100, 30])
+        assert.deepEqual([maxImages?.minimum, maxImages?.maximum, maxImages?.default], expected)
       } else {
         assert.deepEqual(n?.values, model.id.startsWith('suno/') ? [2] : model.id.startsWith('midjourney/') ? [4] : [1], `${model.id}: n is 1 (Suno v6 family: 2, Midjourney: 4)`)
       }
