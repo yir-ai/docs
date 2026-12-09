@@ -71,7 +71,7 @@ const TEXT = {
     promptMinimum: (limit, modes) => `Minimum prompt length: ${limit} Unicode characters after trimming${modes ? ` (${modes})` : ""}.`,
     promptLimit: (limit, modes) => `Prompt limit: ${limit.toLocaleString('en-US')} characters${modes ? ` (${modes})` : ''}; longer prompts are rejected with 400.`,
     inputModes: 'Input modes', mode: 'Mode', references: 'References', roles: 'Reference roles',
-    modeNames: { text: 'Text only', image: 'Image input', reference: 'Reference media', multiview: 'Multi-view images' },
+    modeNames: { text: 'Text only', image: 'Image input', reference: 'Reference media', multiview: 'Multi-view images', upscale: 'Upscale (no prompt)' },
     none: '—', atLeastOne: list => `At least one ${list}`, maxDuration: (role, s) => `With \`${role}\`: up to ${s} s`,
     parameters: 'Parameters', param: 'Parameter', desc: 'Description', values: 'Values', def: 'Default', req: 'Required',
     yes: 'Yes', no: 'No', notSet: 'Not set', range: (a, b) => `${a} to ${b}`, onlyIn: m => `Only in ${m}.`,
@@ -103,7 +103,7 @@ const TEXT = {
     promptMinimum: (limit, modes) => `提示词去除首尾空白后至少需要 ${limit} 个 Unicode 字符${modes ? `（${modes}）` : ""}。`,
     promptLimit: (limit, modes) => `提示词上限：${limit} 个字符${modes ? `（${modes}）` : ''}，超出时返回 400。`,
     inputModes: '输入模式', mode: '模式', references: '参考数量', roles: '参考角色',
-    modeNames: { text: '纯文本', image: '图片输入', reference: '参考素材', multiview: '多视角图片' },
+    modeNames: { text: '纯文本', image: '图片输入', reference: '参考素材', multiview: '多视角图片', upscale: '超分（不收提示词）' },
     none: '—', atLeastOne: list => `至少包含 ${list} 之一`, maxDuration: (role, s) => `带 \`${role}\` 时最长 ${s} 秒`,
     parameters: '参数', param: '参数', desc: '说明', values: '取值', def: '默认值', req: '必填',
     yes: '是', no: '否', notSet: '不设置', range: (a, b) => `${a}–${b}`, onlyIn: m => `仅 ${m} 模式。`,
@@ -137,8 +137,8 @@ const AVATAR_PROMPTS = {
   'pruna/p-video-avatar': AVATAR_SCRIPT,
   'heygen/heygen-avatar-6-turbo': 'Face the camera and use small, natural hand gestures while speaking.',
 }
-// 3D image and multi-view input take no prompt.
-const PROMPTLESS_MODES = { generate_3d: ['image', 'multiview'] }
+// 3D image and multi-view input and image upscaling take no prompt.
+const PROMPTLESS_MODES = { generate_3d: ['image', 'multiview'], generate_image: ['upscale'] }
 // Vocal music with default parameters needs lyrics.
 const EXAMPLE_LYRICS = { generate_music: '[Verse]\nMorning light on an empty street\n[Chorus]\nWalk with me, slow and sweet' }
 // Music models that take no custom lyrics: their vocal example asks the model to write them.

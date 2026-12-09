@@ -1812,6 +1812,57 @@
           }
         }
       },
+      "StandardImageUpscaleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "references"
+        ],
+        "description": "Upscale each image to the requested resolution, keeping its composition and aspect ratio; one output per input, in input order; list each image once. No prompt.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "upscale"
+          },
+          "references": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 14,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "const": "reference_image"
+                },
+                "file_id": {
+                  "$ref": "#/components/schemas/FileID"
+                },
+                "url": {
+                  "$ref": "#/components/schemas/InputURL"
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "file_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "url"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
       "Balance": {
         "type": "object",
         "required": [
@@ -1880,6 +1931,9 @@
               },
               {
                 "$ref": "#/components/schemas/StandardImageLayerDecompositionInput"
+              },
+              {
+                "$ref": "#/components/schemas/StandardImageUpscaleInput"
               }
             ]
           },
@@ -1972,6 +2026,9 @@
               },
               {
                 "$ref": "#/components/schemas/StandardImageLayerDecompositionInput"
+              },
+              {
+                "$ref": "#/components/schemas/StandardImageUpscaleInput"
               }
             ]
           },
@@ -3166,7 +3223,8 @@
               "image",
               "reference",
               "multiview",
-              "layer_decomposition"
+              "layer_decomposition",
+              "upscale"
             ]
           },
           "parameters": {
@@ -3444,6 +3502,15 @@
               "transparent"
             ],
             "description": "Image models that declare background: auto (default), opaque, or transparent (PNG with an alpha channel). opaque and transparent only run on channels that support them."
+          },
+          "thinking_level": {
+            "type": "string",
+            "enum": [
+              "minimal",
+              "medium",
+              "high"
+            ],
+            "description": "Image models that declare thinking_level: how much the model reasons before drawing. The default depends on the operation (Nano Banana 3: medium for text and image input, high for layer_decomposition). Thinking tokens are billed as text output; non-default levels only run on channels that support them."
           },
           "instrumental": {
             "type": "boolean",
@@ -4736,7 +4803,8 @@
               "image",
               "reference",
               "multiview",
-              "layer_decomposition"
+              "layer_decomposition",
+              "upscale"
             ]
           },
           "specification_label": {
@@ -5062,7 +5130,8 @@
                 "image",
                 "reference",
                 "multiview",
-                "layer_decomposition"
+                "layer_decomposition",
+                "upscale"
               ]
             }
           },

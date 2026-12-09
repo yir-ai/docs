@@ -1812,6 +1812,57 @@
           }
         }
       },
+      "StandardImageUpscaleInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "references"
+        ],
+        "description": "把每张图放大到所请求的分辨率，保留原构图和画幅；每张输入出一张，按输入顺序返回，同一张图只传一次。不收提示词。",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "upscale"
+          },
+          "references": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 14,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "role"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "const": "reference_image"
+                },
+                "file_id": {
+                  "$ref": "#/components/schemas/FileID"
+                },
+                "url": {
+                  "$ref": "#/components/schemas/InputURL"
+                }
+              },
+              "oneOf": [
+                {
+                  "required": [
+                    "file_id"
+                  ]
+                },
+                {
+                  "required": [
+                    "url"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
       "Balance": {
         "type": "object",
         "required": [
@@ -1880,6 +1931,9 @@
               },
               {
                 "$ref": "#/components/schemas/StandardImageLayerDecompositionInput"
+              },
+              {
+                "$ref": "#/components/schemas/StandardImageUpscaleInput"
               }
             ]
           },
@@ -1972,6 +2026,9 @@
               },
               {
                 "$ref": "#/components/schemas/StandardImageLayerDecompositionInput"
+              },
+              {
+                "$ref": "#/components/schemas/StandardImageUpscaleInput"
               }
             ]
           },
@@ -3166,7 +3223,8 @@
               "image",
               "reference",
               "multiview",
-              "layer_decomposition"
+              "layer_decomposition",
+              "upscale"
             ]
           },
           "parameters": {
@@ -3444,6 +3502,15 @@
               "transparent"
             ],
             "description": "声明了 background 的图片模型返回：auto（默认）、opaque 或 transparent（带透明通道的 PNG）。opaque 与 transparent 只走支持该选项的渠道。"
+          },
+          "thinking_level": {
+            "type": "string",
+            "enum": [
+              "minimal",
+              "medium",
+              "high"
+            ],
+            "description": "声明了 thinking_level 的图片模型：出图前的推理深度。默认值随操作而定（Nano Banana 3：纯文本与图片输入为 medium，layer_decomposition 为 high）。推理 Token 按文本输出计费；非默认档只走支持该选项的渠道。"
           },
           "instrumental": {
             "type": "boolean",
@@ -4736,7 +4803,8 @@
               "image",
               "reference",
               "multiview",
-              "layer_decomposition"
+              "layer_decomposition",
+              "upscale"
             ]
           },
           "specification_label": {
@@ -5062,7 +5130,8 @@
                 "image",
                 "reference",
                 "multiview",
-                "layer_decomposition"
+                "layer_decomposition",
+                "upscale"
               ]
             }
           },

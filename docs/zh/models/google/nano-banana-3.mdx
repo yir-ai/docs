@@ -6,7 +6,7 @@ seo:
   description: "Nano Banana 3 API 文档：模型 ID google/nano-banana-3、输入模式、参数取值与默认值，附请求示例。谷歌最新生图模型，支持 8K 输出、最多 14 张参考图和图层拆分。"
 ---
 
-{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/ */}
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/google/nano-banana-3.mdx */}
 
 | 模型 ID | 别名 | 接口 |
 | --- | --- | --- |
@@ -18,20 +18,24 @@ seo:
 | --- | --- | --- |
 | `text` 纯文本 | — | — |
 | `image` 图片输入 | 1–16 | `mask` 0–1<br />`reference_image` 0–14<br />`reference_video` 0–1<br />至少包含 `reference_image`、`reference_video` 之一 |
+| `upscale` 超分（不收提示词） | 1–14 | `reference_image` |
 | `layer_decomposition`  | 1 | `reference_image` |
 
 以下输入模式可在明确支持的渠道省略文字： `layer_decomposition`
 
-提示词上限：50000 个字符，超出时返回 400。
+提示词上限：50000 个字符（`text`、`image`、`layer_decomposition`），超出时返回 400。
 
 ## 参数
 
 | 参数 | 说明 | 取值 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `resolution` | 分辨率：输出内容的分辨率。 | `1K`、`2K`、`4K`、`8K` | `1K` | 否 |
+| `resolution` | 分辨率：输出内容的分辨率。 仅 `text`、`image`、`layer_decomposition` 模式。 | `1K`、`2K`、`4K`、`8K` | `1K` | 否 |
+| `resolution` | 分辨率：输出内容的分辨率。 仅 `upscale` 模式。 | `2K`、`4K`、`8K` | `2K` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `text`、`image` 模式。 | `auto`、`21:9`、`16:9`、`3:2`、`4:3`、`5:4`、`1:1`、`4:5`、`3:4`、`2:3`、`9:16`、`4:1`、`1:4`、`8:1`、`1:8` | `auto` | 否 |
 | `output_format` | 输出格式：svg 输出分层矢量文件：文字与形状可编辑，画面元素以 PNG 或 JPEG 图层内嵌（1K 或 2K，通常几 MB，字体从 Google Fonts 加载）。可带与静态图相同的参考图，费用约为四张静态图。省略时输出静态图。 仅 `text`、`image` 模式。 | `svg` | 不设置 | 否 |
 | `background` | 背景：auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。 仅 `text`、`image` 模式。 | `auto`、`opaque`、`transparent` | `auto` | 否 |
+| `thinking_level` | 推理档：模型出图前的推理深度：minimal 最快，high 适合复杂排版和精细编辑但更慢。推理 Token 按文本输出计费。非默认档只走支持该选项的渠道。 仅 `text`、`image` 模式。 | `minimal`、`medium`、`high` | `medium` | 否 |
+| `thinking_level` | 推理档：模型出图前的推理深度：minimal 最快，high 适合复杂排版和精细编辑但更慢。推理 Token 按文本输出计费。非默认档只走支持该选项的渠道。 仅 `layer_decomposition` 模式。 | `minimal`、`medium`、`high` | `high` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 仅 `text`、`image` 模式。 | `1` | `1` | 否 |
 | `max_images` | 最多返回图片：底图和拆分图层合计可返回的最大张数。 仅 `layer_decomposition` 模式。 | `3`–`6` | `4` | 否 |
 
@@ -50,6 +54,7 @@ seo:
     "resolution": "1K",
     "aspect_ratio": "auto",
     "background": "auto",
+    "thinking_level": "medium",
     "n": 1
   }
 }
@@ -74,7 +79,28 @@ seo:
     "resolution": "1K",
     "aspect_ratio": "auto",
     "background": "auto",
+    "thinking_level": "medium",
     "n": 1
+  }
+}
+```
+
+`upscale` 输入：
+
+```json
+{
+  "model": "google/nano-banana-3",
+  "input": {
+    "type": "upscale",
+    "references": [
+      {
+        "role": "reference_image",
+        "file_id": "file_..."
+      }
+    ]
+  },
+  "parameters": {
+    "resolution": "2K"
   }
 }
 ```
@@ -95,9 +121,12 @@ seo:
   },
   "parameters": {
     "resolution": "1K",
+    "thinking_level": "high",
     "max_images": 4
   }
 }
 ```
 
 完整合同以 `GET /v1/models/google/nano-banana-3?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
+
+<include>/zh/models/_notes/google/nano-banana-3.mdx</include>

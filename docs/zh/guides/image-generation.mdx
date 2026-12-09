@@ -10,7 +10,7 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `model` | 是 | 模型 ID，例如 `openai/gpt-image-2`。见[模型与参数](/zh/docs/models)。 |
-| `input` | 是 | `{ "type": "text", "prompt": ... }` 或 `{ "type": "image", "prompt": ..., "references": [...] }`；Seedream 5.5 另支持 `layer_decomposition`。提示词长度上限因模型而异，见各模型页。 |
+| `input` | 是 | `{ "type": "text", "prompt": ... }` 或 `{ "type": "image", "prompt": ..., "references": [...] }`；Seedream 5.5 与 Nano Banana 3 另支持 `layer_decomposition`，Nano Banana 3 还支持 `upscale`（1–14 张图、不收提示词，见模型页）。提示词长度上限因模型而异，见各模型页。 |
 | `parameters` | 是 | 模型参数，例如 `resolution`、`aspect_ratio`、`quality` 和 `n`。 |
 | `max_cost` | 否 | 可选，整个 Job 的美元费用上限；估价超过它的渠道会被跳过，见[计费](/zh/docs/concepts/billing#设置支出上限)。 |
 | `routing` | 否 | 渠道偏好、白名单、版本与切换，见[路由](/zh/docs/concepts/routing)。 |

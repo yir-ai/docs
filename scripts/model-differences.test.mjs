@@ -195,6 +195,10 @@ test('rules for every model hold across the contract', () => {
         assert.equal(n, undefined)
         const maxImages = op.parameters.find(p => p.name === 'max_images')
         assert.deepEqual([maxImages?.minimum, maxImages?.maximum, maxImages?.default], expected)
+      } else if (op.input_modes.includes('upscale')) {
+        // Nano Banana 3 upscale: one output per input image (1–14), so there is no n; only the target resolution.
+        assert.equal(model.id, 'google/nano-banana-3', `${model.id}: unexpected upscale model`)
+        assert.deepEqual(op.parameters.map(p => p.name), ['resolution'])
       } else {
         assert.deepEqual(n?.values, model.id.startsWith('suno/') ? [2] : model.id.startsWith('midjourney/') ? [4] : [1], `${model.id}: n is 1 (Suno v6 family: 2, Midjourney: 4)`)
       }

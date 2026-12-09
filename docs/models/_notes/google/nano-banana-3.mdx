@@ -1,0 +1,6 @@
+Upscale (`upscale`): send 1–14 images in one request; each comes back as one larger image, in input order, keeping its composition and aspect ratio. It takes no prompt, `aspect_ratio` or `n`; `resolution` is the target tier (2K, 4K or 8K, default 2K). Upscaling to 8K needs an input of at least 2K, and 8K results return as JPEG. Do not send the same image twice; if the provider returns fewer images than you sent, the Job fails. Each image is estimated at the image output tokens of the target tier; the model may upscale to a lower tier and is billed for what it actually produced.
+
+Cutouts and dense perception have no separate input mode; use `image` editing:
+
+- Cutout: name the object to keep in the prompt (for example "keep only the red mug on the left, make everything else transparent"), set `background: transparent`, and add `thinking_level: high` for busy scenes. One image per request.
+- Depth maps, surface normals, instance masks: describe the map you want in the prompt (for example "output a grayscale depth map of this photo, nearer is brighter"); `thinking_level: high` is recommended.
