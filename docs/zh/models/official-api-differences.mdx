@@ -82,7 +82,7 @@ GPT Image 2.6 另外支持 `output_format: gif`（配合 `frame_count`、`frame_
 | `google/nano-banana-2.1` | 网页与图片搜索、`thinking_level`、视频输入 | 支持。 | 不可用。 |
 | `google/nano-banana-3` | `aspect_ratio` | 省略时跟随输入图，没有输入图时为 1:1。 | `auto`（默认）等同于省略。 |
 | `google/nano-banana-3` | 图层拆分的层数 | 在提示词里写层数（3–6）。 | `max_images` 指定层数（含底图），默认 4。 |
-| `google/nano-banana-3` | `background` | `imageConfig.background`：`auto`（默认）、`opaque`、`transparent`，谷歌官方 API 直接支持。 | 文生与编辑取值相同；`opaque`、`transparent` 经 fal 执行，不走官方路线。 |
+| `google/nano-banana-3` | `background` | `imageConfig.background`：`auto`（默认）、`opaque`、`transparent`，谷歌官方 API 直接支持。 | 文生与编辑取值相同；`opaque`、`transparent` 经 fal 执行，不走官方路线。`transparent` 最高 4K；8K 图片以 JPEG 返回。 |
 | `google/nano-banana-3` | 掩码编辑 | 二值掩码（`BASE_IMAGE` + `MASK`）：白色区域修改，黑色区域保留。 | 编辑时在参考图后附一张 `role: mask` 的参考（最多一张，尺寸与第一张参考图一致）；经 fal 执行，不走官方路线。 |
 | `google/nano-banana-3` | 视频输入 | 可把视频作为输入上下文。 | 编辑时附一段 `role: reference_video` 的视频（不超过 15 MB），可单独使用或与参考图同用；经 fal 执行，不走官方路线。视频的输入 Token 按实际用量计费，不计入报价。 |
 | `google/nano-banana-3` | SVG 分层 | 文生或编辑输出分层 SVG。 | 文生与编辑设 `output_format: svg`，最多 14 张参考图，只开 1K、2K；经 fal 执行，不走官方路线，不能与 `background`、掩码、参考视频同用。fal 附带的 PNG 预览不返回。 |
