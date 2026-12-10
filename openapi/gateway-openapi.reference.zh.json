@@ -4598,7 +4598,7 @@
               "ignored",
               "exceeded"
             ],
-            "description": "ignored：该参数未生效。exceeded：交付结果超出请求（多出的结果按 n 截取、同画幅的更高分辨率，或 generate_audio 为 false 时仍带音轨），收费不超过报价。"
+            "description": "ignored：该参数未生效。exceeded：交付结果超出请求（多出的结果按 n 截取、同画幅的更高分辨率，或 generate_audio 为 false 时仍带音轨）。只有张数多出是唯一原因时，和其他尝试一样按实际用量计费，在按用量计费的渠道上可能高于报价（max_cost 照常生效）；其余情况收费不超过报价。"
           },
           "reason": {
             "type": "string",

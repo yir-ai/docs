@@ -197,8 +197,8 @@ A few parameters are handled differently by different channels. When a channel i
 
 - Quotes include `parameter_notices` for the first channel and `parameter_handling_may_vary: true` if fallback channels may behave differently.
 - Successful Jobs and their Webhooks include the `parameter_notices` of the attempt that produced the result.
-- When a channel returns more than you asked for and the result is still usable, Yir delivers it instead of failing the Job, adds a notice with `disposition: "exceeded"`, and charges no more than the quote:
-  - More outputs than `n`: only the last `n` are delivered (`output_count_exceeded`).
+- When a channel returns more than you asked for and the result is still usable, Yir delivers it instead of failing the Job, and adds a notice with `disposition: "exceeded"`. The charge is no more than the quote, except when extra outputs are the only reason:
+  - More outputs than `n`: only the last `n` are delivered (`output_count_exceeded`). Channels billed by usage charge for every output the model generated, so the charge follows actual usage like any other attempt and can exceed the quote; `max_cost` still applies.
   - A higher resolution with the requested aspect ratio: delivered (`resolution_exceeded`).
   - A video with audio when you sent `generate_audio: false`: delivered (`audio_included`).
   - A 3D model with a texture or PBR maps when you sent `texture: "none"` or `pbr: false`: delivered (`texture_included`, `pbr_included`).

@@ -198,8 +198,8 @@ P50 为 30 秒，表示历史有效样本中约一半的上游执行耗时不超
 
 - 报价包含首选渠道的 `parameter_notices`；若切换渠道后处理可能不同，还会返回 `parameter_handling_may_vary: true`。
 - 成功的 Job 及其 Webhook 包含实际产出结果那次尝试的 `parameter_notices`。
-- 渠道多给且结果仍可用时，Yir 照常交付、不判失败，并附 `disposition: "exceeded"` 的通知，收费不超过报价：
-  - 张数多于 `n`：只交付最后 `n` 张（`output_count_exceeded`）。
+- 渠道多给且结果仍可用时，Yir 照常交付、不判失败，并附 `disposition: "exceeded"` 的通知。收费不超过报价，只有张数多出是唯一原因时例外：
+  - 张数多于 `n`：只交付最后 `n` 张（`output_count_exceeded`）。按用量计费的渠道会对模型生成的每一张收费，这种情况和其他尝试一样按实际用量计费，可能高于报价；`max_cost` 照常生效。
   - 画幅相同、分辨率更高：照常交付（`resolution_exceeded`）。
   - 请求 `generate_audio: false` 却带音轨的视频：照常交付（`audio_included`）。
   - 请求 `texture: "none"` 或 `pbr: false` 却带贴图或 PBR 贴图的 3D 模型：照常交付（`texture_included`、`pbr_included`）。

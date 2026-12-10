@@ -4598,7 +4598,7 @@
               "ignored",
               "exceeded"
             ],
-            "description": "ignored: the parameter was not applied. exceeded: the delivered result exceeds the request (extra outputs trimmed to n, a higher resolution with the requested aspect ratio, or audio although generate_audio is false) and is charged no more than the quote."
+            "description": "ignored: the parameter was not applied. exceeded: the delivered result exceeds the request (extra outputs trimmed to n, a higher resolution with the requested aspect ratio, or audio although generate_audio is false). When extra outputs are the only reason, the charge follows actual usage like any other attempt and can exceed the quote on channels billed by usage (max_cost still applies); otherwise the charge is no more than the quote."
           },
           "reason": {
             "type": "string",
