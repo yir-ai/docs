@@ -100,6 +100,12 @@ Yir 不是素材库。Job 成功后请尽快把需要的结果复制到自己的
 
 `result.content_safety` 只描述已交付的结果。被拦截的 Job 没有结果，由 `error.content_rejection` 说明是谁拒绝的（`checked_by`），由 Yir 自己的检测拒绝时还给出类别，以及拒绝的是输入还是结果（`stage`）。见[内容拦截详情](/zh/docs/production/error-codes#content-rejection)。
 
+#### 拦截之后
+
+拦截只让这一个 Job 失败。Yir 不会因为请求被拦截而暂停你的 API Key 或账户，同一把 Key 的其他请求照常执行。只有涉及未成年人的性内容，或真人的裸露、露骨形象，确实生成并交付出去时，Yir 才会人工核实后停用账户，并发邮件通知。
+
+如果你把 Yir 提供给自己的用户使用，请在每个请求中带上 [`end_user`](/zh/docs/integrations/saas-templates#end-users)，并根据 `YIR_CONTENT_REJECTED` 处理有问题的终端用户。平台型账户出现违规时，我们会把相关 Job ID 发给你，由你处理具体的终端用户。
+
 ## 终态只处理一次
 
 同一个终态 Job 可能两次到达：一次来自轮询，一次来自 Webhook，或来自 Webhook 重试。请按 Job ID 对业务动作（保存文件、更新积分、完成订单）做幂等，确保每个 Job 只处理一次。

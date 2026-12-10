@@ -100,6 +100,12 @@ Before any image or video generation Job, or any other Job with reference images
 
 `result.content_safety` describes a delivered result only. A rejected Job has no result; its `error.content_rejection` says who rejected it (`checked_by`) and, for Yir's own check, the category and whether the input or the output was rejected (`stage`). See [content rejection](/docs/production/error-codes#content-rejection).
 
+#### After a rejection
+
+A rejection fails only that Job. Yir does not pause your API keys or your account because requests were rejected, and other requests on the same key keep running. Yir disables an account, after a manual review and with an email notice, only when sexual content involving minors, or nude or sexually explicit depictions of real people, was actually generated and delivered.
+
+If you offer Yir to your own users, send [`end_user`](/docs/integrations/saas-templates#end-users) with every request and act on `YIR_CONTENT_REJECTED` per end user. When a platform account has a violation, we send you the related Job IDs so you can deal with the specific end user.
+
 ## Applying terminal results once
 
 The same terminal Job can reach you twice: once from polling and once from a Webhook, or from a Webhook retry. Make your business actions (saving files, updating credits, marking orders complete) idempotent by Job ID so each Job is applied exactly once.
