@@ -1514,16 +1514,7 @@
         "$ref": "#/components/responses/StandardError"
       },
       "SubmissionForbidden": {
-        "description": "API Key 已达月度消费上限（YIR_SPEND_LIMIT_EXCEEDED），或账户被限制提交新 Job（YIR_ACCOUNT_RESTRICTED），例如多次触发内容安全拦截后暂停提交。两者都不会自动重试。",
-        "headers": {
-          "Retry-After": {
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "description": "YIR_ACCOUNT_RESTRICTED 的 action 为 retry_later 时，距恢复提交的秒数。"
-          }
-        },
+        "description": "API Key 已达月度消费上限（YIR_SPEND_LIMIT_EXCEEDED），不会自动重试。YIR_ACCOUNT_RESTRICTED 为保留错误码，目前不会返回；内容安全拦截只让被拦截的 Job 失败，不会暂停 Key 或账户。",
         "content": {
           "application/json": {
             "schema": {
