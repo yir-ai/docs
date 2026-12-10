@@ -4327,6 +4327,126 @@
       ]
     },
     {
+      "id": "bytedance/seed3d-2.0",
+      "aliases": [
+        "seed3d-2.0"
+      ],
+      "locales": {
+        "en": {
+          "label": "Seed3D 2.0",
+          "description": "ByteDance Seed3D 2.0 3D model that quickly turns one image into a textured glb model"
+        },
+        "zh-CN": {
+          "label": "Seed3D 2.0",
+          "description": "字节跳动 Seed3D 2.0 3D 生成模型，按一张图片快速生成带贴图的 glb 模型"
+        }
+      },
+      "operations": [
+        {
+          "operation": "generate_3d",
+          "input_modes": [
+            "image"
+          ],
+          "input_constraints": {
+            "image": {
+              "prompt_optional": true,
+              "min_references": 1,
+              "max_references": 1,
+              "allowed_reference_roles": [
+                "reference_image"
+              ],
+              "required_reference_roles": [
+                "reference_image"
+              ]
+            }
+          },
+          "request_schema": "#/components/schemas/Standard3DGenerationRequest",
+          "parameters": [
+            {
+              "name": "texture",
+              "type": "string",
+              "required": false,
+              "values": [
+                "standard"
+              ],
+              "default": "standard",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Texture",
+                  "description": "Texture tier: none returns an untextured mesh, standard and hd bake textures (hd is higher resolution where supported)."
+                },
+                "zh-CN": {
+                  "label": "贴图",
+                  "description": "贴图档位：none 只出白模，standard 与 hd 带贴图（hd 为更高分辨率贴图，部分模型支持）。"
+                }
+              }
+            },
+            {
+              "name": "pbr",
+              "type": "boolean",
+              "required": false,
+              "values": [
+                true
+              ],
+              "default": true,
+              "control": "toggle",
+              "locales": {
+                "en": {
+                  "label": "PBR",
+                  "description": "Generate PBR maps (metallic, roughness, normal) in addition to base color; requires a texture. Some models charge extra (see the quote)."
+                },
+                "zh-CN": {
+                  "label": "PBR 贴图",
+                  "description": "在基础颜色之外生成 PBR 贴图（金属度、粗糙度、法线），需要带贴图；部分模型另收费（以报价为准）。"
+                }
+              }
+            },
+            {
+              "name": "topology",
+              "type": "string",
+              "required": false,
+              "values": [
+                "triangle"
+              ],
+              "default": "triangle",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Topology",
+                  "description": "Mesh face type: triangle or quad (quad-dominant remesh where supported). The glb file stores triangles."
+                },
+                "zh-CN": {
+                  "label": "拓扑",
+                  "description": "网格面类型：triangle 三角面或 quad 四边面（部分模型支持四边面重拓扑）；glb 文件内仍以三角面存储。"
+                }
+              }
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "required": false,
+              "values": [
+                1
+              ],
+              "default": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Outputs per request",
+                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
+                },
+                "zh-CN": {
+                  "label": "单次请求输出数量",
+                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "bytedance/seedance-1.0-pro-fast",
       "aliases": [
         "seedance-1.0-pro-fast",
@@ -10855,6 +10975,138 @@
       ]
     },
     {
+      "id": "hyper3d/rodin-gen-2.5",
+      "aliases": [
+        "rodin-gen-2.5",
+        "rodin-2.5",
+        "rodin-v2.5"
+      ],
+      "locales": {
+        "en": {
+          "label": "Rodin Gen-2.5",
+          "description": "Hyper3D Rodin Gen-2.5 3D model that turns text or one image into a glb model with PBR textures, with optional quad topology"
+        },
+        "zh-CN": {
+          "label": "Rodin Gen-2.5",
+          "description": "Hyper3D Rodin Gen-2.5 3D 生成模型，按文字或一张图片生成带 PBR 贴图的 glb 模型，可选四边面拓扑"
+        }
+      },
+      "operations": [
+        {
+          "operation": "generate_3d",
+          "input_modes": [
+            "image",
+            "text"
+          ],
+          "input_constraints": {
+            "image": {
+              "prompt_optional": true,
+              "min_references": 1,
+              "max_references": 1,
+              "allowed_reference_roles": [
+                "reference_image"
+              ],
+              "required_reference_roles": [
+                "reference_image"
+              ]
+            },
+            "text": {
+              "max_prompt_characters": 1024,
+              "min_references": 0,
+              "max_references": 0,
+              "allowed_reference_roles": []
+            }
+          },
+          "request_schema": "#/components/schemas/Standard3DGenerationRequest",
+          "parameters": [
+            {
+              "name": "texture",
+              "type": "string",
+              "required": false,
+              "values": [
+                "standard",
+                "hd"
+              ],
+              "default": "standard",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Texture",
+                  "description": "Texture tier: none returns an untextured mesh, standard and hd bake textures (hd is higher resolution where supported)."
+                },
+                "zh-CN": {
+                  "label": "贴图",
+                  "description": "贴图档位：none 只出白模，standard 与 hd 带贴图（hd 为更高分辨率贴图，部分模型支持）。"
+                }
+              }
+            },
+            {
+              "name": "pbr",
+              "type": "boolean",
+              "required": false,
+              "values": [
+                false,
+                true
+              ],
+              "default": true,
+              "control": "toggle",
+              "locales": {
+                "en": {
+                  "label": "PBR",
+                  "description": "Generate PBR maps (metallic, roughness, normal) in addition to base color; requires a texture. Some models charge extra (see the quote)."
+                },
+                "zh-CN": {
+                  "label": "PBR 贴图",
+                  "description": "在基础颜色之外生成 PBR 贴图（金属度、粗糙度、法线），需要带贴图；部分模型另收费（以报价为准）。"
+                }
+              }
+            },
+            {
+              "name": "topology",
+              "type": "string",
+              "required": false,
+              "values": [
+                "triangle",
+                "quad"
+              ],
+              "default": "triangle",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Topology",
+                  "description": "Mesh face type: triangle or quad (quad-dominant remesh where supported). The glb file stores triangles."
+                },
+                "zh-CN": {
+                  "label": "拓扑",
+                  "description": "网格面类型：triangle 三角面或 quad 四边面（部分模型支持四边面重拓扑）；glb 文件内仍以三角面存储。"
+                }
+              }
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "required": false,
+              "values": [
+                1
+              ],
+              "default": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Outputs per request",
+                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
+                },
+                "zh-CN": {
+                  "label": "单次请求输出数量",
+                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "ideogram/ideogram-4.5",
       "aliases": [
         "ideogram-4.5"
@@ -12998,17 +13250,18 @@
       "locales": {
         "en": {
           "label": "Krea 3",
-          "description": "Edit or combine up to eight reference images into one 1K or 2K image."
+          "description": "Generate a 1K or 2K image from text, or edit and combine up to eight reference images."
         },
         "zh-CN": {
           "label": "Krea 3",
-          "description": "使用最多 8 张参考图进行编辑或合成，输出一张 1K 或 2K 图片。"
+          "description": "按文字生成 1K 或 2K 图片，或用最多 8 张参考图编辑、合成。"
         }
       },
       "operations": [
         {
           "operation": "generate_image",
           "input_modes": [
+            "text",
             "image"
           ],
           "input_constraints": {
@@ -13018,6 +13271,11 @@
               "allowed_reference_roles": [
                 "reference_image"
               ]
+            },
+            "text": {
+              "min_references": 0,
+              "max_references": 0,
+              "allowed_reference_roles": []
             }
           },
           "request_schema": "#/components/schemas/StandardImageGenerationRequest",
@@ -13438,6 +13696,188 @@
       ]
     },
     {
+      "id": "meshy/meshy-7.5",
+      "aliases": [
+        "meshy-7.5"
+      ],
+      "locales": {
+        "en": {
+          "label": "Meshy 7.5",
+          "description": "Meshy 7.5 3D model for glb models from text, one image or multi-view images, keeping full mesh detail by default, with optional 4K and PBR textures, quad topology and target face count"
+        },
+        "zh-CN": {
+          "label": "Meshy 7.5",
+          "description": "Meshy 7.5 3D 生成模型，按文字、单图或多视角图片生成 glb 模型，默认保留高面数细节，可选 4K 与 PBR 贴图、四边面拓扑与目标面数"
+        }
+      },
+      "operations": [
+        {
+          "operation": "generate_3d",
+          "input_modes": [
+            "image",
+            "multiview",
+            "text"
+          ],
+          "input_constraints": {
+            "image": {
+              "prompt_optional": true,
+              "min_references": 1,
+              "max_references": 1,
+              "allowed_reference_roles": [
+                "reference_image"
+              ],
+              "required_reference_roles": [
+                "reference_image"
+              ]
+            },
+            "multiview": {
+              "prompt_optional": true,
+              "min_references": 2,
+              "max_references": 4,
+              "allowed_reference_roles": [
+                "front_view",
+                "left_view",
+                "back_view",
+                "right_view"
+              ],
+              "required_reference_roles": [
+                "front_view"
+              ],
+              "reference_counts_by_role": {
+                "back_view": {
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "front_view": {
+                  "minimum": 1,
+                  "maximum": 1
+                },
+                "left_view": {
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "right_view": {
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            },
+            "text": {
+              "max_prompt_characters": 800,
+              "min_references": 0,
+              "max_references": 0,
+              "allowed_reference_roles": []
+            }
+          },
+          "request_schema": "#/components/schemas/Standard3DGenerationRequest",
+          "parameters": [
+            {
+              "name": "texture",
+              "type": "string",
+              "required": false,
+              "values": [
+                "none",
+                "standard",
+                "hd"
+              ],
+              "default": "standard",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Texture",
+                  "description": "Texture tier: none returns an untextured mesh, standard and hd bake textures (hd is higher resolution where supported)."
+                },
+                "zh-CN": {
+                  "label": "贴图",
+                  "description": "贴图档位：none 只出白模，standard 与 hd 带贴图（hd 为更高分辨率贴图，部分模型支持）。"
+                }
+              }
+            },
+            {
+              "name": "pbr",
+              "type": "boolean",
+              "required": false,
+              "values": [
+                false,
+                true
+              ],
+              "default": false,
+              "control": "toggle",
+              "locales": {
+                "en": {
+                  "label": "PBR",
+                  "description": "Generate PBR maps (metallic, roughness, normal) in addition to base color; requires a texture. Some models charge extra (see the quote)."
+                },
+                "zh-CN": {
+                  "label": "PBR 贴图",
+                  "description": "在基础颜色之外生成 PBR 贴图（金属度、粗糙度、法线），需要带贴图；部分模型另收费（以报价为准）。"
+                }
+              }
+            },
+            {
+              "name": "face_limit",
+              "type": "integer",
+              "required": false,
+              "minimum": 100,
+              "maximum": 300000,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Target faces",
+                  "description": "Target polygon count of the mesh; the result can differ slightly. Omit to use the model default. Some models charge extra for a custom count (see the quote)."
+                },
+                "zh-CN": {
+                  "label": "目标面数",
+                  "description": "网格目标面数，结果可能略有出入；省略即模型默认。部分模型自定义面数另收费（以报价为准）。"
+                }
+              }
+            },
+            {
+              "name": "topology",
+              "type": "string",
+              "required": false,
+              "values": [
+                "triangle",
+                "quad"
+              ],
+              "default": "triangle",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Topology",
+                  "description": "Mesh face type: triangle or quad (quad-dominant remesh where supported). The glb file stores triangles."
+                },
+                "zh-CN": {
+                  "label": "拓扑",
+                  "description": "网格面类型：triangle 三角面或 quad 四边面（部分模型支持四边面重拓扑）；glb 文件内仍以三角面存储。"
+                }
+              }
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "required": false,
+              "values": [
+                1
+              ],
+              "default": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Outputs per request",
+                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
+                },
+                "zh-CN": {
+                  "label": "单次请求输出数量",
+                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "meta/muse-image-1.0",
       "aliases": [
         "muse-image-1.0"
@@ -13624,11 +14064,11 @@
       "locales": {
         "en": {
           "label": "Muse Video",
-          "description": "Generate 2–10 second videos with sound at 720p through APIMart Ext, using a prompt and up to nine reference images."
+          "description": "Generate 2–10 second videos with sound at 720p, using a prompt and up to nine reference images."
         },
         "zh-CN": {
           "label": "Muse Video",
-          "description": "通过 APIMart Ext 生成 2–10 秒的有声 720p 短视频，支持文字提示和最多 9 张参考图。"
+          "description": "生成 2–10 秒的有声 720p 短视频，支持文字提示和最多 9 张参考图。"
         }
       },
       "operations": [
@@ -16234,9 +16674,29 @@
           "input_constraints": {
             "reference": {
               "min_references": 1,
-              "max_references": 1,
+              "max_references": 15,
               "allowed_reference_roles": [
-                "reference_image"
+                "reference_image",
+                "reference_video",
+                "reference_audio"
+              ],
+              "reference_counts_by_role": {
+                "reference_audio": {
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "reference_image": {
+                  "minimum": 0,
+                  "maximum": 9
+                },
+                "reference_video": {
+                  "minimum": 0,
+                  "maximum": 3
+                }
+              },
+              "required_any_reference_roles": [
+                "reference_image",
+                "reference_video"
               ]
             }
           },
@@ -16520,26 +16980,32 @@
       "locales": {
         "en": {
           "label": "MiniMax H3 Image Highspeed",
-          "description": "The fast MiniMax H3 Image variant for editing one reference into a square 4K image."
+          "description": "The fast MiniMax H3 Image variant for text-to-image and editing from up to 16 references, at 1K to 4K."
         },
         "zh-CN": {
           "label": "MiniMax H3 Image Highspeed",
-          "description": "MiniMax H3 Image 高速版，支持 4K 方图单图编辑。"
+          "description": "MiniMax H3 Image 高速版，支持文生图与最多 16 张参考图编辑，输出 1K 至 4K。"
         }
       },
       "operations": [
         {
           "operation": "generate_image",
           "input_modes": [
+            "text",
             "image"
           ],
           "input_constraints": {
             "image": {
               "min_references": 1,
-              "max_references": 1,
+              "max_references": 16,
               "allowed_reference_roles": [
                 "reference_image"
               ]
+            },
+            "text": {
+              "min_references": 0,
+              "max_references": 0,
+              "allowed_reference_roles": []
             }
           },
           "request_schema": "#/components/schemas/StandardImageGenerationRequest",
@@ -16549,6 +17015,8 @@
               "type": "string",
               "required": false,
               "values": [
+                "1K",
+                "2K",
                 "4K"
               ],
               "default": "4K",
@@ -16569,7 +17037,16 @@
               "type": "string",
               "required": false,
               "values": [
-                "1:1"
+                "1:1",
+                "2:3",
+                "3:2",
+                "3:4",
+                "4:3",
+                "4:5",
+                "5:4",
+                "9:16",
+                "16:9",
+                "21:9"
               ],
               "default": "1:1",
               "control": "aspect_ratio",
@@ -16589,7 +17066,36 @@
               "type": "string",
               "required": false,
               "values": [
-                "4096x4096"
+                "1024x1024",
+                "832x1248",
+                "1248x832",
+                "896x1184",
+                "1184x896",
+                "928x1152",
+                "1152x928",
+                "768x1376",
+                "1376x768",
+                "1568x672",
+                "2048x2048",
+                "1664x2496",
+                "2496x1664",
+                "1760x2368",
+                "2368x1760",
+                "1824x2304",
+                "2304x1824",
+                "1536x2720",
+                "2720x1536",
+                "3136x1344",
+                "4096x4096",
+                "3328x4992",
+                "4992x3328",
+                "3520x4704",
+                "4704x3520",
+                "3648x4576",
+                "4576x3648",
+                "3072x5440",
+                "5440x3072",
+                "6240x2656"
               ],
               "control": "select",
               "locales": {
@@ -22781,6 +23287,154 @@
               "required": false,
               "minimum": 1000,
               "maximum": 1500000,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Target faces",
+                  "description": "Target polygon count of the mesh; the result can differ slightly. Omit to use the model default. Some models charge extra for a custom count (see the quote)."
+                },
+                "zh-CN": {
+                  "label": "目标面数",
+                  "description": "网格目标面数，结果可能略有出入；省略即模型默认。部分模型自定义面数另收费（以报价为准）。"
+                }
+              }
+            },
+            {
+              "name": "topology",
+              "type": "string",
+              "required": false,
+              "values": [
+                "triangle"
+              ],
+              "default": "triangle",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Topology",
+                  "description": "Mesh face type: triangle or quad (quad-dominant remesh where supported). The glb file stores triangles."
+                },
+                "zh-CN": {
+                  "label": "拓扑",
+                  "description": "网格面类型：triangle 三角面或 quad 四边面（部分模型支持四边面重拓扑）；glb 文件内仍以三角面存储。"
+                }
+              }
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "required": false,
+              "values": [
+                1
+              ],
+              "default": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Outputs per request",
+                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
+                },
+                "zh-CN": {
+                  "label": "单次请求输出数量",
+                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tripo/tripo-h3.5",
+      "aliases": [
+        "tripo-h3.5"
+      ],
+      "locales": {
+        "en": {
+          "label": "Tripo H3.5",
+          "description": "Tripo H3.5 3D generation model that turns text or one image into a glb model with PBR textures"
+        },
+        "zh-CN": {
+          "label": "Tripo H3.5",
+          "description": "Tripo H3.5 3D 生成模型，按文字或一张图片生成带 PBR 贴图的 glb 模型"
+        }
+      },
+      "operations": [
+        {
+          "operation": "generate_3d",
+          "input_modes": [
+            "image",
+            "text"
+          ],
+          "input_constraints": {
+            "image": {
+              "prompt_optional": true,
+              "min_references": 1,
+              "max_references": 1,
+              "allowed_reference_roles": [
+                "reference_image"
+              ],
+              "required_reference_roles": [
+                "reference_image"
+              ]
+            },
+            "text": {
+              "max_prompt_characters": 1024,
+              "min_references": 0,
+              "max_references": 0,
+              "allowed_reference_roles": []
+            }
+          },
+          "request_schema": "#/components/schemas/Standard3DGenerationRequest",
+          "parameters": [
+            {
+              "name": "texture",
+              "type": "string",
+              "required": false,
+              "values": [
+                "none",
+                "standard",
+                "hd"
+              ],
+              "default": "standard",
+              "control": "select",
+              "locales": {
+                "en": {
+                  "label": "Texture",
+                  "description": "Texture tier: none returns an untextured mesh, standard and hd bake textures (hd is higher resolution where supported)."
+                },
+                "zh-CN": {
+                  "label": "贴图",
+                  "description": "贴图档位：none 只出白模，standard 与 hd 带贴图（hd 为更高分辨率贴图，部分模型支持）。"
+                }
+              }
+            },
+            {
+              "name": "pbr",
+              "type": "boolean",
+              "required": false,
+              "values": [
+                false,
+                true
+              ],
+              "default": true,
+              "control": "toggle",
+              "locales": {
+                "en": {
+                  "label": "PBR",
+                  "description": "Generate PBR maps (metallic, roughness, normal) in addition to base color; requires a texture. Some models charge extra (see the quote)."
+                },
+                "zh-CN": {
+                  "label": "PBR 贴图",
+                  "description": "在基础颜色之外生成 PBR 贴图（金属度、粗糙度、法线），需要带贴图；部分模型另收费（以报价为准）。"
+                }
+              }
+            },
+            {
+              "name": "face_limit",
+              "type": "integer",
+              "required": false,
+              "minimum": 1000,
+              "maximum": 2000000,
               "control": "number",
               "locales": {
                 "en": {

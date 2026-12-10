@@ -1,9 +1,9 @@
 ---
 title: "Krea 3"
-description: "使用最多 8 张参考图进行编辑或合成，输出一张 1K 或 2K 图片。"
+description: "按文字生成 1K 或 2K 图片，或用最多 8 张参考图编辑、合成。"
 seo:
   title: "Krea 3 API 文档：参数与调用示例"
-  description: "Krea 3 API 文档：模型 ID krea/krea-3、输入模式、参数取值与默认值，附请求示例。使用最多 8 张参考图进行编辑或合成，输出一张 1K 或 2K 图片。"
+  description: "Krea 3 API 文档：模型 ID krea/krea-3、输入模式、参数取值与默认值，附请求示例。按文字生成 1K 或 2K 图片，或用最多 8 张参考图编辑、合成。"
 ---
 
 {/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/krea/krea-3.mdx */}
@@ -16,6 +16,7 @@ seo:
 
 | 模式 | 参考数量 | 参考角色 |
 | --- | --- | --- |
+| `text` 纯文本 | — | — |
 | `image` 图片输入 | 1–8 | `reference_image` |
 
 ## 参数
@@ -27,6 +28,23 @@ seo:
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
 
 ## 示例
+
+`text` 输入：
+
+```json
+{
+  "model": "krea/krea-3",
+  "input": {
+    "type": "text",
+    "prompt": "A watercolor fox reading a map in a pine forest"
+  },
+  "parameters": {
+    "resolution": "1K",
+    "aspect_ratio": "1:1",
+    "n": 1
+  }
+}
+```
 
 `image` 输入：
 
