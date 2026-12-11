@@ -59,6 +59,8 @@ Yir 在 `https://gateway.yir.ai/openai` 提供 OpenAI Images 与 Sora `/v1/video
 
 - 与 Standard API 相同，按渠道实际计费 × 折扣收费，渠道未计费的尝试不收费，见[计费](/zh/docs/concepts/billing)。
 - 在 new-api 侧按自己的售价配置：图片按次，视频按秒，可参考 Yir 模型页同规格价格。
+- 在 new-api 倍率设置里用「同步上游价格」选中 Yir 渠道，可拉取各模型默认规格的参考价（图片按次、视频按秒），再按分组倍率加价。高规格（4K、high、1080p）按实际成本收费，会高于参考价，请留出余量。
+- new-api v0.x 的视频只按提交时的 `seconds` 计费（不传按 4 秒）；模型不支持 4 秒时，请让终端用户显式传 `seconds`。
 - 建议在 Console 给这个 Key 设置月度支出上限，防止配置错误造成意外消耗。
 
 ## 已知限制

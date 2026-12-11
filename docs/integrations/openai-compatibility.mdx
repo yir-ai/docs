@@ -59,6 +59,8 @@ Submission returns an `id` (the Yir Job ID) immediately. new-api polls it and do
 
 - As with the Standard API, you pay the channel's actual bill × your discount; attempts the channel never billed cost nothing. See [Billing](/docs/concepts/billing).
 - Price the channel in new-api at your own rates: per image, and per second for video. Yir model pages list the prices for each configuration.
+- In new-api's ratio settings, **Sync upstream prices** with the Yir channel selected pulls a reference price for each model at its default configuration (per image, and per second for video). Apply your group ratio on top. Higher configurations (4K, high quality, 1080p) are charged at actual cost and come out above the reference price, so leave margin.
+- new-api v0.x bills video only by the `seconds` sent at submission (4 when omitted). For models that do not support 4 seconds, have your users send `seconds` explicitly.
 - Set a monthly spend limit on the key in the Console to contain mistakes in configuration.
 
 ## Known limitations
