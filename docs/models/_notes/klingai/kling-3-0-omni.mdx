@@ -1,0 +1,5 @@
+In `reference` mode you can add one 3–15.5-second `reference_video` (MP4 or MOV) to guide motion and camera style. With a reference video, `generate_audio` must be `false`, and ungrouped reference images plus subjects are limited to 4 in total. Name the video `@video_1` in the prompt (images `@image_1`, subjects `@<subject>`); Yir maps these to each channel's syntax, for example fal's `@Video1`.
+
+Requests with a reference video run on fal and KIE. KIE also needs at least one ungrouped `reference_image` alongside the video.
+
+A reference video switches to a higher per-second rate, charged on output seconds only; the input video's length is not billed. Use the video quote endpoint for the current price.

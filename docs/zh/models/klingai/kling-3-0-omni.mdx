@@ -6,7 +6,7 @@ seo:
   description: "Kling 3.0 Omni API 文档：模型 ID klingai/kling-3.0-omni、输入模式、参数取值与默认值，附请求示例。可灵 3.0 Omni 统一多模态视频模型，支持文生、首尾帧图生与最多 7 个参考图或主体的参考生视频，最高 4K、3–15 秒。"
 ---
 
-{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/ */}
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/klingai/kling-3-0-omni.mdx */}
 
 | 模型 ID | 别名 | 接口 |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ seo:
 | 模式 | 参考数量 | 参考角色 |
 | --- | --- | --- |
 | `text` 纯文本 | — | — |
-| `reference` 参考素材 | 1–7 | `reference_image` 0–7 |
+| `reference` 参考素材 | 1–7 | `reference_image` 0–7<br />`reference_video` 0–1 |
 | `image` 图片输入 | 1–2 | `first_frame` 1<br />`last_frame` 0–1 |
 
 提示词上限：2500 个字符，超出时返回 400。
@@ -112,3 +112,5 @@ seo:
 ```
 
 完整合同以 `GET /v1/models/klingai/kling-3.0-omni?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
+
+<include>/zh/models/_notes/klingai/kling-3-0-omni.mdx</include>

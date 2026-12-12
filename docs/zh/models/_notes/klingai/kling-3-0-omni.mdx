@@ -1,0 +1,5 @@
+`reference` 模式可再加 1 段 3–15.5 秒的 `reference_video`（MP4 或 MOV），用来参考运动和运镜。带参考视频时 `generate_audio` 只能为 `false`，未分组参考图与主体合计最多 4 个。提示词中用 `@video_1` 指代视频（参考图用 `@image_1`，主体用 `@<subject>`），Yir 会转换为各渠道的写法，例如 fal 的 `@Video1`。
+
+带参考视频的请求由 fal 和 KIE 执行；走 KIE 时还需要至少 1 张未分组的 `reference_image`。
+
+带参考视频时换用更高一档的秒价，只按输出秒数计费，不计输入视频时长。请查询当前报价。
