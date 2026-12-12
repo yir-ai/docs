@@ -89,7 +89,7 @@ Secret 可能泄露时，请立即轮换或吊销。IP 白名单能降低泄露�
 
 ## 日志 [#logs]
 
-[Console → 日志](https://yir.ai/zh/console/logs)列出你的 Job。可以在列表中快速浏览结果，并打开单个 Job 查看详情。创建时传了 [`end_user`](/zh/docs/integrations/saas-templates#end-users) 的 Job 会在列表和详情中显示该值，可以按它筛选，也可以在搜索框输入完整值精确匹配。
+[Console → 日志](https://yir.ai/zh/console/logs)列出你的 Job。可以在列表中快速浏览结果，并打开单个 Job 查看详情。创建时传了 [`end_user`](/zh/docs/integrations/saas-templates#end-users) 的 Job 会在列表和详情中显示该值，可以按它筛选，也可以在搜索框输入完整值精确匹配。Job 详情和 CSV 导出还会显示创建该 Job 的请求 IP（`client_ip`），只作排查参考：它可以被伪造，2026-10-15 之前创建的 Job 没有记录。
 
 ### Job 详情
 
