@@ -1,0 +1,9 @@
+## 选择档位和输入模式
+
+Quality 使用 `bfl/flux-3.1-video`，Fast 使用 `bfl/flux-3.1-video-fast`。两档都生成同步音轨。传入 `generate_audio: false` 时，Yir 会返回参数提示，成片仍有声音。
+
+要固定开场画面，选 `image` 并传入一张 `first_frame`。要用素材引导生成或用提示词编辑视频，选 `reference`。各类素材按传入顺序分别从 1 编号。提示词可以写“保留 VIDEO_1 的运镜，把场景换成 IMAGE_1 的房间”。首帧不能与这些参考素材混传。详见 [BFL 参考素材指南](https://docs.bfl.ai/flux_3_1/flux31_video_references)。
+
+每份图片和音频最大 20 MB，每段视频最大 50 MB。可以只传音频。视频和音频只取前 20 秒，WaveSpeed 只接收不超过 20 秒的音频，fal 的音频上限为 60 秒，参考视频仅支持 MP4。
+
+按输出秒计费，参考生成即使只传一张图也按参考档计价。WaveSpeed 的提示词上限为 3,000 字。文生需指定画幅，首帧模式使用 `auto`，混合参考共 8 份以内，其中最多 3 段视频和 2 段音频。

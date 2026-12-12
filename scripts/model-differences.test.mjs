@@ -110,6 +110,13 @@ check('z-image-turbo default 1K 1:1, 7 ratios', def('alibaba/z-image-turbo', 're
 // BFL / Prodia
 for (const f of ['bfl/flux-2-flex', 'bfl/flux-2-max']) check(`${f} square 1MP editing with up to 8 images`, sameSet(modes(f), ['image', 'text']) && C(f, 'image')?.max_references === 8 && sameSet(vals(f, 'resolution', 'image'), ['1MP']) && sameSet(vals(f, 'aspect_ratio', 'image'), ['1:1']), C(f, 'image'))
 for (const f of ['flux-2-flex', 'flux-2-pro', 'flux-pro-1.1']) check(`${f} 1MP with 5 ratios`, sameSet(vals('bfl/' + f, 'resolution'), ['1MP']) && vals('bfl/' + f, 'aspect_ratio').length === 5, [vals('bfl/' + f, 'resolution'), vals('bfl/' + f, 'aspect_ratio')])
+const klein = 'bfl/flux-2-klein-4b'
+check('Klein 4B defaults and editing', def(klein, 'resolution') === '1MP' && def(klein, 'aspect_ratio') === '1:1' && vals(klein, 'size').includes('1536x1024') && C(klein, 'image').max_references === 4, C(klein, 'image'))
+for (const id of ['bfl/flux-3.1-video', 'bfl/flux-3.1-video-fast']) {
+  const duration = P(id, 'duration')
+  check(id + ' duration and video inputs', duration.minimum === 5 && duration.maximum === 20 && duration.default === 5 && sameSet(C(id, 'image').allowed_reference_roles, ['first_frame']) && C(id, 'reference').max_references === 8, duration)
+}
+check('Recraft V4.1 raster', eq(modes('recraft/recraft-v4.1'), ['text']) && vals('recraft/recraft-v4.1', 'aspect_ratio').length === 14 && eq(vals('recraft/recraft-v4.1', 'resolution'), ['1K']), modes('recraft/recraft-v4.1'))
 check('flux-2-max 1MP 1:1 text', sameSet(vals('bfl/flux-2-max', 'resolution'), ['1MP']) && sameSet(vals('bfl/flux-2-max', 'aspect_ratio'), ['1:1']), [vals('bfl/flux-2-max', 'resolution'), vals('bfl/flux-2-max', 'aspect_ratio')])
 check('flux-kontext-pro 9 ratios default 1:1', vals('bfl/flux-kontext-pro', 'aspect_ratio').length === 9 && def('bfl/flux-kontext-pro', 'aspect_ratio') === '1:1', vals('bfl/flux-kontext-pro', 'aspect_ratio'))
 check('flux-pro-1.1 text only', eq(modes('bfl/flux-pro-1.1'), ['text']), modes('bfl/flux-pro-1.1'))

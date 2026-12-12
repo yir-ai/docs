@@ -1,0 +1,9 @@
+## Choose a size before quoting
+
+Use `size` for an exact canvas such as `1536x1024`. If you omit it, Yir uses the requested resolution and aspect ratio. The default is 1024 × 1024 even when editing. For a repeatable quote, send a ready `file_id` for each input.
+
+- [BFL](https://bfl.ai/pricing) rounds output megapixels up. It also counts the pixels in a single reference, up to 4 MP. With multiple references it counts 1 MP each.
+- [fal](https://fal.ai/models/fal-ai/flux-2/klein/4b/edit) bills fractional output megapixels at a separate editing rate. The number of input images does not change this rate.
+- WaveSpeed charges per image and accepts up to three references. Neither output side can exceed 2048 pixels on that channel.
+
+A megapixel here is 1024 × 1024 pixels. For a single image URL of unknown size, the BFL channel estimate starts at 1 MP and may change after import. Jobs submitted before the size is known omit the official price comparison. Use a ready `file_id` when you need the comparison on the completed job.

@@ -1,0 +1,9 @@
+## Choose a tier and input mode
+
+Use `bfl/flux-3.1-video` for Quality or `bfl/flux-3.1-video-fast` for Fast. Both generate synchronized audio. Setting `generate_audio` to `false` returns a parameter notice and still produces audio.
+
+For a fixed opening shot, send one `first_frame` in `image` mode. For reference generation or a prompt-guided edit, use `reference` mode. Name each input by its position within its media type, starting at 1. For example, “Keep the camera motion from VIDEO_1 and use the room in IMAGE_1.” Do not combine a first frame with these references. See the [BFL reference guide](https://docs.bfl.ai/flux_3_1/flux31_video_references).
+
+You can use audio alone. Each image or audio file may be up to 20 MB and each video up to 50 MB. Only the first 20 seconds of each clip are used. Keep audio within 20 seconds on WaveSpeed and 60 seconds on fal. Use MP4 for video references on fal.
+
+Billing uses output seconds. Reference generation has its own rate even with a single image. WaveSpeed accepts up to 3,000 prompt characters. Choose a specific ratio for text, use `auto` for the first frame and limit mixed references to three videos and two audio clips within the eight-file total.

@@ -25,6 +25,7 @@ const CREATORS = {
 
 // Models whose notes are shared with another page.
 const SHARED_NOTES = {
+  'bfl/flux-3.1-video-fast': 'bfl/flux-3-1-video',
   'openai/gpt-image-2.5-flare': 'openai/gpt-image-2-5',
   'openai/gpt-image-2.5-sunburst': 'openai/gpt-image-2-5',
   'higgsfield/genjutsu-1.0-motion-transfer': 'nanoapi/genjutsu-1-0',

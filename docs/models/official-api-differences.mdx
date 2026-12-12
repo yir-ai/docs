@@ -147,6 +147,8 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 
 | Model | Parameter or feature | Official API | Yir |
 | --- | --- | --- | --- |
+| `bfl/flux-2-klein-4b` | Size and editing | Custom width and height, up to four input images. | Choose a listed `size` or set the resolution and aspect ratio. Defaults to `1MP` at `1:1`. Editing accepts one to four references. |
+| `bfl/flux-3.1-video`, `bfl/flux-3.1-video-fast` | Mode and duration | Select quality or speed with `mode`. Duration can be automatic. | Choose Quality or Fast by model ID. Duration is 5–20 seconds and defaults to 5. First-frame and mixed reference inputs are separate modes. |
 | `bfl/flux-2-flex` | Editing with up to 8 input images | Available. | 1 to 8 reference images, with one square 1MP output. |
 | `bfl/flux-2-flex` | `steps`, `guidance`, `prompt_upsampling` | Available. | Not available. |
 | `bfl/flux-2-flex`, `bfl/flux-2-pro` | Size | Up to 4 MP. | `1MP` with 5 ratios for text input. FLUX.2 Flex editing uses `1:1`. On BFL models whose only tier is `1MP`, `resolution: "1K"` is accepted as `1MP`. |
@@ -206,6 +208,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | --- | --- | --- | --- |
 | `openai/gpt-image-1.5` | `quality`, `size`, unavailable options | As for GPT Image 2 above. | As for GPT Image 2 above. `aspect_ratio` is `1:1`, `2:3` or `3:2`, default `1:1` (no `auto`). |
 | `openai/gpt-image-1.5` | `input_fidelity`, transparent background | Available. | Not available. |
+| `recraft/recraft-v4.1` | Standard raster | Palette, background color and output format controls. | One raster image from text, in 14 aspect ratios at 1K. The model or channel selects the colors and file format. |
 | `recraft/recraft-v3` | Size | 14 ratios; chosen from the prompt when omitted. | 5 ratios; default `1:1`. |
 | `recraft/recraft-v3` | `style`, custom styles, `controls` (colors, background, artistic level), `text_layout`, vector output, image inputs | Available. | Not available. Text to raster image only. |
 | `meta/muse-image-1.0` | Size, editing and references | Any size (default `auto`); edits and multi-image composition. | Text input uses `1:1`. Editing accepts 1 to 10 reference images and outputs one WebP, with native resolution and automatic or explicit aspect ratio. |

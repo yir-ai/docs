@@ -149,6 +149,8 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 
 | 模型 | 参数或功能 | 官方 API | Yir |
 | --- | --- | --- | --- |
+| `bfl/flux-2-klein-4b` | 尺寸与编辑 | 可指定宽高，最多 4 张输入图。 | 使用 `size` 中列出的尺寸，或指定分辨率和画幅。默认 `1MP`、`1:1`。编辑支持 1–4 张参考图。 |
+| `bfl/flux-3.1-video`、`bfl/flux-3.1-video-fast` | 模式与时长 | `mode` 选择质量或速度，时长可自动决定。 | 两个模型 ID 分别选择 Quality 或 Fast。时长 5–20 秒，默认 5 秒。首帧和混合参考分开提交。 |
 | `bfl/flux-2-flex` | 最多 8 张输入图的编辑 | 支持。 | 接收 1–8 张参考图，输出一张 1MP 方图。 |
 | `bfl/flux-2-flex` | `steps`、`guidance`、`prompt_upsampling` | 支持。 | 不可用。 |
 | `bfl/flux-2-flex`、`bfl/flux-2-pro` | 尺寸 | 最高 4 MP。 | 文生为 `1MP`，支持 5 种画幅。FLUX.2 Flex 编辑为 `1:1`。只有 `1MP` 档的 BFL 模型也接受 `resolution: "1K"`，按 `1MP` 处理。 |
@@ -208,6 +210,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | --- | --- | --- | --- |
 | `openai/gpt-image-1.5` | `quality`、`size` 及不可用选项 | 同上方 GPT Image 2。 | 同上方 GPT Image 2。`aspect_ratio` 为 `1:1`、`2:3` 或 `3:2`，默认 `1:1`（没有 `auto`）。 |
 | `openai/gpt-image-1.5` | `input_fidelity`、透明背景 | 支持。 | 不可用。 |
+| `recraft/recraft-v4.1` | 标准位图 | 可指定配色、背景色和输出格式。 | 只支持文生位图，每次一张，14 种 1K 画幅。配色、背景色和输出格式由模型或渠道决定。 |
 | `recraft/recraft-v3` | 尺寸 | 14 种比例；省略时按提示词选择。 | 5 种比例；默认 `1:1`。 |
 | `recraft/recraft-v3` | `style`、自定义风格、`controls`（颜色、背景、艺术程度）、`text_layout`、矢量输出、图片输入 | 支持。 | 不可用。只支持文生位图。 |
 | `meta/muse-image-1.0` | 尺寸、编辑与参考图 | 任意尺寸（默认 `auto`）；支持编辑和多图合成。 | 文生为 `1:1`。编辑接收 1–10 张参考图，输出一张 WebP，可选择画幅或由模型自动选择，分辨率由模型决定。 |
