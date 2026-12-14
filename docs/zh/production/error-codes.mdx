@@ -22,7 +22,7 @@ description: Yir 所有稳定错误码的 HTTP 状态、出现位置、是否可
 - `retryable` 表示稍后再试是否可能成功。
 - `action` 建议下一步：`fix_request`、`modify_input`、`add_funds`、`retry_later` 或 `contact_support`。较早的响应可能没有它，此时按 `retryable` 处理。
 - `request_id` 标识这次 HTTP 请求，联系支持时请提供。
-- `doc_url` 链接到文档中解释该错误及改法的位置：本页该错误码的条目，或更具体的页面，例如参数不被接受时链接到该模型的页面。始终返回。照它去查，不要从 `message` 猜；编程 Agent 可以直接读取。
+- `doc_url` 链接到文档中解释该错误及改法的位置：本页该错误码的条目，或更具体的页面，例如参数不被接受时链接到该模型的页面。网关返回的每个错误都带它，请求了不存在的端点时指向 [API 参考](/zh/docs/reference)。照它去查，不要从 `message` 猜；编程 Agent 可以直接读取。
 - 字段级的 `YIR_INVALID_REQUEST` 错误带 `details`；路由设置排除了支持此请求的渠道时的 `YIR_NO_EXECUTABLE_ROUTE`、已下架模型的 `YIR_MODEL_NOT_FOUND` 也带。每一项给出字段 `field`（如 `parameters.resolution`）、稳定原因码 `reason`（`unsupported`、`required`、`wrong_type`、`not_allowed`、`invalid`、`unknown_field`、`invalid_body`、`retired` 或 `unavailable`），字段取值固定时还给出模型合同中的允许值 `allowed`，其他限制用 `expected` 说明要求。据此修正请求，不要解析 `message`。能确定改法的拒绝，`message` 末尾会接一句说明怎么改，例如该用哪种 `input.type`、该去掉哪个参数。
 
 Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相同的 `error` 对象（不含 `request_id`）。
@@ -35,7 +35,7 @@ Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相�
 
 | 错误码 | 请求错误 | 失败的 Job |
 | --- | --- | --- |
-| [`YIR_INVALID_REQUEST`](#yir_invalid_request) | 400 | — |
+| [`YIR_INVALID_REQUEST`](#yir_invalid_request) | 400 / 404 | — |
 | [`YIR_INVALID_ROUTING_OVERRIDE`](#yir_invalid_routing_override) | 400 | — |
 | [`YIR_UNAUTHORIZED`](#yir_unauthorized) | 401 / 403 | — |
 | [`YIR_INSUFFICIENT_BALANCE`](#yir_insufficient_balance) | 402 | 是 |
@@ -50,8 +50,8 @@ Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相�
 | [`YIR_BUDGET_EXCEEDED`](#yir_budget_exceeded) | 422 | 是 |
 | [`YIR_NO_EXECUTABLE_ROUTE`](#yir_no_executable_route) | 422 | 是 |
 | [`YIR_FIDELITY_EXCLUDED`](#yir_fidelity_excluded) | 422 | — |
-| [`YIR_RATE_LIMITED`](#yir_rate_limited) | 429 | 是 |
-| [`YIR_TEMPORARILY_UNAVAILABLE`](#yir_temporarily_unavailable) | 503 | 是 |
+| [`YIR_RATE_LIMITED`](#yir_rate_limited) | 429 | — |
+| [`YIR_TEMPORARILY_UNAVAILABLE`](#yir_temporarily_unavailable) | 503 / 500 | 是 |
 | [`YIR_EXECUTION_FAILED`](#yir_execution_failed) | — | 是 |
 | [`YIR_INPUT_REJECTED`](#yir_input_rejected) | — | 是 |
 | [`YIR_CONTENT_REJECTED`](#yir_content_rejected) | — | 是 |
@@ -61,7 +61,7 @@ Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相�
 | [`YIR_ROUTING_OVERRIDE_NOT_ALLOWED`](#reserved-codes) | 保留 | — |
 | [`YIR_ACCOUNT_RESTRICTED`](#reserved-codes) | 保留 | — |
 
-失败的 Job 只按渠道实际计费的尝试收费（例如渠道已生成并计费的结果被判为 `YIR_CONTENT_REJECTED`，或渠道计费后才失败的尝试）；渠道没计费的尝试不收费，导致 `YIR_RESULT_DELIVERY_FAILED`、`YIR_OUTCOME_TIMEOUT` 或 `YIR_JOB_TIMEOUT` 的那次尝试永不收费。
+失败的 Job 只按渠道实际计费的尝试收费（例如渠道已生成并计费的结果被判为 `YIR_CONTENT_REJECTED`，或渠道计费后才失败的尝试）；渠道没计费的尝试不收费，导致 `YIR_RESULT_DELIVERY_FAILED`、`YIR_OUTCOME_TIMEOUT` 或 `YIR_JOB_TIMEOUT` 的那次尝试不收费。唯一的例外是被[路由加速](/zh/docs/concepts/routing#路由加速)截断、渠道仍计了费的尝试：按该节说明收费，即使它的结果之后未能交付。
 
 Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不表示同一个 Job 会被重试。用原幂等键重新提交只会返回同一个失败的 Job，因此新尝试请使用新键。
 
@@ -69,7 +69,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_INVALID_REQUEST` [#yir_invalid_request]
 
-**400。** 请求体、参数或参考素材不符合 API 或模型合同，或生成请求缺少 `Idempotency-Key`。报价或生成请求引用不存在、处理失败或已过期的输入文件，或参考 `url` 不是允许的公开 `https` 地址时，也返回此错误码。参考 URL 在 Job 受理后才下载，下载失败会体现为失败 Job 上的 [`YIR_INPUT_REJECTED`](#yir_input_rejected)。模型当前没有任何渠道供应时，也返回此错误码，`reason` 为 `unavailable`。
+**400。** 请求体、参数或参考素材不符合 API 或模型合同，或生成请求缺少 `Idempotency-Key`。报价或生成请求引用不存在、处理失败或已过期的输入文件，或参考 `url` 不是允许的公开 `https` 地址时，也返回此错误码。参考 URL 在 Job 受理后才下载，下载失败会体现为失败 Job 上的 [`YIR_INPUT_REJECTED`](#yir_input_rejected)。模型当前没有任何渠道供应时，也返回此错误码，`reason` 为 `unavailable`。请求了网关没有的路径或方法时返回 `404` 和此错误码，`doc_url` 指向 [API 参考](/zh/docs/reference)。
 
 **处理方式：** 看 `details`：`field` 指出参数，`allowed` 或 `expected` 给出模型接受什么；能确定改法时，`message` 末尾会写明怎么改。模型页列出全部输入方式、参考素材上限和参数，错误针对模型的参数或输入时 `doc_url` 直接指向它。参考素材见[输入文件限制](/zh/docs/guides/input-files#限制)。`retryable` 为 `true` 时稍后用同一个幂等键重试。
 
@@ -174,15 +174,13 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 - 该 API Key 超出每分钟请求上限，任意网关端点都可能返回，响应带 `Retry-After`。见[请求频率上限](#请求频率上限)。
 - 账户进行中的 Job 过多，不带 `Retry-After`。
 
-**在失败的 Job 上：** Job 被限流。
-
-**处理方式：** 每分钟上限：按 `Retry-After` 的秒数等待后重试。进行中的 Job 过多：等待其结束。失败的 Job：稍后重新提交。
+**处理方式：** 每分钟上限：按 `Retry-After` 的秒数等待后重试。进行中的 Job 过多：等待其结束。
 
 ### `YIR_TEMPORARILY_UNAVAILABLE` [#yir_temporarily_unavailable]
 
-**503。** 临时的服务问题。
+**503。** 临时的服务问题。服务端意外出错时返回 `500` 和此错误码。
 
-**在失败的 Job 上：** 容量或网络问题导致无法执行。
+**在失败的 Job 上：** 容量不足、上游限流或网络问题导致无法执行。
 
 **处理方式：** 退避重试。提交请求请复用同一个幂等键；失败的 Job 请提交新请求。
 

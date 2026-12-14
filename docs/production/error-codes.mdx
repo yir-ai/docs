@@ -22,7 +22,7 @@ Errors use one stable shape, whether they come back from an HTTP request or appe
 - `retryable` says whether trying again later can succeed.
 - `action` suggests what to do next: `fix_request`, `modify_input`, `add_funds`, `retry_later`, or `contact_support`. Older responses may omit it; then follow `retryable`.
 - `request_id` identifies the HTTP request. Include it when contacting support.
-- `doc_url` links to the part of these docs that explains the error and how to fix it: this page's entry for the code, or a more specific page, such as the model's page for a parameter it does not accept. It is always present. Follow it instead of guessing from `message`; coding agents can fetch it directly.
+- `doc_url` links to the part of these docs that explains the error and how to fix it: this page's entry for the code, or a more specific page, such as the model's page for a parameter it does not accept. Every error response from the Gateway carries it, including a request to an unknown endpoint, which links to the [API reference](/docs/reference). Follow it instead of guessing from `message`; coding agents can fetch it directly.
 - `details` appears on field-level `YIR_INVALID_REQUEST` errors, on `YIR_NO_EXECUTABLE_ROUTE` when your routing settings ruled out the channels that support the request, and on `YIR_MODEL_NOT_FOUND` for a retired model. Each entry names the `field` (for example `parameters.resolution`), a stable `reason` (`unsupported`, `required`, `wrong_type`, `not_allowed`, `invalid`, `unknown_field`, `invalid_body`, `retired` or `unavailable`) and, where the field takes fixed values, the `allowed` values from the model contract; other limits are described in `expected`. Use it to correct the request instead of parsing `message`. Where a rejection has a known fix, `message` ends with a sentence saying what to change, for example which `input.type` to use or which parameter to remove.
 
 On a failed Job, the same `error` object (without `request_id`) is in both `GET /v1/jobs/{id}` and `GET /v1/jobs/{id}/status`.
@@ -35,7 +35,7 @@ Request errors come back immediately from an HTTP call: no Job is created and no
 
 | Code | Request error | On a failed Job |
 | --- | --- | --- |
-| [`YIR_INVALID_REQUEST`](#yir_invalid_request) | 400 | — |
+| [`YIR_INVALID_REQUEST`](#yir_invalid_request) | 400 / 404 | — |
 | [`YIR_INVALID_ROUTING_OVERRIDE`](#yir_invalid_routing_override) | 400 | — |
 | [`YIR_UNAUTHORIZED`](#yir_unauthorized) | 401 / 403 | — |
 | [`YIR_INSUFFICIENT_BALANCE`](#yir_insufficient_balance) | 402 | Yes |
@@ -50,8 +50,8 @@ Request errors come back immediately from an HTTP call: no Job is created and no
 | [`YIR_BUDGET_EXCEEDED`](#yir_budget_exceeded) | 422 | Yes |
 | [`YIR_NO_EXECUTABLE_ROUTE`](#yir_no_executable_route) | 422 | Yes |
 | [`YIR_FIDELITY_EXCLUDED`](#yir_fidelity_excluded) | 422 | — |
-| [`YIR_RATE_LIMITED`](#yir_rate_limited) | 429 | Yes |
-| [`YIR_TEMPORARILY_UNAVAILABLE`](#yir_temporarily_unavailable) | 503 | Yes |
+| [`YIR_RATE_LIMITED`](#yir_rate_limited) | 429 | — |
+| [`YIR_TEMPORARILY_UNAVAILABLE`](#yir_temporarily_unavailable) | 503 / 500 | Yes |
 | [`YIR_EXECUTION_FAILED`](#yir_execution_failed) | — | Yes |
 | [`YIR_INPUT_REJECTED`](#yir_input_rejected) | — | Yes |
 | [`YIR_CONTENT_REJECTED`](#yir_content_rejected) | — | Yes |
@@ -61,7 +61,7 @@ Request errors come back immediately from an HTTP call: no Job is created and no
 | [`YIR_ROUTING_OVERRIDE_NOT_ALLOWED`](#reserved-codes) | Reserved | — |
 | [`YIR_ACCOUNT_RESTRICTED`](#reserved-codes) | Reserved | — |
 
-A failed Job is charged only what the channel actually billed for its attempts (for example a `YIR_CONTENT_REJECTED` output the provider generated and billed, or an attempt that failed after the channel billed it); attempts the channel never billed cost nothing, and Yir never charges the attempt behind `YIR_RESULT_DELIVERY_FAILED`, `YIR_OUTCOME_TIMEOUT` or `YIR_JOB_TIMEOUT`.
+A failed Job is charged only what the channel actually billed for its attempts (for example a `YIR_CONTENT_REJECTED` output the provider generated and billed, or an attempt that failed after the channel billed it); attempts the channel never billed cost nothing, and Yir does not charge the attempt behind `YIR_RESULT_DELIVERY_FAILED`, `YIR_OUTCOME_TIMEOUT` or `YIR_JOB_TIMEOUT`. The one exception is an attempt that [acceleration](/docs/concepts/routing#acceleration) cut off and the channel still billed: it is charged as that section describes, even if its result later could not be delivered.
 
 `retryable: true` on a Job error means a **new** request may succeed. It never means the same Job will be retried; resubmitting under the original idempotency key returns the same failed Job, so use a new key for the new attempt.
 
@@ -69,7 +69,7 @@ A failed Job is charged only what the channel actually billed for its attempts (
 
 ### `YIR_INVALID_REQUEST` [#yir_invalid_request]
 
-**400.** The body, parameters, or references break the API or model contract, or a generation request has no `Idempotency-Key`. A quote or generation request that references a missing, failed, or expired input file also returns this code, and so does a reference `url` that is not an allowed public `https` address. Yir downloads reference URLs after accepting the Job, so a download failure appears later as [`YIR_INPUT_REJECTED`](#yir_input_rejected) on the failed Job. A model that no channel serves right now returns this code with `reason: unavailable`.
+**400.** The body, parameters, or references break the API or model contract, or a generation request has no `Idempotency-Key`. A quote or generation request that references a missing, failed, or expired input file also returns this code, and so does a reference `url` that is not an allowed public `https` address. Yir downloads reference URLs after accepting the Job, so a download failure appears later as [`YIR_INPUT_REJECTED`](#yir_input_rejected) on the failed Job. A model that no channel serves right now returns this code with `reason: unavailable`. A path or method the Gateway does not have returns `404` with this code; `doc_url` links to the [API reference](/docs/reference).
 
 **What to do:** read `details`: `field` names the parameter, `allowed` or `expected` gives what the model accepts, and `message` ends with the fix when there is a known one. The model's page lists every input mode, reference limit and parameter, and `doc_url` links to it when the error is about one of the model's parameters or inputs. For references, see [input file limits](/docs/guides/input-files#limits). When `retryable` is `true`, retry later with the same idempotency key.
 
@@ -174,15 +174,13 @@ A failed Job is charged only what the channel actually billed for its attempts (
 - The API Key exceeded its per-minute request limit. Any Gateway endpoint can return this; the response carries `Retry-After`. See [request rate limits](#request-rate-limits).
 - Too many Jobs are in progress for your account. There is no `Retry-After`.
 
-**On a failed Job:** the Job was rate limited.
-
-**What to do:** for the per-minute limit, wait the number of seconds in `Retry-After`, then retry. For in-progress Jobs, wait for them to finish. On a failed Job, submit again later.
+**What to do:** for the per-minute limit, wait the number of seconds in `Retry-After`, then retry. For in-progress Jobs, wait for them to finish.
 
 ### `YIR_TEMPORARILY_UNAVAILABLE` [#yir_temporarily_unavailable]
 
-**503.** A temporary service problem.
+**503.** A temporary service problem. An unexpected server error returns `500` with this code.
 
-**On a failed Job:** capacity or network problems prevented execution.
+**On a failed Job:** capacity, upstream rate limits or network problems prevented execution.
 
 **What to do:** retry with back-off. For submissions, reuse the same idempotency key; for a failed Job, submit a new request.
 

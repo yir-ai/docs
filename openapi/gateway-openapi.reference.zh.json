@@ -70,6 +70,12 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -131,6 +137,15 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
             "$ref": "#/components/responses/NoExecutableRoute"
@@ -264,6 +279,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "422": {
             "$ref": "#/components/responses/NoExecutableRoute"
           },
@@ -333,6 +351,15 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
             "$ref": "#/components/responses/NoExecutableRoute"
@@ -488,6 +515,15 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "422": {
             "$ref": "#/components/responses/NoExecutableRoute"
           },
@@ -627,6 +663,15 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "422": {
             "$ref": "#/components/responses/NoExecutableRoute"
           },
@@ -765,6 +810,15 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "422": {
             "$ref": "#/components/responses/NoExecutableRoute"
@@ -906,8 +960,14 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/Gone"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -963,6 +1023,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -1012,6 +1075,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -1056,6 +1122,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1146,6 +1215,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
@@ -1215,6 +1287,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -1258,6 +1333,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1317,6 +1395,9 @@
           "401": {
             "$ref": "#/components/responses/Unauthorized"
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
@@ -1360,6 +1441,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
@@ -1510,11 +1594,21 @@
       "Unauthorized": {
         "$ref": "#/components/responses/StandardError"
       },
+      "Forbidden": {
+        "description": "API Key 有效但无权发起此请求，或账户已停用（YIR_UNAUTHORIZED；账户停用时 action 为 contact_support），不会自动重试。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
       "InsufficientBalance": {
         "$ref": "#/components/responses/StandardError"
       },
       "SubmissionForbidden": {
-        "description": "API Key 已达月度消费上限（YIR_SPEND_LIMIT_EXCEEDED），不会自动重试。YIR_ACCOUNT_RESTRICTED 为保留错误码，目前不会返回；内容安全拦截只让被拦截的 Job 失败，不会暂停 Key 或账户。",
+        "description": "API Key 已达月度消费上限（YIR_SPEND_LIMIT_EXCEEDED），或 Key 无权发起此请求、账户已停用（YIR_UNAUTHORIZED），不会自动重试。YIR_ACCOUNT_RESTRICTED 为保留错误码，目前不会返回；内容安全拦截只让被拦截的 Job 失败，不会暂停 Key 或账户。",
         "content": {
           "application/json": {
             "schema": {
@@ -3696,7 +3790,7 @@
           "details": {
             "type": "array",
             "minItems": 1,
-            "description": "YIR_INVALID_REQUEST 错误的字段级原因，用于修正请求而无需解析 message。",
+            "description": "字段级原因，用于修正请求而无需解析 message：出现在 YIR_INVALID_REQUEST 上；路由设置排除了支持此请求的渠道时的 YIR_NO_EXECUTABLE_ROUTE 上（field 为 routing，allowed 列出这些渠道）；以及已下架模型的 YIR_MODEL_NOT_FOUND 上。",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -3720,7 +3814,8 @@
                     "unsupported",
                     "not_allowed",
                     "invalid",
-                    "retired"
+                    "retired",
+                    "unavailable"
                   ]
                 },
                 "allowed": {
