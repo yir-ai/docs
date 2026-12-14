@@ -20,24 +20,24 @@ description: Yir 所有稳定错误码的 HTTP 状态、出现位置、是否可
 
 - `code` 是稳定的，请据此分支；不要解析可能变化的 `message`。
 - `retryable` 表示稍后再试是否可能成功。
-- `action` 建议下一步：`fix_request`、`modify_input`、`add_funds`、`retry_later` 或 `contact_support`。
+- `action` 建议下一步：`fix_request`、`modify_input`、`add_funds`、`retry_later` 或 `contact_support`。较早的响应可能没有它，此时按 `retryable` 处理。
 - `request_id` 标识这次 HTTP 请求，联系支持时请提供。
 - `doc_url` 链接到文档中解释该错误及改法的位置：本页该错误码的条目，或更具体的页面，例如参数不被接受时链接到该模型的页面。始终返回。照它去查，不要从 `message` 猜；编程 Agent 可以直接读取。
-- 字段级的 `YIR_INVALID_REQUEST` 错误带 `details`。每一项给出字段 `field`（如 `parameters.resolution`）、稳定原因码 `reason`（`unsupported`、`required`、`wrong_type`、`not_allowed`、`invalid`、`unknown_field`、`invalid_body` 或 `retired`），字段取值固定时还给出模型合同中的允许值 `allowed`，其他限制用 `expected` 说明要求。据此修正请求，不要解析 `message`。能确定改法的拒绝，`message` 末尾会接一句说明怎么改，例如该用哪种 `input.type`、该去掉哪个参数。
+- 字段级的 `YIR_INVALID_REQUEST` 错误带 `details`；路由设置排除了支持此请求的渠道时的 `YIR_NO_EXECUTABLE_ROUTE`、已下架模型的 `YIR_MODEL_NOT_FOUND` 也带。每一项给出字段 `field`（如 `parameters.resolution`）、稳定原因码 `reason`（`unsupported`、`required`、`wrong_type`、`not_allowed`、`invalid`、`unknown_field`、`invalid_body`、`retired` 或 `unavailable`），字段取值固定时还给出模型合同中的允许值 `allowed`，其他限制用 `expected` 说明要求。据此修正请求，不要解析 `message`。能确定改法的拒绝，`message` 末尾会接一句说明怎么改，例如该用哪种 `input.type`、该去掉哪个参数。
 
 Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相同的 `error` 对象（不含 `request_id`）。
 
-只要上游给出了最后一次失败尝试的原因，失败 Job 的 `error` 就带 `provider_error: {provider, message}`，原样给出上游的说法，例如参考视频低于模型的像素下限、上游超时。Yir 自己渠道账户的问题（余额、Key、限流）不透传。链接与回显的提示词已去除。用它排查失败原因；措辞不稳定，分支仍以 `code` 为准。
+上游给出了最后一次失败尝试的原因时，失败 Job 的 `error` 通常带 `provider_error: {provider, message}`，原样给出上游的说法，例如参考视频低于模型的像素下限、上游超时。Yir 自己渠道账户的问题（余额、Key、限流、容量）不透传。链接与回显的提示词已去除。用它排查失败原因；措辞不稳定，分支仍以 `code` 为准。
 
 ## 错误码速查
 
-请求错误由 HTTP 调用立即返回，不会创建 Job，也不会收费。Job 错误出现在状态为 `failed` 的 Job 的 `error` 中。部分错误码两种情况都会出现。点错误码可跳到下文对应条目，`doc_url` 指向的也是这些条目。
+请求错误由 HTTP 调用立即返回，不会创建 Job，也不会收费。Job 错误出现在状态为 `failed` 的 Job 的 `error` 中。部分错误码两种情况都会出现。点错误码可跳到下文对应条目；没有更具体的页面时，`doc_url` 指向的也是这些条目。报价不会返回 `YIR_NO_EXECUTABLE_ROUTE` 或 `YIR_FIDELITY_EXCLUDED`：没有可用渠道时报价返回 `200` 且 `supply.available: false`。批量报价（`POST /v1/quotes`）中，单项的错误在 `200` 响应的 `data[i].error` 里。
 
 | 错误码 | 请求错误 | 失败的 Job |
 | --- | --- | --- |
 | [`YIR_INVALID_REQUEST`](#yir_invalid_request) | 400 | — |
 | [`YIR_INVALID_ROUTING_OVERRIDE`](#yir_invalid_routing_override) | 400 | — |
-| [`YIR_UNAUTHORIZED`](#yir_unauthorized) | 401 | — |
+| [`YIR_UNAUTHORIZED`](#yir_unauthorized) | 401 / 403 | — |
 | [`YIR_INSUFFICIENT_BALANCE`](#yir_insufficient_balance) | 402 | 是 |
 | [`YIR_SPEND_LIMIT_EXCEEDED`](#yir_spend_limit_exceeded) | 403 | — |
 | [`YIR_MODEL_NOT_FOUND`](#yir_model_not_found) | 404 | — |
@@ -69,13 +69,13 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_INVALID_REQUEST` [#yir_invalid_request]
 
-**400。** 请求体、参数或参考素材不符合 API 或模型合同，或生成请求缺少 `Idempotency-Key`。生成请求引用不存在、处理失败或已过期的输入文件，或参考 `url` 无法导入时，也返回此错误码（报价对处理失败或已过期的文件返回 `supply.available: false`）。URL 导入因远端超时、连接失败、HTTP 429 或 5xx 失败时 `retryable` 为 `true`。
+**400。** 请求体、参数或参考素材不符合 API 或模型合同，或生成请求缺少 `Idempotency-Key`。报价或生成请求引用不存在、处理失败或已过期的输入文件，或参考 `url` 不是允许的公开 `https` 地址时，也返回此错误码。参考 URL 在 Job 受理后才下载，下载失败会体现为失败 Job 上的 [`YIR_INPUT_REJECTED`](#yir_input_rejected)。模型当前没有任何渠道供应时，也返回此错误码，`reason` 为 `unavailable`。
 
-**处理方式：** 看 `details`：`field` 指出参数，`allowed` 或 `expected` 给出模型接受什么；能确定改法时，`message` 末尾会写明怎么改。模型页列出全部输入方式、参考素材上限和参数，错误针对某个模型时 `doc_url` 直接指向它。参考素材见[输入文件限制](/zh/docs/guides/input-files#限制)。`retryable` 为 `true` 时用同一个幂等键重试。
+**处理方式：** 看 `details`：`field` 指出参数，`allowed` 或 `expected` 给出模型接受什么；能确定改法时，`message` 末尾会写明怎么改。模型页列出全部输入方式、参考素材上限和参数，错误针对模型的参数或输入时 `doc_url` 直接指向它。参考素材见[输入文件限制](/zh/docs/guides/input-files#限制)。`retryable` 为 `true` 时稍后用同一个幂等键重试。
 
 ### `YIR_INVALID_ROUTING_OVERRIDE` [#yir_invalid_routing_override]
 
-**400。** `routing` 对象无效，例如 `only` 为空，或 `variants` 中的渠道不在 `only` 内。
+**400。** `routing` 对象无效，例如 `only` 为空，或 `variants` 中的渠道不在 `only` 内。`routing.only` 或 `routing.variants` 中的 `official` 别名不适用于该模型时，返回的是 `YIR_INVALID_REQUEST`，`details` 指出对应字段。
 
 **处理方式：** 修正 `routing`，见[路由字段](/zh/docs/concepts/routing#字段)。
 
@@ -83,11 +83,13 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 **401。** Key 缺失、错误、已轮换、已吊销、已过期，或来源 IP 不被允许。
 
-**处理方式：** 用 `Authorization: Bearer <key>` 发送，再到 Console 检查 Key 及其 IP 白名单。不要原样重试。
+**403。** Key 有效但无权发起此请求，或账户已停用（`action: contact_support`）。
+
+**处理方式：** 用 `Authorization: Bearer <key>` 发送，再到 Console 检查 Key 及其 IP 白名单。不要原样重试。账户已停用请联系支持。
 
 ### `YIR_INSUFFICIENT_BALANCE` [#yir_insufficient_balance]
 
-**402。** 可用余额不足以覆盖首选渠道的估价加上其他执行中和排队中 Job 的估价，或余额为负。
+**402。** 可用余额不足以覆盖首选渠道的估价加上其他执行中和排队中 Job 的估价，或余额为零或负数。走无法提前估价的渠道时，可用余额至少要 US$5（见[无法提前估价的渠道](/zh/docs/concepts/billing#无法提前估价的渠道)）。
 
 **在失败的 Job 上：** 余额在 Job 继续前耗尽，或低余额使 Job 在 `queued` 停留满 30 分钟（见 [Job 如何计费](/zh/docs/concepts/billing#job-如何计费)）。
 
@@ -101,15 +103,15 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_MODEL_NOT_FOUND` [#yir_model_not_found]
 
-**404。** 模型路径中的模型 ID 不存在。
+**404。** 模型路径中的模型 ID 不存在。已下架的模型也返回此错误码，带 `details`（`reason: retired`），`message` 给出替代模型；加 `?view=contract` 可读取其原合同。
 
-**处理方式：** 使用 `GET /v1/models` 或[模型列表](/zh/docs/models)中的规范 ID。
+**处理方式：** 使用 `GET /v1/models` 或[模型列表](/zh/docs/models)中的规范 ID；已下架的模型换成替代模型。
 
 ### `YIR_JOB_NOT_FOUND` [#yir_job_not_found]
 
-**404。** 该账户下没有此 Job，或已超过 90 天。
+**404。** 该 API Key 下没有此 Job，或已超过 90 天。Job 只对创建它的那个 Key 可见，同一账户的其他 Key 也查不到。
 
-**处理方式：** 检查 Job ID，并确认 Key 属于创建该 Job 的账户。
+**处理方式：** 检查 Job ID，并使用创建该 Job 的 Key。
 
 ### `YIR_FILE_NOT_FOUND` [#yir_file_not_found]
 
@@ -137,7 +139,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_FILE_EXPIRED` [#yir_file_expired]
 
-**410。** 仅 Files 接口（`/complete`、`/content`）：输入文件已过期。`GET /v1/files/{id}` 则返回 `200` 且 `status` 为 `expired`。
+**410。** 仅 Files 接口（`/complete`、`/content`，或用同一个幂等键重放 `POST /v1/files`）：输入文件已过期。`GET /v1/files/{id}` 则返回 `200` 且 `status` 为 `expired`。
 
 **处理方式：** 重新上传。
 
@@ -153,11 +155,11 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_NO_EXECUTABLE_ROUTE` [#yir_no_executable_route]
 
-**422。** 当前没有渠道能在约束内执行此请求。`retryable: false` 表示你的设置允许的渠道都不支持此请求：消息会写明是 `routing.only`、`routing.variants` 还是 Routing Profile 排除了渠道，并带一项 `field` 为 `routing` 的 `details`，`allowed` 列出支持此请求的渠道。`retryable: true` 表示支持此请求的渠道暂时不可用；全部故障时响应带 `Retry-After`（1–30 分钟）。
+**422。** 当前没有渠道能在约束内执行此请求。`retryable: false` 表示你的设置允许的渠道都不支持此请求，或根本没有渠道支持这组输入和参数。前一种情况下，消息列出可放宽的设置（`routing.only`、`routing.variants` 或 Routing Profile），能确定时还带一项 `field` 为 `routing` 的 `details`，`allowed` 列出支持此请求的渠道。`retryable: true` 表示支持此请求的渠道暂时不可用；全部故障时响应带 `Retry-After`（1–30 分钟）。
 
 **在失败的 Job 上：** 准入后没有渠道能执行，或所有可用渠道均已用尽。如果路由设置范围内的渠道都失败了，而设置（`only`、`variants`、`fidelity` 或 Routing Profile）排除了其他支持此请求的渠道，`action` 为 `fix_request`，`message` 写明该放宽哪项设置；稍后在同样的渠道上重试也可能成功，所以 `retryable` 仍为 `true`。
 
-**处理方式：** `retryable: false` 时放宽 [`routing.only` 或 `routing.variants`](/zh/docs/concepts/routing#字段)、调整参数或换模型。`retryable: true` 时请求本身没有问题：用同一个幂等键按退避稍后重试，有 `Retry-After` 时至少等这么久，不要循环重试。失败的 Job 上 `action` 为 `fix_request` 时，放宽 `message` 写明的设置。报价可查看 `supply`。
+**处理方式：** `retryable: false` 时放宽 [`routing.only` 或 `routing.variants`](/zh/docs/concepts/routing#字段)、调整输入或参数，或换模型。`retryable: true` 时请求本身没有问题：用同一个幂等键按退避稍后重试，有 `Retry-After` 时至少等这么久，不要循环重试。失败的 Job 上 `action` 为 `fix_request` 时，放宽 `message` 写明的设置。报价可查看 `supply`。
 
 ### `YIR_FIDELITY_EXCLUDED` [#yir_fidelity_excluded]
 
@@ -200,15 +202,15 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_EXECUTION_FAILED` [#yir_execution_failed]
 
-所有可用尝试均失败，或 Yir 在发起尝试前未能准备好输入文件（此时 `action` 为 `contact_support`）。渠道让任务失败、但没有给出与请求内容有关的原因时（只说失败、超时、繁忙或内部错误），`retryable` 为 `true`、`action` 为 `retry_later`，`provider_error` 给出渠道的原话。
+所有可用尝试均失败，或 Yir 在发起尝试前未能准备好输入文件。渠道让任务失败、但没有给出与请求内容有关的原因时（只说失败、超时、繁忙或内部错误），`retryable` 为 `true`、`action` 为 `retry_later`，`provider_error` 给出渠道的原话。其余是无法归类的失败：`retryable` 为 `false`，`action` 为 `contact_support`。
 
-**处理方式：** `retryable` 为 `true` 时用新的幂等键原样再提交一次；否则检查提示词和输入后提交新请求。持续出现请带上 Job ID 联系支持。
+**处理方式：** `retryable` 为 `true` 时用新的幂等键原样再提交一次；否则带上 Job ID 联系支持。
 
 ### `YIR_INPUT_REJECTED` [#yir_input_rejected]
 
-参考 URL 无法下载或媒体不符合模型要求（消息指明对应参考），或渠道拒绝了请求参数或输入素材，例如参考视频低于模型的像素下限。`provider_error` 给出渠道的原因。渠道未计费的被拒尝试不收费。
+参考 URL 无法下载或媒体不符合模型要求（消息指明对应参考），Yir 无法读取参考图（损坏、截断或过大），或渠道拒绝了请求参数或输入素材，例如参考视频低于模型的像素下限。渠道拒绝时，`provider_error` 给出渠道的原因。渠道未计费的被拒尝试不收费。
 
-**处理方式：** 参考素材无法下载时 `retryable` 为 `true`（`action: retry_later`）：确认 URL 公开且持续可访问后再提交。其余情况（`action: modify_input`）按 `message` 或 `provider_error.message` 修正输入或参数后提交新请求。模型页列出参考素材上限，另见[输入文件限制](/zh/docs/guides/input-files#限制)。
+**处理方式：** 下载超时、连不上，或对方返回 HTTP 429、5xx 时 `retryable` 为 `true`（`action: retry_later`）：确认 URL 公开且持续可访问后再提交。其他下载失败（如 HTTP 403、404）不可重试。其余情况（`action: modify_input`）按 `message` 或 `provider_error.message` 修正输入或参数后提交新请求。模型页列出参考素材上限，另见[输入文件限制](/zh/docs/guides/input-files#限制)。
 
 ### `YIR_CONTENT_REJECTED` [#yir_content_rejected]
 
@@ -224,7 +226,7 @@ Job 被内容安全检测拒绝：Yir 在提交前对提示词和参考图的检
 
 ### `YIR_JOB_TIMEOUT` [#yir_job_timeout]
 
-Job 未在最长运行时限内完成（图片 30 分钟、视频 90 分钟），Yir 已将其关闭。仍在进行的尝试和迟到的结果都不收费；此前渠道已计费的尝试仍照实收费。
+Job 未在最长运行时限内完成（视频 90 分钟，其他 30 分钟），Yir 已将其关闭。仍在进行的尝试和迟到的结果都不收费；此前渠道已计费的尝试仍照实收费。
 
 **处理方式：** 用新的幂等键提交新请求。
 
@@ -261,7 +263,7 @@ Job 未在最长运行时限内完成（图片 30 分钟、视频 90 分钟）�
 | `category` | 仅在 `checked_by: yir` 时返回。取命中的最严重类别，从重到轻依次为：`sexual_minors`（涉及未成年人的性内容）、`real_person`（要求真人或真人照片脱衣，或以露骨方式呈现真人）、`sexual`（其他露骨性内容）。 |
 | `stage` | 仅在 `checked_by: yir` 时返回。`input`：Yir 在生成前拒绝了提示词或参考图。`output`：Yir 在交付前拒绝了生成结果。 |
 
-不返回分数、检测器名称或提示词。该字段上线前失败的 Job 没有它，极少数由 Yir 拦截的旧 Job 也可能没有；缺少该字段时按 `checked_by: provider` 处理。
+不返回分数、检测器名称或提示词。极少数由 Yir 拦截的旧 Job 没有该字段；缺少时按 `checked_by: provider` 处理。
 
 如果你的用户通过你的账户提交请求，遇到 `sexual_minors` 时请停用对应的终端用户，而不只是让其改写提示词。`sexual` 和 `real_person` 按你自己的政策处理，例如提示改写、对屡次违规者累计处置。`checked_by: provider` 按普通内容拦截处理。传入 [`end_user`](/zh/docs/integrations/saas-templates#end-users) 即可知道是哪位用户；你对终端用户的义务见[服务条款](https://yir.ai/zh/terms)第 6 节。
 

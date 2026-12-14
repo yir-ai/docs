@@ -68,7 +68,7 @@ Show "Stop requested" in your UI in the second case and keep polling. Cancelling
 
 Occasionally a provider does not confirm whether an attempt succeeded. Yir keeps the Job active while it reconciles. If the outcome stays unknown for too long, Yir closes the Job as `failed` with `YIR_OUTCOME_TIMEOUT` and does not charge that attempt; earlier attempts the channel billed are still charged. A result that arrives later does not reopen or charge the Job.
 
-Every Job also has a maximum run time: 30 minutes for images and 90 minutes for videos, counted from creation. A Job still unfinished then closes as `failed` with `YIR_JOB_TIMEOUT`, charged only for attempts with a confirmed channel bill.
+Every Job also has a maximum run time: 90 minutes for videos and 30 minutes for everything else, counted from creation. A Job still unfinished then closes as `failed` with `YIR_JOB_TIMEOUT`, charged only for attempts with a confirmed channel bill.
 
 ## Results and retention
 
