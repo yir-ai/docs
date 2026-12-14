@@ -76,6 +76,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -152,6 +155,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -231,6 +237,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -287,6 +296,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -366,6 +378,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -453,6 +468,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -530,6 +548,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -603,6 +624,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -678,6 +702,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -751,6 +778,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -826,6 +856,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -900,6 +933,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -972,6 +1008,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -1038,6 +1077,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -1083,6 +1125,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -1137,6 +1182,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -1221,6 +1269,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -1296,6 +1347,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -1342,6 +1396,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -1404,6 +1461,9 @@
           "429": {
             "$ref": "#/components/responses/RateLimited"
           },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
           }
@@ -1453,6 +1513,9 @@
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
           },
           "503": {
             "$ref": "#/components/responses/TemporarilyUnavailable"
@@ -1593,6 +1656,16 @@
       },
       "Unauthorized": {
         "$ref": "#/components/responses/StandardError"
+      },
+      "InternalError": {
+        "description": "服务端意外出错（YIR_TEMPORARILY_UNAVAILABLE，可重试）。请退避重试，提交请求复用同一个幂等键；持续出现请带上 request_id 联系支持。",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
       },
       "Forbidden": {
         "description": "API Key 有效但无权发起此请求，或账户已停用（YIR_UNAUTHORIZED；账户停用时 action 为 contact_support），不会自动重试。",
