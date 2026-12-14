@@ -1,0 +1,45 @@
+---
+title: Data and privacy
+description: What Yir keeps from your requests and for how long, what upstream providers see, and how to send less.
+---
+
+This page lists what Yir keeps from each request, what the providers that run your Jobs receive, and the integration choices that reduce both. The legal terms are in the [privacy policy](https://yir.ai/privacy).
+
+## What Yir keeps
+
+| Data | How long | Why |
+| --- | --- | --- |
+| Prompt text | As long as your account exists; deleted on request | You can review it in Console; we analyze service quality. Stored separately, with restricted internal access. |
+| Reference files and raw request data | 7 days after the Job was created | Running and retrying the Job |
+| Uploaded files (Files API) | Until the file's `expires_at` | Reuse across Jobs |
+| Result files | 7 days after the Job was created | Delivery; Yir is not an asset library |
+| Job record and summary log | Hidden after 90 days | Status, billing, and support |
+| Source domains: of input URLs, `webhook_url`, and the `Origin` or `Referer` of a request | As long as your account exists | Troubleshooting. Only the domain, never the path or query. |
+| Billing ledger | As required for financial records | Charges and refunds; it holds no prompts or files |
+
+Yir does not train models on your prompts, inputs, or results. Raw inputs are never written to ordinary logs.
+
+To delete stored prompts or your account, email [support@yir.ai](mailto:support@yir.ai) from your account's address.
+
+## What providers see
+
+- A Job reaches the provider under **Yir's account**, not yours. The provider does not receive your account, email, or key.
+- For a reference given as a `url`, Yir downloads the file once and passes **its own copy** to the provider, so the provider never receives your URL. See [input files](/docs/guides/input-files).
+- The provider receives the prompt and the file contents it needs to generate, and handles them under its own policies. Which provider runs a Job follows your [routing](/docs/concepts/routing) settings; see [providers](/docs/concepts/providers).
+- File metadata travels with the file. Yir does not remove EXIF or XMP from your references.
+
+## Sending less
+
+Each of these is optional and works with any API, not only Yir.
+
+| Choice | What it keeps out of records |
+| --- | --- |
+| Wait for results by [long polling](/docs/concepts/task-lifecycle#long-polling) instead of `webhook_url`. The SDKs long-poll by default. | Your webhook domain |
+| Upload references with the [Files API](/docs/guides/input-files) instead of linking to your own site. | Your file host's domain |
+| Call Yir from your server, not the browser. | The `Origin` and `Referer` of your pages |
+| Name API Keys by environment (`prod-1`, `staging`), not by product. | Product names in key labels |
+| Send a random or hashed [`end_user`](/docs/integrations/saas-templates#end-users) ID, never an email. Keep sending one: it lets content rejections be handled per end user instead of per account. | Your users' identities |
+| Strip EXIF and XMP metadata from images before uploading. | Camera, location, and software details |
+| Keep customer data, internal URLs, and secrets out of prompts. | Anything you would not want stored with a prompt |
+
+A prompt has to reach the model, so it cannot be hidden from the provider that runs the Job. Copy results to your own storage as soon as a Job succeeds; see [results and retention](/docs/concepts/task-lifecycle#results-and-retention).
