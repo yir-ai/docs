@@ -3,23 +3,23 @@ title: Troubleshooting
 description: Diagnose common authentication, submission, polling, result, and Webhook problems.
 ---
 
-Look up specific codes in [error codes](/docs/production/error-codes). For the problems below, start with the first check listed.
+Every error the API returns carries `doc_url`, a link to the entry that explains it; all codes are on the [error codes](/docs/production/error-codes) page. For the problems below, start with the first check listed.
 
 <Accordion>
   <AccordionItem title="Every request returns 401">
     Confirm the header is exactly `Authorization: Bearer <key>` and that you are not sending `X-API-Key`. In Console, check whether the key was rotated, revoked, or has expired, and whether its IP allowlist includes your server's egress address. Never print the full key while debugging.
   </AccordionItem>
   <AccordionItem title="Submission returns 402 or 403">
-    `402 YIR_INSUFFICIENT_BALANCE` means the balance does not cover the request's estimate plus your other running and queued Jobs' estimates, or is negative; top up first. `403 YIR_SPEND_LIMIT_EXCEEDED` means this key reached its monthly limit; raise it in Console → API Keys.
+    See [`YIR_INSUFFICIENT_BALANCE`](/docs/production/error-codes#yir_insufficient_balance) (top up) and [`YIR_SPEND_LIMIT_EXCEEDED`](/docs/production/error-codes#yir_spend_limit_exceeded) (raise the key's monthly limit).
   </AccordionItem>
   <AccordionItem title="Submission returns 422 YIR_NO_EXECUTABLE_ROUTE">
-    No channel can run this exact request right now. Quote it and check `supply`. Remove a restrictive `routing.only` or `variants`, or try other parameters. If the response carries `Retry-After`, every channel that supports the request is temporarily down and the request itself is fine: wait that many seconds before submitting again, with the same idempotency key, instead of retrying in a loop.
+    The error's `message` and `doc_url` say whether your routing settings or a temporary outage caused it; see [`YIR_NO_EXECUTABLE_ROUTE`](/docs/production/error-codes#yir_no_executable_route).
   </AccordionItem>
   <AccordionItem title="The submit request timed out">
     Resend the identical request with the same idempotency key. You will get the original Job if it was accepted. A new key could create a second Job and a second charge.
   </AccordionItem>
   <AccordionItem title="409 YIR_IDEMPOTENCY_CONFLICT on a retry">
-    The body changed between attempts. Retries must be byte-for-byte the same request: same parameters, references, `routing`, `max_cost`, and `webhook_url`. Load the saved request instead of rebuilding it.
+    The body changed between attempts; see [`YIR_IDEMPOTENCY_CONFLICT`](/docs/production/error-codes#yir_idempotency_conflict).
   </AccordionItem>
   <AccordionItem title="The Job has been running for a long time">
     Keep querying the same Job ID. Slow or unconfirmed attempts are not failures, and a replacement request would run and charge separately. Videos can take several minutes. If the provider never confirms, Yir closes the Job as failed with `YIR_OUTCOME_TIMEOUT` and does not charge that attempt.

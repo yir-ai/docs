@@ -3,23 +3,23 @@ title: 故障排查
 description: 排查 Yir 接入中认证、提交与幂等、轮询、结果下载和 Webhook 验签的常见问题，以及如何联系支持。
 ---
 
-具体错误码请查阅[错误码](/zh/docs/production/error-codes)。下列问题请从第一项检查开始。
+API 返回的每个错误都带 `doc_url`，指向解释它的条目；全部错误码见[错误码](/zh/docs/production/error-codes)。下列问题请从第一项检查开始。
 
 <Accordion>
   <AccordionItem title="所有请求都返回 401">
     确认 Header 为 `Authorization: Bearer <key>`，而不是 `X-API-Key`。在 Console 检查该 Key 是否已轮换、吊销或过期，以及 IP 白名单是否包含服务器的出口地址。调试时不要打印完整 Key。
   </AccordionItem>
   <AccordionItem title="提交返回 402 或 403">
-    `402 YIR_INSUFFICIENT_BALANCE` 表示余额不足以覆盖本次估价加上其他执行中和排队中 Job 的估价，或余额为负，请先充值。`403 YIR_SPEND_LIMIT_EXCEEDED` 表示该 Key 已达月度上限，可在 Console → API Key 提高。
+    见 [`YIR_INSUFFICIENT_BALANCE`](/zh/docs/production/error-codes#yir_insufficient_balance)（充值）和 [`YIR_SPEND_LIMIT_EXCEEDED`](/zh/docs/production/error-codes#yir_spend_limit_exceeded)（提高该 Key 的月度上限）。
   </AccordionItem>
   <AccordionItem title="提交返回 422 YIR_NO_EXECUTABLE_ROUTE">
-    当前没有渠道能执行这个具体请求。先报价并检查 `supply`，然后移除过严的 `routing.only` 或 `variants`，或尝试其他参数。响应带 `Retry-After` 时，说明支持此请求的渠道暂时全部故障，请求本身没有问题：等待相应秒数后用同一个幂等键再提交，不要循环重试。
+    报错的 `message` 和 `doc_url` 会说明是路由设置还是渠道临时故障导致，见 [`YIR_NO_EXECUTABLE_ROUTE`](/zh/docs/production/error-codes#yir_no_executable_route)。
   </AccordionItem>
   <AccordionItem title="提交请求超时">
     用相同的幂等键重发完全相同的请求。如果之前已被接受，会返回原来的 Job。换新键可能产生第二个 Job 和第二笔费用。
   </AccordionItem>
   <AccordionItem title="重试时返回 409 YIR_IDEMPOTENCY_CONFLICT">
-    两次请求的内容不同。重试必须是完全相同的请求：参数、参考素材、`routing`、`max_cost` 和 `webhook_url` 都相同。请读取已保存的请求，而不是重新构建。
+    两次请求的内容不同，见 [`YIR_IDEMPOTENCY_CONFLICT`](/zh/docs/production/error-codes#yir_idempotency_conflict)。
   </AccordionItem>
   <AccordionItem title="Job 运行了很久">
     继续查询同一个 Job ID。慢或未确认的尝试不代表失败，替代请求会单独执行并单独收费。视频可能需要数分钟。若渠道始终未确认，Yir 会以 `YIR_OUTCOME_TIMEOUT` 将 Job 关闭为失败，且不对该次尝试收费。

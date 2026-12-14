@@ -121,7 +121,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 **409。** 该幂等键已用于另一个不同的请求。
 
-**处理方式：** 逐字节重发原始请求；若是新请求，使用新键。
+**处理方式：** 逐字节重发原始请求：参数、参考素材、`routing`、`max_cost` 和 `webhook_url` 都相同。请读取已保存的请求，而不是重新构建。只有新请求才用新键。
 
 ### `YIR_FILE_NOT_READY` [#yir_file_not_ready]
 
@@ -157,7 +157,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 **在失败的 Job 上：** 准入后没有渠道能执行，或所有可用渠道均已用尽。如果路由设置范围内的渠道都失败了，而设置（`only`、`variants`、`fidelity` 或 Routing Profile）排除了其他支持此请求的渠道，`action` 为 `fix_request`，`message` 写明该放宽哪项设置；稍后在同样的渠道上重试也可能成功，所以 `retryable` 仍为 `true`。
 
-**处理方式：** `retryable: false` 时放宽 [`routing.only` 或 `routing.variants`](/zh/docs/concepts/routing#字段)、调整参数或换模型。`retryable: true` 时按退避稍后重试，有 `Retry-After` 时至少等这么久。失败的 Job 上 `action` 为 `fix_request` 时，放宽 `message` 写明的设置。报价可查看 `supply`。
+**处理方式：** `retryable: false` 时放宽 [`routing.only` 或 `routing.variants`](/zh/docs/concepts/routing#字段)、调整参数或换模型。`retryable: true` 时请求本身没有问题：用同一个幂等键按退避稍后重试，有 `Retry-After` 时至少等这么久，不要循环重试。失败的 Job 上 `action` 为 `fix_request` 时，放宽 `message` 写明的设置。报价可查看 `supply`。
 
 ### `YIR_FIDELITY_EXCLUDED` [#yir_fidelity_excluded]
 

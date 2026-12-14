@@ -121,7 +121,7 @@ A failed Job is charged only what the channel actually billed for its attempts (
 
 **409.** This idempotency key was already used with a different request.
 
-**What to do:** resend the original request byte for byte, or use a new key for a new request.
+**What to do:** resend the original request byte for byte: same parameters, references, `routing`, `max_cost` and `webhook_url`. Load the saved request rather than rebuilding it. Use a new key only for a new request.
 
 ### `YIR_FILE_NOT_READY` [#yir_file_not_ready]
 
@@ -157,7 +157,7 @@ A failed Job is charged only what the channel actually billed for its attempts (
 
 **On a failed Job:** no channel could run the Job after admission, or all eligible channels were used up. When every channel within your routing settings failed and your settings (`only`, `variants`, `fidelity` or the Routing Profile) ruled out other channels that support the request, `action` is `fix_request` and `message` names the setting to relax; `retryable` stays `true`, since a later attempt on the same channels can also succeed.
 
-**What to do:** with `retryable: false`, relax [`routing.only` or `routing.variants`](/docs/concepts/routing#fields), change parameters, or choose another model. With `retryable: true`, retry later with back-off, waiting at least `Retry-After` when it is present. On a failed Job with `action: fix_request`, relax the setting named in `message`. Quote to check `supply`.
+**What to do:** with `retryable: false`, relax [`routing.only` or `routing.variants`](/docs/concepts/routing#fields), change parameters, or choose another model. With `retryable: true`, the request itself is fine: retry later with back-off and the same idempotency key, waiting at least `Retry-After` when it is present, instead of retrying in a loop. On a failed Job with `action: fix_request`, relax the setting named in `message`. Quote to check `supply`.
 
 ### `YIR_FIDELITY_EXCLUDED` [#yir_fidelity_excluded]
 
