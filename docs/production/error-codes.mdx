@@ -11,7 +11,8 @@ Errors use one stable shape, whether they come back from an HTTP request or appe
     "code": "YIR_INSUFFICIENT_BALANCE",
     "message": "The wallet balance is insufficient.",
     "retryable": false,
-    "action": "add_funds"
+    "action": "add_funds",
+    "doc_url": "https://yir.ai/docs/production/error-codes#yir_insufficient_balance"
   },
   "request_id": "example-request-id"
 }
@@ -21,38 +22,167 @@ Errors use one stable shape, whether they come back from an HTTP request or appe
 - `retryable` says whether trying again later can succeed.
 - `action` suggests what to do next: `fix_request`, `modify_input`, `add_funds`, `retry_later`, or `contact_support`.
 - `request_id` identifies the HTTP request. Include it when contacting support.
+- `doc_url` links to the part of these docs that explains the error and how to fix it: this page's entry for the code, or a more specific page, such as the model's page for a parameter it does not accept. It is always present. Follow it instead of guessing from `message`; coding agents can fetch it directly.
 - `details` appears on field-level `YIR_INVALID_REQUEST` errors. Each entry names the `field` (for example `parameters.resolution`), a stable `reason` (`unsupported`, `required`, `wrong_type`, `not_allowed`, `invalid`, `unknown_field`, `invalid_body` or `retired`) and, where the field takes fixed values, the `allowed` values from the model contract; other limits are described in `expected`. Use it to correct the request instead of parsing `message`. Where a rejection has a known fix, `message` ends with a sentence saying what to change, for example which `input.type` to use or which parameter to remove.
-- When your channel settings exclude every available channel, `422 YIR_NO_EXECUTABLE_ROUTE` may carry a `details` entry whose `field` is `routing`; `allowed` lists the channels that support the request.
 
 On a failed Job, the same `error` object (without `request_id`) is in both `GET /v1/jobs/{id}` and `GET /v1/jobs/{id}/status`.
 
 Whenever the upstream gave a reason for the last failed attempt, a failed Job's `error` also carries `provider_error: {provider, message}` with the upstream's own wording, for example a reference video below the model's pixel minimum or an upstream timeout. Failures of Yir's own provider accounts (balance, keys, rate limits) are not passed through. Links and echoed prompts are removed. Use it to diagnose the failure; its wording is not stable, so keep branching on `code`.
 
-## Request errors
+## Codes at a glance
 
-Returned immediately by an HTTP call. When a generation request is rejected this way, no Job is created and nothing is charged.
+Request errors come back immediately from an HTTP call: no Job is created and nothing is charged. Job errors appear in the `error` of a Job whose status is `failed`. Some codes can be either. Each code links to its entry below, which `doc_url` also points to.
 
-| Code | HTTP | Meaning | What to do |
-| --- | --- | --- | --- |
-| `YIR_INVALID_REQUEST` | 400 | The body, parameters, or references break the API or model contract, or a generation request has no `Idempotency-Key`. A generation request that references a missing, failed, or expired input file, or a reference `url` that cannot be imported, also returns this code (a quote returns `supply.available: false` for a failed or expired file). A failed URL import is `retryable: true` for remote timeouts, connection failures, HTTP 429, and 5xx. | Fix the request. Check the model's [contract](/docs/models). |
-| `YIR_INVALID_ROUTING_OVERRIDE` | 400 | The `routing` object is invalid, for example an empty `only` or a variant outside `only`. | Fix `routing`. See [routing](/docs/concepts/routing). |
-| `YIR_ROUTING_OVERRIDE_NOT_ALLOWED` | — | Reserved in the contract and not returned today. An invalid `routing` returns `YIR_INVALID_ROUTING_OVERRIDE`. | Handle it like `YIR_INVALID_ROUTING_OVERRIDE` if you match on every code. |
-| `YIR_UNAUTHORIZED` | 401 | Missing, wrong, rotated, revoked, or expired key, or a disallowed source IP. | Check the key and its settings in Console. Do not retry unchanged. |
-| `YIR_INSUFFICIENT_BALANCE` | 402 | The available balance does not cover the first channel's estimate plus the estimates of your other running and queued Jobs, or the balance is negative. | Add funds, then submit again. |
-| `YIR_SPEND_LIMIT_EXCEEDED` | 403 | The key's monthly spend limit would be exceeded. | Raise the limit or wait for the next UTC month. |
-| `YIR_ACCOUNT_RESTRICTED` | 403 | Reserved; not currently returned. | Do not retry automatically; follow `action`. |
-| `YIR_MODEL_NOT_FOUND` | 404 | Unknown model ID in a model path. | Use a canonical ID from `GET /v1/models`. |
-| `YIR_JOB_NOT_FOUND` | 404 | No such Job for this account, or it is older than 90 days. | Check the Job ID and the key's account. |
-| `YIR_FILE_NOT_FOUND` | 404 | Files API or a quote: no such input file for this account. | Check the file ID, or upload again. |
-| `YIR_IDEMPOTENCY_CONFLICT` | 409 | This idempotency key was already used with a different request. | Resend the original request, or use a new key for a new request. |
-| `YIR_FILE_NOT_READY` | 409 | The file is not `ready` yet: from `/complete` or `/content` before the upload is completed, or from a quote or generation request that references a file still in `pending_upload` or `processing` (`retryable: true`). `GET /v1/files/{id}` returns `200` with `status` instead. | Finish uploading and call `/complete`, wait for `ready`, then retry with the same idempotency key. |
-| `YIR_JOB_NOT_CANCELLABLE` | 409 | The Job already succeeded or failed. | Nothing to cancel. Read the Job. |
-| `YIR_FILE_EXPIRED` | 410 | Files API only (`/complete`, `/content`): the input file has expired. `GET /v1/files/{id}` returns `200` with `status: "expired"` instead. | Upload it again. |
-| `YIR_BUDGET_EXCEEDED` | 422 | The request's `max_cost` is below every eligible channel's current estimate. The message names the lowest estimate. Prices can change, so a cap that passed before can fail now. | Quote again. Raise `max_cost` on a new request if you accept the price, or choose a cheaper model or specification. |
-| `YIR_NO_EXECUTABLE_ROUTE` | 422 | No channel can currently run this request within its constraints. | When `retryable` is `true`, retry later with back-off. If every channel that supports the request is temporarily down, the response carries `Retry-After` (1 to 30 minutes): wait that long before submitting again. When `retryable` is `false`, relax `routing`, change parameters, or choose another model. Quote to check `supply`. |
-| `YIR_FIDELITY_EXCLUDED` | 422 | Every channel for this specification is below the requested `routing.fidelity`. | Use a lower `fidelity`, or another model or specification. See [fidelity](/docs/concepts/routing#fidelity). |
-| `YIR_RATE_LIMITED` | 429 | One of these:<br />• The API Key exceeded its per-minute request limit. Any Gateway endpoint can return this.<br />• Too many Jobs are in progress for your account. | • Per-minute limit: wait the number of seconds in the `Retry-After` header, then retry. See [request rate limits](#request-rate-limits).<br />• In-progress Jobs: wait for them to finish. |
-| `YIR_TEMPORARILY_UNAVAILABLE` | 503 | A temporary service problem. | Retry with back-off. For submissions, reuse the same idempotency key. |
+| Code | Request error | On a failed Job |
+| --- | --- | --- |
+| [`YIR_INVALID_REQUEST`](#yir_invalid_request) | 400 | — |
+| [`YIR_INVALID_ROUTING_OVERRIDE`](#yir_invalid_routing_override) | 400 | — |
+| [`YIR_UNAUTHORIZED`](#yir_unauthorized) | 401 | — |
+| [`YIR_INSUFFICIENT_BALANCE`](#yir_insufficient_balance) | 402 | Yes |
+| [`YIR_SPEND_LIMIT_EXCEEDED`](#yir_spend_limit_exceeded) | 403 | — |
+| [`YIR_MODEL_NOT_FOUND`](#yir_model_not_found) | 404 | — |
+| [`YIR_JOB_NOT_FOUND`](#yir_job_not_found) | 404 | — |
+| [`YIR_FILE_NOT_FOUND`](#yir_file_not_found) | 404 | — |
+| [`YIR_IDEMPOTENCY_CONFLICT`](#yir_idempotency_conflict) | 409 | — |
+| [`YIR_FILE_NOT_READY`](#yir_file_not_ready) | 409 | — |
+| [`YIR_JOB_NOT_CANCELLABLE`](#yir_job_not_cancellable) | 409 | — |
+| [`YIR_FILE_EXPIRED`](#yir_file_expired) | 410 | — |
+| [`YIR_BUDGET_EXCEEDED`](#yir_budget_exceeded) | 422 | Yes |
+| [`YIR_NO_EXECUTABLE_ROUTE`](#yir_no_executable_route) | 422 | Yes |
+| [`YIR_FIDELITY_EXCLUDED`](#yir_fidelity_excluded) | 422 | — |
+| [`YIR_RATE_LIMITED`](#yir_rate_limited) | 429 | Yes |
+| [`YIR_TEMPORARILY_UNAVAILABLE`](#yir_temporarily_unavailable) | 503 | Yes |
+| [`YIR_EXECUTION_FAILED`](#yir_execution_failed) | — | Yes |
+| [`YIR_INPUT_REJECTED`](#yir_input_rejected) | — | Yes |
+| [`YIR_CONTENT_REJECTED`](#yir_content_rejected) | — | Yes |
+| [`YIR_OUTCOME_TIMEOUT`](#yir_outcome_timeout) | — | Yes |
+| [`YIR_JOB_TIMEOUT`](#yir_job_timeout) | — | Yes |
+| [`YIR_RESULT_DELIVERY_FAILED`](#yir_result_delivery_failed) | — | Yes |
+| [`YIR_ROUTING_OVERRIDE_NOT_ALLOWED`](#reserved-codes) | Reserved | — |
+| [`YIR_ACCOUNT_RESTRICTED`](#reserved-codes) | Reserved | — |
+
+A failed Job is charged only what the channel actually billed for its attempts (for example a `YIR_CONTENT_REJECTED` output the provider generated and billed, or an attempt that failed after the channel billed it); attempts the channel never billed cost nothing, and Yir never charges the attempt behind `YIR_RESULT_DELIVERY_FAILED`, `YIR_OUTCOME_TIMEOUT` or `YIR_JOB_TIMEOUT`.
+
+`retryable: true` on a Job error means a **new** request may succeed. It never means the same Job will be retried; resubmitting under the original idempotency key returns the same failed Job, so use a new key for the new attempt.
+
+## Request and account errors
+
+### `YIR_INVALID_REQUEST` [#yir_invalid_request]
+
+**400.** The body, parameters, or references break the API or model contract, or a generation request has no `Idempotency-Key`. A generation request that references a missing, failed, or expired input file, or a reference `url` that cannot be imported, also returns this code (a quote returns `supply.available: false` for a failed or expired file). A failed URL import is `retryable: true` for remote timeouts, connection failures, HTTP 429, and 5xx.
+
+**What to do:** read `details`: `field` names the parameter, `allowed` or `expected` gives what the model accepts, and `message` ends with the fix when there is a known one. The model's page lists every input mode, reference limit and parameter, and `doc_url` links to it when the error is about one model. For references, see [input file limits](/docs/guides/input-files#limits). When `retryable` is `true`, retry with the same idempotency key.
+
+### `YIR_INVALID_ROUTING_OVERRIDE` [#yir_invalid_routing_override]
+
+**400.** The `routing` object is invalid, for example an empty `only` or a variant outside `only`.
+
+**What to do:** fix `routing`. See [routing fields](/docs/concepts/routing#fields).
+
+### `YIR_UNAUTHORIZED` [#yir_unauthorized]
+
+**401.** Missing, wrong, rotated, revoked, or expired key, or a disallowed source IP.
+
+**What to do:** send `Authorization: Bearer <key>`, then check the key and its IP allowlist in Console. Do not retry unchanged.
+
+### `YIR_INSUFFICIENT_BALANCE` [#yir_insufficient_balance]
+
+**402.** The available balance does not cover the first channel's estimate plus the estimates of your other running and queued Jobs, or the balance is negative.
+
+**On a failed Job:** the balance ran out before the Job could continue, or a low balance kept the Job in `queued` for 30 minutes (see [how a Job is charged](/docs/concepts/billing#how-a-job-is-charged)).
+
+**What to do:** add funds, then submit again.
+
+### `YIR_SPEND_LIMIT_EXCEEDED` [#yir_spend_limit_exceeded]
+
+**403.** The key's monthly spend limit would be exceeded.
+
+**What to do:** raise the limit in Console or wait for the next UTC month. See [account and key limits](/docs/concepts/billing#account-and-key-limits).
+
+### `YIR_MODEL_NOT_FOUND` [#yir_model_not_found]
+
+**404.** Unknown model ID in a model path.
+
+**What to do:** use a canonical ID from `GET /v1/models` or the [model list](/docs/models).
+
+### `YIR_JOB_NOT_FOUND` [#yir_job_not_found]
+
+**404.** No such Job for this account, or it is older than 90 days.
+
+**What to do:** check the Job ID and that the key belongs to the account that created the Job.
+
+### `YIR_FILE_NOT_FOUND` [#yir_file_not_found]
+
+**404.** Files API or a quote: no such input file for this account.
+
+**What to do:** check the file ID, or [upload it again](/docs/guides/input-files#upload-flow).
+
+### `YIR_IDEMPOTENCY_CONFLICT` [#yir_idempotency_conflict]
+
+**409.** This idempotency key was already used with a different request.
+
+**What to do:** resend the original request byte for byte, or use a new key for a new request.
+
+### `YIR_FILE_NOT_READY` [#yir_file_not_ready]
+
+**409.** The file is not `ready` yet: from `/complete` or `/content` before the upload is completed, or from a quote or generation request that references a file still in `pending_upload` or `processing` (`retryable: true`). `GET /v1/files/{id}` returns `200` with `status` instead.
+
+**What to do:** finish uploading and call `/complete`, wait for `ready`, then retry with the same idempotency key. See the [upload flow](/docs/guides/input-files#upload-flow).
+
+### `YIR_JOB_NOT_CANCELLABLE` [#yir_job_not_cancellable]
+
+**409.** The Job already succeeded or failed.
+
+**What to do:** nothing to cancel. Read the Job.
+
+### `YIR_FILE_EXPIRED` [#yir_file_expired]
+
+**410.** Files API only (`/complete`, `/content`): the input file has expired. `GET /v1/files/{id}` returns `200` with `status: "expired"` instead.
+
+**What to do:** upload it again.
+
+## Routing and price errors
+
+### `YIR_BUDGET_EXCEEDED` [#yir_budget_exceeded]
+
+**422.** The request's `max_cost` is below every eligible channel's current estimate. The message names the lowest estimate. Prices can change, so a cap that passed before can fail now.
+
+**On a failed Job:** no further attempt fits the Job's `max_cost`.
+
+**What to do:** quote again. Raise `max_cost` on a new request if you accept the price, or choose a cheaper model or specification. See [set a spending limit](/docs/concepts/billing#set-a-spending-limit).
+
+### `YIR_NO_EXECUTABLE_ROUTE` [#yir_no_executable_route]
+
+**422.** No channel can currently run this request within its constraints. With `retryable: false`, no channel allowed by your settings supports the request: the message says whether `routing.only`, `routing.variants` or your Routing Profile ruled channels out, and a `details` entry with `field: "routing"` lists in `allowed` the channels that do support it. With `retryable: true`, every channel that supports it is temporarily unavailable; if they are all down, the response carries `Retry-After` (1 to 30 minutes).
+
+**On a failed Job:** no channel could run the Job after admission, or all eligible channels were used up. When every channel within your routing settings failed and your settings (`only`, `variants`, `fidelity` or the Routing Profile) ruled out other channels that support the request, `action` is `fix_request` and `message` names the setting to relax; `retryable` stays `true`, since a later attempt on the same channels can also succeed.
+
+**What to do:** with `retryable: false`, relax [`routing.only` or `routing.variants`](/docs/concepts/routing#fields), change parameters, or choose another model. With `retryable: true`, retry later with back-off, waiting at least `Retry-After` when it is present. On a failed Job with `action: fix_request`, relax the setting named in `message`. Quote to check `supply`.
+
+### `YIR_FIDELITY_EXCLUDED` [#yir_fidelity_excluded]
+
+**422.** Every channel for this specification is below the requested `routing.fidelity`.
+
+**What to do:** use a lower `fidelity`, or another model or specification. See [fidelity](/docs/concepts/routing#fidelity).
+
+### `YIR_RATE_LIMITED` [#yir_rate_limited]
+
+**429.** One of these:
+
+- The API Key exceeded its per-minute request limit. Any Gateway endpoint can return this; the response carries `Retry-After`. See [request rate limits](#request-rate-limits).
+- Too many Jobs are in progress for your account. There is no `Retry-After`.
+
+**On a failed Job:** the Job was rate limited.
+
+**What to do:** for the per-minute limit, wait the number of seconds in `Retry-After`, then retry. For in-progress Jobs, wait for them to finish. On a failed Job, submit again later.
+
+### `YIR_TEMPORARILY_UNAVAILABLE` [#yir_temporarily_unavailable]
+
+**503.** A temporary service problem.
+
+**On a failed Job:** capacity or network problems prevented execution.
+
+**What to do:** retry with back-off. For submissions, reuse the same idempotency key; for a failed Job, submit a new request.
 
 ### Request rate limits
 
@@ -66,27 +196,49 @@ Each API Key has a per-minute request limit on every Gateway endpoint. The limit
 
 Counting uses fixed one-minute windows. Over the limit, the request returns `429` with `YIR_RATE_LIMITED` (`retryable: true`, `action: retry_later`) and a `Retry-After` header in seconds; nothing is created or charged. A `429` for too many in-progress Jobs has no `Retry-After`. If you hit this limit, check your client for a loop first; contact support if your normal traffic needs more.
 
-Content safety rejections never pause your key or account: each one fails only the rejected Job. See [After a rejection](/docs/concepts/task-lifecycle#after-a-rejection).
-
 ## Job errors
 
-Appear on a Job whose status is `failed`. A failed Job is charged only what the channel actually billed for its attempts (for example a `YIR_CONTENT_REJECTED` output the provider generated and billed, or an attempt that failed after the channel billed it); attempts the channel never billed cost nothing, and Yir never charges the attempt behind `YIR_RESULT_DELIVERY_FAILED`, `YIR_OUTCOME_TIMEOUT` or `YIR_JOB_TIMEOUT`.
+### `YIR_EXECUTION_FAILED` [#yir_execution_failed]
 
-| Code | Meaning | What to do |
-| --- | --- | --- |
-| `YIR_EXECUTION_FAILED` | Every eligible attempt failed, or Yir could not prepare the input files before any attempt (then `action` is `contact_support`). When the provider failed the Job without a reason tied to your request (a bare failure, a timeout, a busy or internal error), `retryable` is `true`, `action` is `retry_later` and `provider_error` carries what it reported. | When `retryable` is `true`, submit the same request again. Otherwise review the prompt and inputs, then submit a new request. Contact support if it keeps happening. |
-| `YIR_INPUT_REJECTED` | A reference URL could not be downloaded or its media does not fit the model (the message names the reference), or the provider rejected the request parameters or input files, for example a reference video below the model's pixel minimum. `provider_error` carries the provider's reason. Rejected attempts the channel did not bill cost nothing. | Not retryable (`action: modify_input`). Fix the input or parameters named in `provider_error.message`, then submit a new request. |
-| `YIR_CONTENT_REJECTED` | A content safety check rejected the Job: Yir's check of the prompt and reference images before submission, the provider's moderation of the prompt, references or output, or Yir's own check of the output (see [content safety](/docs/concepts/task-lifecycle#content-safety)). A provider rejection it did not bill is first tried on up to two more channels (see [content rejections](/docs/concepts/routing#content-rejections)); other rejections end the Job. If the Job was blocked before submission, or the provider did not bill the attempt, nothing is charged. If the provider billed the attempt, whether it rejected the prompt or references or generated and then rejected the result, the Job is charged that actual upstream cost × your discount, and no result is delivered. The Job status is still `failed`; the Console labels it Content rejected and leaves it out of success and failure rates. | Not retryable (`action: modify_input`). Ask the end user to change the prompt or reference images, then submit a new request. When your routing settings (`only`, `variants`, `fidelity` or the Routing Profile) ruled out channels that might accept it, `action` is `fix_request` and `message` names the setting to relax. Read [`content_rejection`](#content-rejection) for who rejected it and why; on `sexual_minors`, block the end user. |
-| `YIR_NO_EXECUTABLE_ROUTE` | No channel could run the Job after admission, or all eligible channels were used up. | Submit again later, or widen `routing`. |
-| `YIR_TEMPORARILY_UNAVAILABLE` | Capacity or network problems prevented execution. | Submit again later. |
-| `YIR_BUDGET_EXCEEDED` | No further attempt fits the Job's `max_cost`. | Quote again. Raise `max_cost` on a new request if you accept the higher price. |
-| `YIR_INSUFFICIENT_BALANCE` | Balance ran out before the Job could continue, or a low balance kept the Job in `queued` for 30 minutes (see [billing](/docs/concepts/billing#how-a-job-is-charged)). | Add funds and submit again. |
-| `YIR_RATE_LIMITED` | The Job was rate limited. | Submit again later. |
-| `YIR_OUTCOME_TIMEOUT` | A provider never confirmed the outcome, so Yir closed the Job. That attempt and any late result are not charged; earlier attempts the channel billed still are. | Not retryable (`action: contact_support`). Contact support with the Job ID. If you still need the output, that is a new request: submit it with a new idempotency key. |
-| `YIR_JOB_TIMEOUT` | The Job did not finish within its maximum run time (30 minutes for images, 90 minutes for videos), so Yir closed it. The attempt still in progress and any late result are not charged; earlier attempts the channel billed still are. | Submit a new request with a new idempotency key. |
-| `YIR_RESULT_DELIVERY_FAILED` | A result was generated but could not be copied to Yir storage. | Submit again later. |
+Every eligible attempt failed, or Yir could not prepare the input files before any attempt (then `action` is `contact_support`). When the provider failed the Job without a reason tied to your request (a bare failure, a timeout, a busy or internal error), `retryable` is `true`, `action` is `retry_later` and `provider_error` carries what it reported.
 
-`retryable: true` on a Job error means a **new** request may succeed. It never means the same Job will be retried; resubmitting under the original idempotency key returns the same failed Job, so use a new key for the new attempt.
+**What to do:** when `retryable` is `true`, submit the same request again with a new idempotency key. Otherwise review the prompt and inputs, then submit a new request. Contact support with the Job ID if it keeps happening.
+
+### `YIR_INPUT_REJECTED` [#yir_input_rejected]
+
+A reference URL could not be downloaded or its media does not fit the model (the message names the reference), or the provider rejected the request parameters or input files, for example a reference video below the model's pixel minimum. `provider_error` carries the provider's reason. Rejected attempts the channel did not bill cost nothing.
+
+**What to do:** when a reference could not be downloaded, `retryable` is `true` (`action: retry_later`): check that the URL is public and stays reachable, then submit again. Otherwise (`action: modify_input`) fix the input or parameters named in `message` or `provider_error.message`, then submit a new request. The model's page lists its reference limits; see also [input file limits](/docs/guides/input-files#limits).
+
+### `YIR_CONTENT_REJECTED` [#yir_content_rejected]
+
+A content safety check rejected the Job: Yir's check of the prompt and reference images before submission, the provider's moderation of the prompt, references or output, or Yir's own check of the output (see [content safety](/docs/concepts/task-lifecycle#content-safety)). A provider rejection it did not bill is first tried on up to two more channels (see [content rejections](/docs/concepts/routing#content-rejections)); other rejections end the Job. If the Job was blocked before submission, or the provider did not bill the attempt, nothing is charged. If the provider billed the attempt, whether it rejected the prompt or references or generated and then rejected the result, the Job is charged that actual upstream cost × your discount, and no result is delivered. The Job status is still `failed`; the Console labels it Content rejected and leaves it out of success and failure rates.
+
+**What to do:** with `action: modify_input`, ask the end user to change the prompt or reference images, then submit a new request. With `action: fix_request`, your routing settings (`only`, `variants`, `fidelity` or the Routing Profile) ruled out channels that might accept it: `message` names the setting to relax and `doc_url` links to [content rejections](/docs/concepts/routing#content-rejections). Read [`content_rejection`](#content-rejection) for who rejected it and why; on `sexual_minors`, block the end user.
+
+### `YIR_OUTCOME_TIMEOUT` [#yir_outcome_timeout]
+
+A provider never confirmed the outcome, so Yir closed the Job. That attempt and any late result are not charged; earlier attempts the channel billed still are.
+
+**What to do:** not retryable (`action: contact_support`). Contact support with the Job ID. If you still need the output, that is a new request: submit it with a new idempotency key.
+
+### `YIR_JOB_TIMEOUT` [#yir_job_timeout]
+
+The Job did not finish within its maximum run time (30 minutes for images, 90 minutes for videos), so Yir closed it. The attempt still in progress and any late result are not charged; earlier attempts the channel billed still are.
+
+**What to do:** submit a new request with a new idempotency key.
+
+### `YIR_RESULT_DELIVERY_FAILED` [#yir_result_delivery_failed]
+
+A result was generated but could not be copied to Yir storage.
+
+**What to do:** submit a new request later.
+
+### Reserved codes [#reserved-codes]
+
+`YIR_ROUTING_OVERRIDE_NOT_ALLOWED` and `YIR_ACCOUNT_RESTRICTED` are in the contract but not returned today. An invalid `routing` returns `YIR_INVALID_ROUTING_OVERRIDE`. If you match on every code, handle `YIR_ROUTING_OVERRIDE_NOT_ALLOWED` like `YIR_INVALID_ROUTING_OVERRIDE`, and do not retry `YIR_ACCOUNT_RESTRICTED` automatically; follow `action`.
+
+Content safety rejections never pause your key or account: each one fails only the rejected Job. See [After a rejection](/docs/concepts/task-lifecycle#after-a-rejection).
 
 ### Content rejection [#content-rejection]
 
@@ -98,6 +250,7 @@ A `YIR_CONTENT_REJECTED` error carries `content_rejection`, which says who rejec
   "message": "Content safety checks rejected the input or generated output.",
   "retryable": false,
   "action": "modify_input",
+  "doc_url": "https://yir.ai/docs/production/error-codes#yir_content_rejected",
   "content_rejection": { "category": "sexual_minors", "stage": "input", "checked_by": "yir" }
 }
 ```

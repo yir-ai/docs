@@ -3688,6 +3688,11 @@
           "content_rejection": {
             "$ref": "#/components/schemas/ContentRejection"
           },
+          "doc_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "指向 Yir 文档中解释该错误及改法的位置：错误码页上该错误码的条目，或更具体的页面，例如该模型的参数表。API 返回的每个错误都带有它。"
+          },
           "details": {
             "type": "array",
             "minItems": 1,
