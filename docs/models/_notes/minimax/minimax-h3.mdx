@@ -1,3 +1,7 @@
 ## Reference video and audio quotes
 
 Reference-to-video bills reference videos by their measured length. Quote accepts public HTTPS `url` references without downloading them, so with a URL reference video or audio the quote reports supply as available, `primary.amount` is `null` and `expected_amount` is absent. This applies to every resolution, including 480p and 1080p. Upload the files and pass their ready `file_id` values when you need the exact amount. Submit imports and measures URL references before admission, and `max_cost` applies to the measured price.
+
+## Last frame only
+
+`image` input accepts a single `last_frame` without a `first_frame`. The aspect ratio follows that image, and the price is the same as first-frame video. This works at `768P` and `2K`. At `480p` and `1080p` you must also send a `first_frame`; otherwise the request returns 400.

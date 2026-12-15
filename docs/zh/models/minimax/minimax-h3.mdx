@@ -17,7 +17,7 @@ seo:
 | 模式 | 参考数量 | 参考角色 |
 | --- | --- | --- |
 | `text` 纯文本 | — | — |
-| `image` 图片输入 | 1–2 | `first_frame` 1<br />`last_frame` 0–1 |
+| `image` 图片输入 | 1–2 | `first_frame` 0–1<br />`last_frame` 0–1<br />至少包含 `first_frame`、`last_frame` 之一 |
 | `reference` 参考素材 | 1–15 | `reference_audio` 0–3<br />`reference_image` 0–9<br />`reference_video` 0–3<br />至少包含 `reference_image`、`reference_video` 之一 |
 
 提示词上限：7000 个字符，超出时返回 400。
