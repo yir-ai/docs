@@ -5,5 +5,5 @@ export default defineMeta({
   title: "PixVerse",
   display: "group",
   collapsed: true,
-  pages: ["pixverse-v6"],
+  pages: ["pixverse-v6","pixverse-v7"],
 });

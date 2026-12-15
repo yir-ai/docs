@@ -1,0 +1,18 @@
+文生视频将 `input.type` 设为 `"text"`。分辨率可选 480p、720p、1080p、2K，时长为 3–60 之间的整数秒，画幅有八种。
+
+图生视频将 `input.type` 设为 `"image"`，提供一张 `first_frame` 图片。画幅跟随图片，`prompt` 可以不写。V7 不支持尾帧和视频续写。
+
+参考生视频将 `input.type` 设为 `"reference"`，至少提供一张图片或一段视频。最多可组合 30 个 `reference_image`、5 个 `reference_video` 和 5 个 `reference_audio`，不能只给音频。在提示词中用 `@image_1`、`@video_1`、`@audio_1` 引用素材，编号按同类素材的先后顺序。`aspect_ratio` 设为 `auto` 时由模型决定画幅。
+
+| 输入 | 格式 | 限制 |
+| --- | --- | --- |
+| 首帧 | JPEG、PNG、WebP | 20 MB，每边不超过 10,000 像素 |
+| 参考图 | JPEG、PNG、WebP | 10 MB，每边不超过 4,096 像素 |
+| 参考视频 | MP4 | 50 MB，每边不超过 1,920 像素，每段 3–30 秒，合计不超过 30 秒 |
+| 参考音频 | MP3、WAV | 15 MB，每段 3–30 秒，合计不超过 30 秒 |
+
+将 `parameters.generate_audio` 设为 `true` 可生成原生音频，不另收费。按输出时长计费；带参考视频时，全部参考视频的时长相加后向上取整到整秒，再与输出时长一起按同一秒价计费。参考图和参考音频免费。
+
+fal 的提示词上限为 2,048 个 UTF-8 字节，更长的提示词由其他渠道执行。
+
+[PixVerse API 文档](https://docs.platform.pixverse.ai/model-capability-map-2394982m0)

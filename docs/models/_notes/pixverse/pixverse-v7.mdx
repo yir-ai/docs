@@ -1,0 +1,18 @@
+For text-to-video, use `input.type: "text"`. Choose 480p, 720p, 1080p or 2K, any whole number of seconds from 3 to 60, and one of eight aspect ratios.
+
+For image-to-video, use `input.type: "image"` with one `first_frame` image. The output follows the image's aspect ratio, and `prompt` is optional. Last frames and video extension are not available in V7.
+
+For reference-to-video, use `input.type: "reference"` with at least one image or video. You can combine up to 30 `reference_image`, 5 `reference_video` and 5 `reference_audio` entries. Audio cannot be the only reference. Refer to files in the prompt as `@image_1`, `@video_1` and `@audio_1`, numbered by type in the order you list them. Set `aspect_ratio` to `auto` to let the model choose.
+
+| Input | Formats | Limits |
+| --- | --- | --- |
+| First frame | JPEG, PNG, WebP | 20 MB, 10,000 px per side |
+| Reference image | JPEG, PNG, WebP | 10 MB, 4,096 px per side |
+| Reference video | MP4 | 50 MB, 1,920 px per side, 3–30 seconds each, 30 seconds in total |
+| Reference audio | MP3, WAV | 15 MB, 3–30 seconds each, 30 seconds in total |
+
+Set `parameters.generate_audio` to `true` for native audio at no extra cost. Billing uses the output duration. With reference videos, their combined length is rounded up to a whole second and added to the output duration at the same rate. Reference images and audio are free.
+
+fal accepts prompts up to 2,048 UTF-8 bytes. Longer prompts run on the other channels.
+
+[PixVerse API reference](https://docs.platform.pixverse.ai/model-capability-map-2394982m0)
