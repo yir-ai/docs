@@ -82,7 +82,7 @@ The price of the same request can go up: a cheaper channel goes offline or cools
 4. **Stop requested** during an attempt: that attempt may still succeed and be charged. See [cancellation](/docs/concepts/task-lifecycle#cancellation).
 5. **Bills awaiting reconciliation.** Missing or conflicting upstream charges enter billing reconciliation. An unknown charge is never treated as zero or replaced with an estimate.
 
-If your balance cannot cover a charge at settlement, the balance becomes negative. A negative balance blocks new Jobs until a top-up repays it; Jobs already admitted continue. Yir never charges your payment method automatically.
+If your balance cannot cover a charge at settlement, the balance becomes negative. A negative balance blocks new Jobs until a top-up repays it; Jobs already admitted continue. Yir never charges your payment method automatically unless you turn on auto top-up.
 
 ## Channels without an advance estimate
 
@@ -106,6 +106,21 @@ Read the Job's `billing` object for charges. Results may already be available wh
 | `billing.official_comparison` | Optional comparison with the complete official price frozen at admission for this request. |
 
 `billing.savings` is no longer returned; use `official_comparison`. Costs from attempts the channel never billed, and from provider results that arrive after Yir has already closed a Job, are absorbed by Yir.
+
+## Top-ups
+
+Top up in [Console → Billing](https://yir.ai/console/billing). The fee and the bonus are both based on the amount of a single top-up; top-ups are not added together:
+
+| Single top-up | Service fee | Bonus credit |
+| --- | --- | --- |
+| Under US$100 | 5%, at least US$0.50 | — |
+| From US$100 | None | — |
+| From US$500 | None | 3% |
+| From US$2,000 | None | 5% |
+
+For example, a US$500 top-up adds US$515. Your first top-up can be at most US$100; larger amounts are available once that payment completes. For more than US$5,000 at a time, contact [support@yir.ai](mailto:support@yir.ai) about custom terms.
+
+The bonus is credited with the top-up and does not expire. It is used after the top-up that earned it, and cannot be refunded or withdrawn. If a top-up is refunded, the same share of its bonus is taken back; bonus credit you have already spent is not reclaimed.
 
 ## Account and key limits
 
