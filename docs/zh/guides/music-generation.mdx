@@ -23,14 +23,14 @@ description: 使用 Yir Standard API 生成歌曲、纯音乐、音效和文字�
 | [MiniMax Music 2.6](/zh/docs/models/minimax/music-2-6) | 自带歌词、自动写词或纯音乐 | 由模型决定 | 1 |
 | [MiniMax Music 3](/zh/docs/models/minimax/music-3) | 必须自带歌词 | 随歌词结束，最长 300 秒 | 1 |
 | [ElevenLabs Music v2](/zh/docs/models/elevenlabs/music-v2) 与 [v2.5](/zh/docs/models/elevenlabs/music-v2-5) | 自动写词或纯音乐，不接收自带歌词 | `duration`：30–300 秒，默认 60 | 1 |
-| [Suno v6](/zh/docs/models/suno/suno-v6)、[v6 Wild](/zh/docs/models/suno/suno-v6-wild) 与 [v6 Mini](/zh/docs/models/suno/suno-v6-mini) | 自带歌词、自动写词或纯音乐 | 由模型决定 | 2 |
+| [Suno v6](/zh/docs/models/suno/suno-v6)、[v6 Wild](/zh/docs/models/suno/suno-v6-wild) 与 [v6 Mini](/zh/docs/models/suno/suno-v6-mini)；[v6.1](/zh/docs/models/suno/suno-v6-1) 与 [v6.1 Wild](/zh/docs/models/suno/suno-v6-1-wild) | 自带歌词、自动写词或纯音乐 | 由模型决定 | 2 |
 | [Suno Speech](/zh/docs/models/suno/suno-speech)（旁白） | 自带歌词或自动写词，不支持纯音乐 | 由模型决定 | 2 |
 
 Suno 没有官方 API，Yir 经第三方渠道非官方接入 Suno 系列模型。不支持控制速度或调性。价格与计费规则见各模型页。
 
 ## 上传原曲翻唱
 
-Suno v6、v6 Wild 与 v6 Mini 可以翻唱你提供的歌曲：保留原曲旋律，按提示词描述的风格重新演绎。传 `input.type: "reference"`，并给出恰好一段 `reference_audio`（[Files API](/zh/docs/guides/input-files) 的 `file_id` 或公开 HTTPS `url`，不超过 8 分钟）。歌词规则与上文相同：传新的 `lyrics`、设置 `lyrics_optimizer: true` 或设置 `instrumental: true`。翻唱每次返回两首，价格与基础生成相同。其他音频模型的 reference 输入返回 `400 YIR_INVALID_REQUEST`。
+Suno v6 与 v6.1 系列可以翻唱你提供的歌曲：保留原曲旋律，按提示词描述的风格重新演绎。传 `input.type: "reference"`，并给出恰好一段 `reference_audio`（[Files API](/zh/docs/guides/input-files) 的 `file_id` 或公开 HTTPS `url`，不超过 8 分钟）。歌词规则与上文相同：传新的 `lyrics`、设置 `lyrics_optimizer: true` 或设置 `instrumental: true`。翻唱每次返回两首，价格与基础生成相同。其他音频模型的 reference 输入返回 `400 YIR_INVALID_REQUEST`。
 
 ```json
 {
