@@ -31,7 +31,7 @@ When the upstream gave a reason for the last failed attempt, a failed Job's `err
 
 ## Codes at a glance
 
-Request errors come back immediately from an HTTP call: no Job is created and nothing is charged. Job errors appear in the `error` of a Job whose status is `failed`. Some codes can be either. Each code links to its entry below, which is where `doc_url` points unless a more specific page fits. Quotes never return `YIR_NO_EXECUTABLE_ROUTE` or `YIR_FIDELITY_EXCLUDED`: a quote with no usable channel returns `200` with `supply.available: false`. In a batch quote (`POST /v1/quotes`), each item's error is in `data[i].error` of a `200` response.
+Request errors come back immediately from an HTTP call. A `4xx` means no Job was created and nothing is charged, with two exceptions on a submission: `409 YIR_IDEMPOTENCY_CONFLICT` (an earlier request already used the key) and `404 YIR_JOB_NOT_FOUND` (the Job was created but could not be read back). A `5xx`, a timeout or a dropped connection on a submission proves nothing: the Job may exist and run, so resend the identical request with the same idempotency key before you refund or submit again with a new key (see the [recovery table](/docs/production/checklist#recovery-table)). Job errors appear in the `error` of a Job whose status is `failed`. Some codes can be either. Each code links to its entry below, which is where `doc_url` points unless a more specific page fits. Quotes never return `YIR_NO_EXECUTABLE_ROUTE` or `YIR_FIDELITY_EXCLUDED`: a quote with no usable channel returns `200` with `supply.available: false`. In a batch quote (`POST /v1/quotes`), each item's error is in `data[i].error` of a `200` response.
 
 | Code | Request error | On a failed Job |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ A failed Job is charged only what the channel actually billed for its attempts (
 
 ### `YIR_INVALID_REQUEST` [#yir_invalid_request]
 
-**400.** The body, parameters, or references break the API or model contract, or a generation request has no `Idempotency-Key`. A quote or generation request that references a missing, failed, or expired input file also returns this code, and so does a reference `url` that is not an allowed public `https` address. Yir downloads reference URLs after accepting the Job, so a download failure appears later as [`YIR_INPUT_REJECTED`](#yir_input_rejected) on the failed Job. A model that no channel serves right now returns this code with `reason: unavailable`. A path or method the Gateway does not have returns `404` with this code; `doc_url` links to the [API reference](/docs/reference).
+**400.** The body, parameters, or references break the API or model contract, or a generation request has no `Idempotency-Key`. A quote or generation request that references a failed or expired input file also returns this code, and so does a generation request that references a missing one (a quote returns [`YIR_FILE_NOT_FOUND`](#yir_file_not_found) for that). The same goes for a reference `url` that is not an allowed public `https` address. Yir downloads reference URLs after accepting the Job, so a download failure appears later as [`YIR_INPUT_REJECTED`](#yir_input_rejected) on the failed Job. A model that no channel serves right now returns this code with `reason: unavailable`. A path or method the Gateway does not have returns `404` with this code; `doc_url` links to the [API reference](/docs/reference).
 
 **What to do:** read `details`: `field` names the parameter, `allowed` or `expected` gives what the model accepts, and `message` ends with the fix when there is a known one. The model's page lists every input mode, reference limit and parameter, and `doc_url` links to it when the error is about one of the model's parameters or inputs. For references, see [input file limits](/docs/guides/input-files#limits). When `retryable` is `true`, retry later with the same idempotency key.
 
@@ -109,9 +109,9 @@ A failed Job is charged only what the channel actually billed for its attempts (
 
 ### `YIR_JOB_NOT_FOUND` [#yir_job_not_found]
 
-**404.** No such Job for this API Key, or it is older than 90 days. A Job is visible only to the key that created it, even to other keys of the same account.
+**404.** No such Job for this API Key, or it is older than 90 days. A Job is visible only to the key that created it, not to other keys of the same account. On a submission, it means the Job was created but could not be read back.
 
-**What to do:** check the Job ID and use the key that created the Job.
+**What to do:** check the Job ID and use the key that created the Job. On a submission, resend the identical request with the same idempotency key to get the Job.
 
 ### `YIR_FILE_NOT_FOUND` [#yir_file_not_found]
 
@@ -182,7 +182,7 @@ A failed Job is charged only what the channel actually billed for its attempts (
 
 **On a failed Job:** capacity, upstream rate limits or network problems prevented execution.
 
-**What to do:** retry with back-off. For submissions, reuse the same idempotency key; for a failed Job, submit a new request.
+**What to do:** retry with back-off. For submissions, resend the identical request with the same idempotency key: the Job may already have been created, and a new key could create and charge a second one. For a failed Job, submit a new request.
 
 ### Request rate limits
 

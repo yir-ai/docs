@@ -31,7 +31,7 @@ Job 失败时，`GET /v1/jobs/{id}` 与 `GET /v1/jobs/{id}/status` 中都有相�
 
 ## 错误码速查
 
-请求错误由 HTTP 调用立即返回，不会创建 Job，也不会收费。Job 错误出现在状态为 `failed` 的 Job 的 `error` 中。部分错误码两种情况都会出现。点错误码可跳到下文对应条目；没有更具体的页面时，`doc_url` 指向的也是这些条目。报价不会返回 `YIR_NO_EXECUTABLE_ROUTE` 或 `YIR_FIDELITY_EXCLUDED`：没有可用渠道时报价返回 `200` 且 `supply.available: false`。批量报价（`POST /v1/quotes`）中，单项的错误在 `200` 响应的 `data[i].error` 里。
+请求错误由 HTTP 调用立即返回。`4xx` 表示没有创建 Job，也不收费，提交时有两个例外：`409 YIR_IDEMPOTENCY_CONFLICT`（此前的请求已用过这个键）和 `404 YIR_JOB_NOT_FOUND`（Job 已创建但没读到）。提交时收到 `5xx`、超时或连接中断，不能说明 Job 没有创建：它可能已经存在并在运行，请先用相同的幂等键重发完全相同的请求，再决定是否退款或换新键提交（见[恢复对照表](/zh/docs/production/checklist#恢复对照表)）。Job 错误出现在状态为 `failed` 的 Job 的 `error` 中。部分错误码两种情况都会出现。点错误码可跳到下文对应条目；没有更具体的页面时，`doc_url` 指向的也是这些条目。报价不会返回 `YIR_NO_EXECUTABLE_ROUTE` 或 `YIR_FIDELITY_EXCLUDED`：没有可用渠道时报价返回 `200` 且 `supply.available: false`。批量报价（`POST /v1/quotes`）中，单项的错误在 `200` 响应的 `data[i].error` 里。
 
 | 错误码 | 请求错误 | 失败的 Job |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 ### `YIR_INVALID_REQUEST` [#yir_invalid_request]
 
-**400。** 请求体、参数或参考素材不符合 API 或模型合同，或生成请求缺少 `Idempotency-Key`。报价或生成请求引用不存在、处理失败或已过期的输入文件，或参考 `url` 不是允许的公开 `https` 地址时，也返回此错误码。参考 URL 在 Job 受理后才下载，下载失败会体现为失败 Job 上的 [`YIR_INPUT_REJECTED`](#yir_input_rejected)。模型当前没有任何渠道供应时，也返回此错误码，`reason` 为 `unavailable`。请求了网关没有的路径或方法时返回 `404` 和此错误码，`doc_url` 指向 [API 参考](/zh/docs/reference)。
+**400。** 请求体、参数或参考素材不符合 API 或模型合同，或生成请求缺少 `Idempotency-Key`。报价或生成请求引用处理失败或已过期的输入文件、生成请求引用不存在的输入文件（报价时返回 [`YIR_FILE_NOT_FOUND`](#yir_file_not_found)），或参考 `url` 不是允许的公开 `https` 地址时，也返回此错误码。参考 URL 在 Job 受理后才下载，下载失败会体现为失败 Job 上的 [`YIR_INPUT_REJECTED`](#yir_input_rejected)。模型当前没有任何渠道供应时，也返回此错误码，`reason` 为 `unavailable`。请求了网关没有的路径或方法时返回 `404` 和此错误码，`doc_url` 指向 [API 参考](/zh/docs/reference)。
 
 **处理方式：** 看 `details`：`field` 指出参数，`allowed` 或 `expected` 给出模型接受什么；能确定改法时，`message` 末尾会写明怎么改。模型页列出全部输入方式、参考素材上限和参数，错误针对模型的参数或输入时 `doc_url` 直接指向它。参考素材见[输入文件限制](/zh/docs/guides/input-files#限制)。`retryable` 为 `true` 时稍后用同一个幂等键重试。
 
@@ -111,7 +111,9 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 **404。** 该 API Key 下没有此 Job，或已超过 90 天。Job 只对创建它的那个 Key 可见，同一账户的其他 Key 也查不到。
 
-**处理方式：** 检查 Job ID，并使用创建该 Job 的 Key。
+提交时返回此错误码，表示 Job 已创建但没读到。
+
+**处理方式：** 检查 Job ID，并使用创建该 Job 的 Key。提交时遇到，用相同的幂等键重发完全相同的请求即可取回 Job。
 
 ### `YIR_FILE_NOT_FOUND` [#yir_file_not_found]
 
@@ -182,7 +184,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 **在失败的 Job 上：** 容量不足、上游限流或网络问题导致无法执行。
 
-**处理方式：** 退避重试。提交请求请复用同一个幂等键；失败的 Job 请提交新请求。
+**处理方式：** 退避重试。提交请求用相同的幂等键重发完全相同的请求：Job 可能已经创建，换新键可能再创建一个并重复收费。失败的 Job 请提交新请求。
 
 ### 请求频率上限
 
