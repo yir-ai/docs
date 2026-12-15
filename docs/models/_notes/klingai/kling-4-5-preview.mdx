@@ -1,0 +1,20 @@
+Kling 4.5 Preview makes single clips of 3–45 seconds with native audio. It supports text to video, or image to video from a first frame, a last frame, or both. The preview does not take reference images, reference videos, subject groups or middle keyframes; use [Kling 4.0](/docs/models/klingai/kling-4-0) for those.
+
+`480p` is Kling's draft resolution: a lower-cost way to check framing and pacing before a 1080p run. A draft cannot be converted to 1080p through Yir, and a separate 1080p Job generates a new video.
+
+## Defaults
+
+- `duration` defaults to 5 seconds. Yir does not infer the length from the prompt, so set it explicitly for longer clips.
+- `aspect_ratio` defaults to `16:9` for text to video. With an image, the video follows the input frame.
+- Audio is always on; there is no audio toggle upstream.
+
+## Channel limits
+
+Yir serves this model through NanoAPI, fal and Higgsfield and only routes to channels that support the request:
+
+| Request | NanoAPI | fal | Higgsfield |
+| --- | --- | --- | --- |
+| Last frame only | No | Yes | No |
+| Frame without a prompt | No | Yes | Yes |
+| Text to video with `aspect_ratio: "auto"` | No | Yes | No |
+| Prompt over 8,000 characters | No | Yes | Yes |
