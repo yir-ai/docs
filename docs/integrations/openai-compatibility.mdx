@@ -34,11 +34,15 @@ When calling directly with an OpenAI SDK, set `base_url` to `https://gateway.yir
 
 | Parameter | Behavior |
 |---|---|
-| `size` | `WIDTHxHEIGHT`. Matched to the model's nearest resolution tier and aspect ratio (a model without 3:2 renders `1536x1024` as 4:3). Landscape never becomes portrait or the reverse; a model with no ratio in that orientation returns 400. Omitted or `auto` uses the model default |
+| `size` | `WIDTHxHEIGHT` selects a supported resolution tier and aspect ratio. You can also pass a tier such as `2K` or a ratio such as `3:4` if the model supports it. Omitting `size` or passing `auto` uses the model defaults, with the edit behavior below |
 | `quality` | `low` / `medium` / `high` (`hd` means `high`). Uses the model default when the model has no matching tier |
 | `response_format` | `url` (default) or `b64_json`. If a result file cannot be read, that image falls back to `url` |
 | `n` | Only 1 |
 | `resolution`, `aspect_ratio` | Yir extensions that set the tier and ratio directly (such as `4K`, `21:9`) and take precedence over `size` |
+
+**Image edits.** For `/v1/images/edits`, a portrait or landscape `size` selects the closest supported ratio in that orientation. A square is a fallback only if that orientation is unavailable. On Qwen Image 3.0 Pro, `1975x2048` selects 2K at 3:4. To request a square, set `size=2048x2048` for 2K or `aspect_ratio=1:1` to keep your chosen tier.
+
+If you upload one image (multipart or Base64 data URL) and omit `size`, pass `auto`, or specify only a resolution tier, Yir uses the measured image dimensions to choose a ratio on models that default to 1:1. The uploaded pixel count does not set the resolution tier. Models with automatic aspect ratios keep their own behavior. HTTPS references, multiple images, and uploads without measured dimensions use the model default when no ratio is specified. Edits can change the exact ratio and pixel dimensions.
 
 The request waits for the image for up to 10 minutes and sends a newline every 10 seconds to keep the connection open. Success returns `{created, data: [{url} | {b64_json}]}`.
 
