@@ -3709,16 +3709,20 @@
         "required": [
           "checked_by"
         ],
-        "description": "只在 YIR_CONTENT_REJECTED 时出现。checked_by 为 yir 表示 Yir 自身的内容检测拒绝了请求输入（stage 为 input）或生成结果（stage 为 output），category 是命中的最严重类别。checked_by 为 provider 表示上游渠道拒绝了内容，类别未知，因此不返回 category 和 stage。遇到 sexual_minors 时，请停用对应终端用户（见 end_user），而不只是让其改写。不返回分数、检测器名称或提示词。此字段上线前失败的 Job 可能没有它。",
+        "description": "只在 YIR_CONTENT_REJECTED 时出现：说明是谁拒绝了内容，以及已知的原因。checked_by 为 yir 表示 Yir 自身的内容检测拒绝了请求输入（stage 为 input）或生成结果（stage 为 output），category 是命中的最严重类别。checked_by 为 provider 表示上游渠道拒绝了内容：category、stage 和 subject 只取上游明说的内容，因此各自都可能缺失，上游没给细节时三者都不返回。一个 Job 被多个渠道拒绝时，这里报告说得最具体的那次拒绝，error.provider_error 是该渠道的原话。遇到 sexual_minors 时，请停用对应终端用户（见 end_user），而不只是让其改写。不返回分数、检测器名称或提示词。此字段上线前失败的 Job 可能没有它。以后可能新增 category 和 subject 取值，遇到未知取值请按未说明处理。",
         "properties": {
           "category": {
             "type": "string",
             "enum": [
               "sexual",
               "sexual_minors",
-              "real_person"
+              "real_person",
+              "minors",
+              "violence",
+              "likeness",
+              "copyright"
             ],
-            "description": "Yir 命中的最严重类别：sexual_minors（涉及未成年人的性内容）高于 real_person（可识别真人的露骨或脱衣内容），real_person 高于 sexual。checked_by 为 provider 时不返回。"
+            "description": "checked_by 为 yir 时，是 Yir 命中的最严重类别：sexual_minors（涉及未成年人的性内容）高于 real_person（真实可识别人物的性内容或脱衣内容），real_person 高于 sexual。checked_by 为 provider 时，是上游说明的原因：sexual、minors（涉及未成年人的内容）、violence、likeness（公众人物或真实人物的肖像）或 copyright（受版权或 IP 保护的内容）；上游没说明时不返回。"
           },
           "stage": {
             "type": "string",
@@ -3726,7 +3730,17 @@
               "input",
               "output"
             ],
-            "description": "Yir 是在生成前拒绝了请求输入，还是在交付前拒绝了生成结果。checked_by 为 provider 时不返回。"
+            "description": "被拒的是生成前的请求输入，还是交付前的生成结果。checked_by 为 provider 时，上游没说明则不返回。"
+          },
+          "subject": {
+            "type": "string",
+            "enum": [
+              "prompt",
+              "reference_image",
+              "reference_video",
+              "reference_audio"
+            ],
+            "description": "上游指明的被拦输入，只在 checked_by 为 provider 且 stage 为 input 时出现。上游同时给出文件序号时，序号在 error.provider_error.message 里。"
           },
           "checked_by": {
             "type": "string",
@@ -3741,36 +3755,55 @@
             "properties": {
               "checked_by": {
                 "const": "yir"
+              },
+              "category": {
+                "enum": [
+                  "sexual",
+                  "sexual_minors",
+                  "real_person"
+                ]
               }
             },
             "required": [
               "checked_by",
               "category",
               "stage"
-            ]
+            ],
+            "not": {
+              "required": [
+                "subject"
+              ]
+            }
           },
           {
             "properties": {
               "checked_by": {
                 "const": "provider"
+              },
+              "category": {
+                "enum": [
+                  "sexual",
+                  "minors",
+                  "violence",
+                  "likeness",
+                  "copyright"
+                ]
               }
             },
             "required": [
               "checked_by"
             ],
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "category"
-                  ]
+            "dependentSchemas": {
+              "subject": {
+                "properties": {
+                  "stage": {
+                    "const": "input"
+                  }
                 },
-                {
-                  "required": [
-                    "stage"
-                  ]
-                }
-              ]
+                "required": [
+                  "stage"
+                ]
+              }
             }
           }
         ]
@@ -3838,7 +3871,7 @@
               "provider",
               "message"
             ],
-            "description": "只要上游给出了最后一次失败尝试的原因，失败 Job 就会带上该字段；Yir 自己渠道账户的问题除外。经脱敏的诊断文本：已去除链接与请求回显，措辞不稳定，分支请以 code 为准。",
+            "description": "只要上游给出了最后一次失败尝试的原因，失败 Job 就会带上该字段；Yir 自己渠道账户的问题除外。YIR_CONTENT_REJECTED 且被多个渠道拒绝时，取原因说得最具体的那次拒绝（同样具体时取最后一次），因此不一定是最后一次尝试。经脱敏的诊断文本：已去除链接与请求回显，措辞不稳定，分支请以 code 为准。",
             "properties": {
               "provider": {
                 "type": "string",
