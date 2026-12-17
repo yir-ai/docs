@@ -244,7 +244,7 @@ Job 未在最长运行时限内完成（视频 90 分钟，其他 30 分钟）�
 
 ### 内容拦截详情 [#content-rejection]
 
-`YIR_CONTENT_REJECTED` 错误带有 `content_rejection`，说明是谁拒绝了内容；由 Yir 拒绝时，还说明类别和阶段。`GET /v1/jobs/{id}`、`GET /v1/jobs/{id}/status`、Webhook 和 Console 的 Job 详情中都有该字段。
+`YIR_CONTENT_REJECTED` 错误带有 `content_rejection`，说明是谁拒绝了内容，以及已知的原因：类别、阶段，渠道指明时还有被拦的是哪项输入。`GET /v1/jobs/{id}`、`GET /v1/jobs/{id}/status`、Webhook 和 Console 的 Job 详情中都有该字段。
 
 ```json
 "error": {
@@ -257,15 +257,31 @@ Job 未在最长运行时限内完成（视频 90 分钟，其他 30 分钟）�
 }
 ```
 
+由渠道拒绝且渠道说明了原因时，`message` 会写明，`content_rejection` 带同样的信息：
+
+```json
+"error": {
+  "code": "YIR_CONTENT_REJECTED",
+  "message": "The provider's content check rejected a reference image for sexual or nude content. Replace that reference image and resubmit; provider_error names it when the provider did.",
+  "retryable": false,
+  "action": "modify_input",
+  "provider_error": { "provider": "apimart", "message": "Reference image #3 did not pass content safety review. Please replace it and try again." },
+  "content_rejection": { "category": "sexual", "stage": "input", "subject": "reference_image", "checked_by": "provider" }
+}
+```
+
 | 字段 | 取值 |
 | --- | --- |
-| `checked_by` | `yir`：Yir 自己的检测拒绝了内容。`provider`：上游渠道拒绝了内容。渠道的拒绝原因未知，因此不返回 `category` 和 `stage`；`provider_error` 通常带有渠道的消息。 |
-| `category` | 仅在 `checked_by: yir` 时返回。取命中的最严重类别，从重到轻依次为：`sexual_minors`（涉及未成年人的性内容）、`real_person`（要求真人或真人照片脱衣，或以露骨方式呈现真人）、`sexual`（其他露骨性内容）。 |
-| `stage` | 仅在 `checked_by: yir` 时返回。`input`：Yir 在生成前拒绝了提示词或参考图。`output`：Yir 在交付前拒绝了生成结果。 |
+| `checked_by` | `yir`：Yir 自己的检测拒绝了内容，必有 `category` 和 `stage`。`provider`：上游渠道拒绝了内容，`category`、`stage`、`subject` 只带渠道明确说明的部分，每项都可能缺失，渠道没给细节时三项都不返回。`provider_error` 通常带有渠道自己的消息。 |
+| `category` | `checked_by: yir` 时取命中的最严重类别，从重到轻依次为：`sexual_minors`（涉及未成年人的性内容）、`real_person`（要求真人或真人照片脱衣，或以露骨方式呈现真人）、`sexual`（其他露骨性内容）。`checked_by: provider` 时是渠道说明的原因：`sexual`、`minors`（涉及未成年人）、`violence`（暴力）、`likeness`（公众人物或真人肖像）、`copyright`（受版权或 IP 保护的内容）。 |
+| `stage` | `input`：生成前拒绝了提示词或参考文件。`output`：交付前拒绝了生成结果。 |
+| `subject` | 仅在 `checked_by: provider` 且 `stage: input` 时返回：渠道指明的那项输入，取值 `prompt`、`reference_image`、`reference_video`、`reference_audio`。渠道给了文件序号时，序号在 `provider_error.message` 里。 |
 
-不返回分数、检测器名称或提示词。极少数由 Yir 拦截的旧 Job 没有该字段；缺少时按 `checked_by: provider` 处理。
+不返回分数、检测器名称或提示词。极少数由 Yir 拦截的旧 Job 没有该字段；缺少时按 `checked_by: provider` 处理。`category` 和 `subject` 以后可能新增取值，遇到不认识的值按未说明处理。
 
-如果你的用户通过你的账户提交请求，遇到 `sexual_minors` 时请停用对应的终端用户，而不只是让其改写提示词。`sexual` 和 `real_person` 按你自己的政策处理，例如提示改写、对屡次违规者累计处置。`checked_by: provider` 按普通内容拦截处理。传入 [`end_user`](/zh/docs/integrations/saas-templates#end-users) 即可知道是哪位用户；你对终端用户的义务见[服务条款](https://yir.ai/zh/terms)第 6 节。
+有些渠道只说内容被拒，不说是哪项输入、什么原因；Yir 不猜测。一个 Job 被多个渠道拒绝时，`content_rejection` 和 `provider_error` 取其中说得最具体的那次。
+
+如果你的用户通过你的账户提交请求，遇到 `sexual_minors` 时请停用对应的终端用户，而不只是让其改写提示词。`sexual` 和 `real_person` 按你自己的政策处理，例如提示改写、对屡次违规者累计处置。`checked_by: provider` 按普通内容拦截处理；带有 `subject` 或 `category` 时，展示给用户，让他们知道该改什么。传入 [`end_user`](/zh/docs/integrations/saas-templates#end-users) 即可知道是哪位用户；你对终端用户的义务见[服务条款](https://yir.ai/zh/terms)第 6 节。
 
 ## 不在列表中的错误
 

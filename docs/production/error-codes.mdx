@@ -242,7 +242,7 @@ Content safety rejections never pause your key or account: each one fails only t
 
 ### Content rejection [#content-rejection]
 
-A `YIR_CONTENT_REJECTED` error carries `content_rejection`, which says who rejected the content and, when it was Yir, what and at which stage. It appears on `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/status`, Webhooks and Console Job details.
+A `YIR_CONTENT_REJECTED` error carries `content_rejection`, which says who rejected the content and what is known about why: the category, the stage and, when a provider named it, which input. It appears on `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/status`, Webhooks and Console Job details.
 
 ```json
 "error": {
@@ -255,15 +255,31 @@ A `YIR_CONTENT_REJECTED` error carries `content_rejection`, which says who rejec
 }
 ```
 
+When the provider rejected it and said why, `message` says so and `content_rejection` carries the same facts:
+
+```json
+"error": {
+  "code": "YIR_CONTENT_REJECTED",
+  "message": "The provider's content check rejected a reference image for sexual or nude content. Replace that reference image and resubmit; provider_error names it when the provider did.",
+  "retryable": false,
+  "action": "modify_input",
+  "provider_error": { "provider": "apimart", "message": "Reference image #3 did not pass content safety review. Please replace it and try again." },
+  "content_rejection": { "category": "sexual", "stage": "input", "subject": "reference_image", "checked_by": "provider" }
+}
+```
+
 | Field | Values |
 | --- | --- |
-| `checked_by` | `yir`: Yir's own check rejected it. `provider`: the upstream provider rejected it. The provider's reason is unknown, so `category` and `stage` are omitted; `provider_error` usually carries its message. |
-| `category` | Only with `checked_by: yir`. The most severe match, in this order: `sexual_minors` (sexual content involving minors), `real_person` (undressing a real person or a real photo, or showing them explicitly), `sexual` (other explicit sexual content). |
-| `stage` | Only with `checked_by: yir`. `input`: Yir rejected the prompt or reference images before generation. `output`: Yir rejected the generated result before delivery. |
+| `checked_by` | `yir`: Yir's own check rejected it; `category` and `stage` are always present. `provider`: the upstream provider rejected it; `category`, `stage` and `subject` carry only what the provider stated, so each may be absent, and all three are absent when the provider gave no detail. `provider_error` usually carries the provider's own message. |
+| `category` | With `checked_by: yir`, the most severe match, in this order: `sexual_minors` (sexual content involving minors), `real_person` (undressing a real person or a real photo, or showing them explicitly), `sexual` (other explicit sexual content). With `checked_by: provider`, the reason the provider stated: `sexual`, `minors` (content involving minors), `violence`, `likeness` (a public figure or a real person's likeness) or `copyright` (copyrighted or IP-protected content). |
+| `stage` | `input`: the prompt or reference files were rejected before generation. `output`: the generated result was rejected before delivery. |
+| `subject` | Only with `checked_by: provider` and `stage: input`: the input the provider named, one of `prompt`, `reference_image`, `reference_video`, `reference_audio`. When the provider numbered the file, the number is in `provider_error.message`. |
 
-No scores, detector names or prompts are returned. A few older Jobs rejected by Yir lack this field; treat a missing field like `checked_by: provider`.
+No scores, detector names or prompts are returned. A few older Jobs rejected by Yir lack this field; treat a missing field like `checked_by: provider`. New `category` and `subject` values may be added; treat a value you do not know as unspecified.
 
-If your users submit requests through your account, block the end user behind a `sexual_minors` rejection instead of only asking them to rephrase. Handle `sexual` and `real_person` by your own policy, for example ask for a rewrite and act on repeat offenders. Treat `checked_by: provider` as an ordinary content rejection. Send [`end_user`](/docs/integrations/saas-templates#end-users) to know which user it was; your obligations for end users are in §6 of the [Terms of Service](https://yir.ai/terms).
+Some providers say only that the content was rejected, without naming the input or the reason; Yir does not guess. When a Job was rejected by more than one provider, `content_rejection` and `provider_error` report the most specific of those rejections.
+
+If your users submit requests through your account, block the end user behind a `sexual_minors` rejection instead of only asking them to rephrase. Handle `sexual` and `real_person` by your own policy, for example ask for a rewrite and act on repeat offenders. Treat `checked_by: provider` as an ordinary content rejection; when it carries `subject` or `category`, show them to the user so they know what to change. Send [`end_user`](/docs/integrations/saas-templates#end-users) to know which user it was; your obligations for end users are in §6 of the [Terms of Service](https://yir.ai/terms).
 
 ## Errors outside this list
 

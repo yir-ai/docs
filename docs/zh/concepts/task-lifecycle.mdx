@@ -98,7 +98,7 @@ Yir 不是素材库。Job 成功后请尽快把需要的结果复制到自己的
 
 所有图片与视频生成 Job，以及其他带参考图的 Job，在发送给渠道前，Yir 都会检测提示词和每张参考图，查找露骨性内容、涉及未成年人的性内容，以及真人的裸露或露骨形象。性感但不露骨的内容可以通过。检测拦截时，Job 以 `YIR_CONTENT_REJECTED` 失败，未发送、不收费，也不会换其他渠道。参考图过大或无法读取时，Job 以 `YIR_INPUT_REJECTED` 失败，同样未发送、不收费。状态为 `passed` 时，可以跳过你自己对结果的 NSFW 检测；为 `unchecked` 或没有该字段（该字段上线前交付的结果）时，请按你自己的策略处理。未通过检测的输出不会交付：Job 以 `failed` 结束，错误码为 [`YIR_CONTENT_REJECTED`](/zh/docs/production/error-codes)，只有渠道已对该次生成计费时才收费。Webhook 携带相同的 `result` 对象。
 
-`result.content_safety` 只描述已交付的结果。被拦截的 Job 没有结果，由 `error.content_rejection` 说明是谁拒绝的（`checked_by`），由 Yir 自己的检测拒绝时还给出类别，以及拒绝的是输入还是结果（`stage`）。见[内容拦截详情](/zh/docs/production/error-codes#content-rejection)。
+`result.content_safety` 只描述已交付的结果。被拦截的 Job 没有结果，由 `error.content_rejection` 说明是谁拒绝的（`checked_by`）和已知的原因：类别、拒绝的是输入还是结果（`stage`），渠道指明时还有是哪项输入（`subject`）。见[内容拦截详情](/zh/docs/production/error-codes#content-rejection)。
 
 #### 拦截之后
 
