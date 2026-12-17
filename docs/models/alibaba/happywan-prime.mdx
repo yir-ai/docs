@@ -28,7 +28,7 @@ Prompt limit: 25,000 characters; longer prompts are rejected with 400.
 | --- | --- | --- | --- | --- |
 | `duration` | Duration: Output video duration in seconds. Only in `text`, `image`. | `2` to `45` | `5` | No |
 | `duration` | Duration: Output video duration in seconds. "auto" is only for task_type edit, which follows the first reference video; edit implies auto. Only in `reference`. | `2` to `45`, `auto` | `5` | No |
-| `resolution` | Resolution: Output resolution. | `480p`, `720p`, `1080p` | `1080p` | No |
+| `resolution` | Resolution: Output resolution. | `480p`, `720p`, `1080p`, `4K` | `1080p` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. | `adaptive`, `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16` | `adaptive` | No |
 | `generate_audio` | Generate audio: Generate native audio with the video. | `false`, `true` | `true` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
