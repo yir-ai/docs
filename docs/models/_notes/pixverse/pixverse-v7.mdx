@@ -13,6 +13,6 @@ For reference-to-video, use `input.type: "reference"` with at least one image or
 
 Set `parameters.generate_audio` to `true` for native audio at no extra cost. Billing uses the output duration. With reference videos, their combined length is rounded up to a whole second and added to the output duration at the same rate. APIMart does not publish how it bills reference video, so its quote uses this formula as an estimate and you pay the actual charge. Reference images and audio are free.
 
-fal accepts prompts up to 2,048 UTF-8 bytes. Longer prompts run on the other channels.
+Yir counts characters after converting reference markers. The limit is 20,000 characters on fal, KIE and APIMart.
 
 [PixVerse API reference](https://docs.platform.pixverse.ai/model-capability-map-2394982m0)

@@ -1,3 +1,5 @@
+Prompt limits vary by channel. fal and the official Kling channel accept up to 26,000 characters, APIMart and Higgsfield accept 10,000, and KIE and NanoAPI accept 8,000. Each KIE reference video must be 2–30 seconds long. On fal and NanoAPI, each video must be at least 3 seconds and the combined duration cannot exceed 30 seconds. The NanoAPI route accepts one reference video with a short edge of at least 720 pixels and an aspect ratio of at most 2.5 to 1.
+
 In `image` mode, add up to 8 `keyframe` references between `first_frame` and the optional `last_frame`. Keyframes play in the order they appear in `references` (they carry no timestamp), and the same image may appear more than once to return to a shot. Name frames in the prompt as `@first_frame`, `@keyframe_1`, `@keyframe_2` and `@last_frame`; every name must match a frame in the request.
 
 The total number of frames (first, keyframes and last) is capped by duration: 3 to 8 seconds allow duration + 1 frames (for example 4 frames at 3 seconds), and 9 seconds or longer allow 10. Keyframes cost nothing extra; the price is per output second.

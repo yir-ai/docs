@@ -13,6 +13,6 @@
 
 将 `parameters.generate_audio` 设为 `true` 可生成原生音频，不另收费。按输出时长计费；带参考视频时，全部参考视频的时长相加后向上取整到整秒，再与输出时长一起按同一秒价计费。APIMart 没有公布参考视频的计费方式，报价按这个公式估算，最终按实际费用结算。参考图和参考音频免费。
 
-fal 的提示词上限为 2,048 个 UTF-8 字节，更长的提示词由其他渠道执行。
+Yir 在转换参考标记后按字符数校验提示词，fal、KIE 和 APIMart 均限 20000 个字符。
 
 [PixVerse API 文档](https://docs.platform.pixverse.ai/model-capability-map-2394982m0)

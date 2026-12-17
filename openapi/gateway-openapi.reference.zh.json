@@ -3709,7 +3709,7 @@
         "required": [
           "checked_by"
         ],
-        "description": "只在 YIR_CONTENT_REJECTED 时出现：说明是谁拒绝了内容，以及已知的原因。checked_by 为 yir 表示 Yir 自身的内容检测拒绝了请求输入（stage 为 input）或生成结果（stage 为 output），category 是命中的最严重类别。checked_by 为 provider 表示上游渠道拒绝了内容：category、stage 和 subject 只取上游明说的内容，因此各自都可能缺失，上游没给细节时三者都不返回。一个 Job 被多个渠道拒绝时，这里报告说得最具体的那次拒绝，error.provider_error 是该渠道的原话。遇到 sexual_minors 时，请停用对应终端用户（见 end_user），而不只是让其改写。不返回分数、检测器名称或提示词。此字段上线前失败的 Job 可能没有它。以后可能新增 category 和 subject 取值，遇到未知取值请按未说明处理。",
+        "description": "仅在 YIR_CONTENT_REJECTED 时出现，说明谁拒绝了内容以及已知原因。checked_by 为 yir 时，Yir 自身的内容检测拒绝了请求输入（stage 为 input）或生成结果（stage 为 output），category 是命中的最严重类别。checked_by 为 provider 时，拒绝来自上游渠道。category、stage 和 subject 只记录上游明确告知的信息，各字段都可能缺失，上游未说明细节时三者均省略。如果上游没有指出具体输入，likely 可能包含 Yir 对原因的推测。一个 Job 被多个渠道拒绝时，这里报告说明最具体的那次拒绝，error.provider_error 是该渠道的原文。遇到 sexual_minors 时，请停用对应终端用户（见 end_user）。响应中不会返回分数、检测器名称或提示词。此字段上线前失败的 Job 可能没有它。以后可能新增 category 和 subject 取值，遇到未知取值请按未说明处理。",
         "properties": {
           "category": {
             "type": "string",
@@ -3742,6 +3742,32 @@
             ],
             "description": "上游指明的被拦输入，只在 checked_by 为 provider 且 stage 为 input 时出现。上游同时给出文件序号时，序号在 error.provider_error.message 里。"
           },
+          "likely": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "subject",
+              "category"
+            ],
+            "description": "仅在 checked_by 为 provider、上游拒绝内容却未指明具体输入，且 Yir 复查发现提示词可能是原因时出现。该推测来自 Yir，上游未对此作出确认。若 Yir 复查未发现问题、上游已指明输入、上游拒绝的是生成结果，或上游说明了不同的类别，则省略本字段。以后可能新增 subject 和 category 取值。",
+            "properties": {
+              "subject": {
+                "type": "string",
+                "enum": [
+                  "prompt"
+                ],
+                "description": "Yir 复查认为可能引起拒绝的输入。"
+              },
+              "category": {
+                "type": "string",
+                "enum": [
+                  "sexual",
+                  "violence"
+                ],
+                "description": "Yir 在该输入中检测到的内容类别。"
+              }
+            }
+          },
           "checked_by": {
             "type": "string",
             "enum": [
@@ -3770,8 +3796,17 @@
               "stage"
             ],
             "not": {
-              "required": [
-                "subject"
+              "anyOf": [
+                {
+                  "required": [
+                    "subject"
+                  ]
+                },
+                {
+                  "required": [
+                    "likely"
+                  ]
+                }
               ]
             }
           },
@@ -3803,6 +3838,27 @@
                 "required": [
                   "stage"
                 ]
+              },
+              "likely": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "subject"
+                      ]
+                    },
+                    {
+                      "properties": {
+                        "stage": {
+                          "const": "output"
+                        }
+                      },
+                      "required": [
+                        "stage"
+                      ]
+                    }
+                  ]
+                }
               }
             }
           }
