@@ -5642,6 +5642,30 @@
               "$ref": "#/components/schemas/ModelParameterValue"
             }
           },
+          "pixel_size": {
+            "type": "object",
+            "description": "仅用于 size。以整数像素表示宽x高，两边均在范围内，含边界。面积超过 max_1k_pixels 时按 2K 档计。指定 size 时请省略 resolution 和 aspect_ratio。",
+            "additionalProperties": false,
+            "required": [
+              "min_side",
+              "max_side",
+              "max_1k_pixels"
+            ],
+            "properties": {
+              "min_side": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "max_side": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "max_1k_pixels": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
           "string_values": {
             "type": "array",
             "minItems": 1,

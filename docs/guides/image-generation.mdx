@@ -54,6 +54,21 @@ Replace the example file IDs with your own ready files. The model contract sets 
 
 Models whose contract lists the `mask` role (Nano Banana 3) also take one mask for editing: a black-and-white PNG the same size as the first reference image, added after the reference images as `{ "role": "mask", ... }`. White areas are redrawn from the prompt; black areas stay as they are.
 
+## Exact image dimensions
+
+Check `size` in `GET /v1/models?include=parameters`. A `values` list allows only those sizes. A `pixel_size` range allows integer dimensions between `min_side` and `max_side`, inclusive. Areas above `max_1k_pixels` use 2K.
+
+For `alibaba/qwen-image-3.0-pro`, use the same `parameters` object in API, TypeScript or Go quotes and submissions.
+
+| Goal | Parameters |
+|---|---|
+| Generate or edit to exactly 900×1000 | `{"size":"900x1000"}` |
+| Match one uploaded `reference_image` with a ready `file_id` | `{"aspect_ratio":"auto"}` |
+| Fit that image to the 2K tier | `{"aspect_ratio":"auto","resolution":"2K"}` |
+| Use a square canvas | `{"aspect_ratio":"1:1"}` |
+
+Each side must be 512–2048 pixels. Up to 2,250,000 pixels counts as 1K. With `auto`, Yir keeps the displayed dimensions when they fit the selected tier (default 1K). Otherwise Yir scales proportionally and rounds to whole pixels. Impossible proportions return an error. For a URL or several references, specify the target size or ratio. Omitting both fields keeps the standard 1:1 default. Check the resolved size, ratio and tier in the quote. Only channels that can deliver that size are eligible.
+
 ## Layer decomposition
 
 Seedream 5.5 can split one image into a base plus separate PNG layers. Set `input.type` to `layer_decomposition` and send exactly one `reference_image`; the prompt is optional. `parameters.max_images` caps the total file count including the base.

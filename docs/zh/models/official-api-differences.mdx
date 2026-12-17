@@ -128,7 +128,7 @@ Seedance 2.5 可通过 APIMart 和 KIE 生成原生 `4K`。文生与参考生使
 | `alibaba/happyhorse-1.1` | `resolution`、`aspect_ratio` | `480P` 到 `1080P`；文生与参考生视频 9 种比例。 | `720p` 或 `1080p`；文生与参考生视频都可选 `16:9`、`9:16`、`1:1`、`4:3`、`3:4`。 |
 | `alibaba/happyhorse-1.1` | 参考生视频 | 1–9 张参考图。 | 1–9 个 `reference_image`，只走 APIMart 渠道；默认值随阿里巴巴（`1080p`、`16:9`、5 秒）。 |
 | `alibaba/qwen-image-2.1` | 尺寸 | 面积 512² 到 2048² 任意，比例 1:8 到 8:1。 | `1K` 或 `2K`，7 种比例。 |
-| `alibaba/qwen-image-3.0-pro` | 图片编辑 | 1–3 张输入图。 | 接收 1–3 张参考图，输出一张 1K 或 2K 图，支持 5 种画幅。 |
+| `alibaba/qwen-image-3.0-pro` | 图片编辑 | 1–3 张输入图。 | 接收 1–3 张参考图，输出一张 1K 或 2K 图。可选 5 种固定画幅、用 `size` 指定每边 512–2048 像素，单张上传图还可用 `aspect_ratio=auto` 适配原图。 |
 | `alibaba/wan-2.6` | `duration` | 2–15 秒（有参考素材时 2–10 秒）。 | 5–15 秒；有参考素材时 `5` 或 `10`。 |
 | `alibaba/wan-2.6` | `resolution`、`aspect_ratio` | 文生视频另有 `480P`、`4:3`、`3:4`。 | `720p` 或 `1080p`；文生视频为 `16:9`、`9:16` 或 `1:1`。 |
 | `alibaba/wan-2.6` | `shot_type`、`audio_url` | 支持。 | 不可用。 |

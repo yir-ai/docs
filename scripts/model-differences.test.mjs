@@ -93,7 +93,11 @@ check('happyhorse reference: 1-9 images, 5 ratios, default 1080p', C(hh, 'refere
 check('happyhorse res 720p/1080p, text 5 ratios', sameSet(vals(hh, 'resolution'), ['720p', '1080p']) && sameSet(vals(hh, 'aspect_ratio'), ['16:9', '9:16', '1:1', '4:3', '3:4']), [vals(hh, 'resolution'), vals(hh, 'aspect_ratio')])
 check('qwen-image-2.1 1K/2K with 7 ratios', sameSet(vals('alibaba/qwen-image-2.1', 'resolution'), ['1K', '2K']) && vals('alibaba/qwen-image-2.1', 'aspect_ratio').length === 7, [vals('alibaba/qwen-image-2.1', 'resolution'), vals('alibaba/qwen-image-2.1', 'aspect_ratio')?.length])
 const qwen30 = 'alibaba/qwen-image-3.0-pro'
-check('qwen-image-3.0-pro editing: 1–3 references, 5 ratios, 1K or 2K', sameSet(modes(qwen30), ['image', 'text']) && C(qwen30, 'image')?.min_references === 1 && C(qwen30, 'image')?.max_references === 3 && vals(qwen30, 'aspect_ratio', 'image').length === 5 && sameSet(vals(qwen30, 'resolution', 'image'), ['1K', '2K']), C(qwen30, 'image'))
+check('qwen-image-3.0-pro editing preserves five preset ratios and adds automatic fitting', sameSet(modes(qwen30), ['image', 'text']) && C(qwen30, 'image')?.min_references === 1 && C(qwen30, 'image')?.max_references === 3 && sameSet(vals(qwen30, 'aspect_ratio', 'image'), ['1:1', '4:3', '3:4', '16:9', '9:16', 'auto']) && sameSet(vals(qwen30, 'resolution', 'image'), ['1K', '2K']), C(qwen30, 'image'))
+for (const mode of ['text', 'image']) {
+  const range = P(qwen30, 'size', mode)?.pixel_size
+  check(`Qwen Image 3.0 Pro ${mode} exact sizes`, range?.min_side === 512 && range?.max_side === 2048 && range?.max_1k_pixels === 2250000, range)
+}
 const w26 = 'alibaba/wan-2.6'
 check('wan-2.6 duration 5..15 (text)', Math.min(...(vals(w26, 'duration') ?? [P(w26, 'duration').minimum])) === 5 && Math.max(...(vals(w26, 'duration') ?? [P(w26, 'duration').maximum])) === 15, [vals(w26, 'duration'), P(w26, 'duration').minimum, P(w26, 'duration').maximum])
 check('wan-2.6 references: 5 or 10', sameSet(vals(w26, 'duration', 'reference'), [5, 10]), vals(w26, 'duration', 'reference'))

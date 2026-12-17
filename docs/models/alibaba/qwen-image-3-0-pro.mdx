@@ -24,7 +24,8 @@ seo:
 | Parameter | Description | Values | Default | Required |
 | --- | --- | --- | --- | --- |
 | `resolution` | Resolution: Output resolution. | `1K`, `2K` | `1K` | No |
-| `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1`, `4:3`, `3:4`, `16:9`, `9:16` | `1:1` | No |
+| `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1`, `4:3`, `3:4`, `16:9`, `9:16`, `auto` | `1:1` | No |
+| `size` | Exact size: WIDTHxHEIGHT, 512–2048 pixels per side. Omit resolution and aspect_ratio. For one uploaded reference, omit size and use aspect_ratio=auto to fit its proportions to the selected tier. | string | Not set | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
 
 ## Examples

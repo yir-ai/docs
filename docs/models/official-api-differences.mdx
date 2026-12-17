@@ -126,7 +126,7 @@ Where Alibaba defaults to `1080P` (Wan 2.6, Wan 2.7, Wan 3.0, HappyHorse 1.1) Yi
 | `alibaba/happyhorse-1.1` | `resolution`, `aspect_ratio` | `480P` to `1080P`; 9 ratios for text-to-video and reference-to-video. | `720p` or `1080p`; text-to-video and reference-to-video offer `16:9`, `9:16`, `1:1`, `4:3`, `3:4`. |
 | `alibaba/happyhorse-1.1` | Reference to video | 1 to 9 reference images. | 1 to 9 `reference_image` references, on the APIMart channel only; defaults follow Alibaba (`1080p`, `16:9`, 5 s). |
 | `alibaba/qwen-image-2.1` | Size | Any area from 512² to 2048², ratios from 1:8 to 8:1. | `1K` or `2K` with 7 ratios. |
-| `alibaba/qwen-image-3.0-pro` | Image editing | 1 to 3 input images. | One output in 1K or 2K, with 1 to 3 reference images and 5 ratios. |
+| `alibaba/qwen-image-3.0-pro` | Image editing | 1 to 3 input images. | 1 to 3 references and one 1K or 2K output. Choose one of five ratios, specify 512–2048 pixels per side with `size`, or use `aspect_ratio=auto` with one uploaded file. |
 | `alibaba/wan-2.6` | `duration` | 2 to 15 seconds (2 to 10 with references). | 5 to 15 seconds; `5` or `10` with references. |
 | `alibaba/wan-2.6` | `resolution`, `aspect_ratio` | Text to video also offers `480P`, `4:3` and `3:4`. | `720p` or `1080p`; text to video is `16:9`, `9:16` or `1:1`. |
 | `alibaba/wan-2.6` | `shot_type`, `audio_url` | Available. | Not available. |

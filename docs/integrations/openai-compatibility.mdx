@@ -34,15 +34,21 @@ When calling directly with an OpenAI SDK, set `base_url` to `https://gateway.yir
 
 | Parameter | Behavior |
 |---|---|
-| `size` | `WIDTHxHEIGHT` selects a supported resolution tier and aspect ratio. You can also pass a tier such as `2K` or a ratio such as `3:4` if the model supports it. Omitting `size` or passing `auto` uses the model defaults, with the edit behavior below |
+| `size` | `WIDTHxHEIGHT` requests exact pixels on models with a `pixel_size` range. Other models use a supported tier and ratio. You can also pass a supported tier such as `2K` or ratio such as `3:4`. See below for omitted sizes and `auto` |
 | `quality` | `low` / `medium` / `high` (`hd` means `high`). Uses the model default when the model has no matching tier |
 | `response_format` | `url` (default) or `b64_json`. If a result file cannot be read, that image falls back to `url` |
 | `n` | Only 1 |
-| `resolution`, `aspect_ratio` | Yir extensions that set the tier and ratio directly (such as `4K`, `21:9`) and take precedence over `size` |
+| `resolution`, `aspect_ratio` | Yir extensions that set the tier and ratio directly. They override approximate mappings. A conflict with an exact pixel size returns a validation error |
 
-**Image edits.** For `/v1/images/edits`, a portrait or landscape `size` selects the closest supported ratio in that orientation. A square is a fallback only if that orientation is unavailable. On Qwen Image 3.0 Pro, `1975x2048` selects 2K at 3:4. To request a square, set `size=2048x2048` for 2K or `aspect_ratio=1:1` to keep your chosen tier.
+**Qwen Image 3.0 Pro.** Send `size=900x1000` without a tier or ratio to request exactly 900×1000 pixels. Each side must be 512–2048 pixels. The 1K tier covers up to 2,250,000 pixels, and 2K covers larger images. Yir uses only channels that support exact pixels.
 
-If you upload one image (multipart or Base64 data URL) and omit `size`, pass `auto`, or specify only a resolution tier, Yir uses the measured image dimensions to choose a ratio on models that default to 1:1. The uploaded pixel count does not set the resolution tier. Models with automatic aspect ratios keep their own behavior. HTTPS references, multiple images, and uploads without measured dimensions use the model default when no ratio is specified. Edits can change the exact ratio and pixel dimensions.
+For `/v1/images/edits` with one uploaded image (multipart or Base64 data URL), omit `size` or set it to `auto` to follow the reference. Yir keeps the displayed dimensions when they fit the selected tier (default 1K). Otherwise it scales proportionally to that tier and rounds to whole pixels. If no size fits, choose an explicit size or ratio. For a square, use `aspect_ratio=1:1`. For HTTPS URLs or multiple references, specify the output size or ratio to avoid the model default.
+
+For JPEGs, Yir checks rotation in the first 256 KiB. If the header is incomplete, set the output size explicitly. For other formats, use the encoded dimensions or specify `size` after normalizing orientation.
+
+Keep the same `Idempotency-Key` on retries. If the model catalog changes between attempts, a previously approximated size may now map to exact pixels. A `409 YIR_IDEMPOTENCY_CONFLICT` means the original job may already be running. Check it in the Yir console before starting another paid job.
+
+**Models with fixed ratios.** Edits prefer the closest supported ratio with the same orientation. A square is a fallback when that orientation is unavailable. For a single upload with no size, `auto`, or a tier alone, Yir uses measured dimensions on models that default to 1:1. Native automatic ratios are unchanged. Output pixels can differ from the input.
 
 The request waits for the image for up to 10 minutes and sends a newline every 10 seconds to keep the connection open. Success returns `{created, data: [{url} | {b64_json}]}`.
 
