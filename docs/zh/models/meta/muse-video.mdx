@@ -1,9 +1,9 @@
 ---
 title: "Muse Video"
-description: "生成 2–10 秒的有声 720p 短视频，支持文字提示和最多 9 张参考图。"
+description: "旧版 ID，现由 Muse Video 2 生成：4–10 秒有声 720p 短视频，支持文字提示和最多 9 张参考图。新接入请用 Muse Video 2。"
 seo:
   title: "Muse Video API 文档：参数与调用示例"
-  description: "Muse Video API 文档：模型 ID meta/muse-video、输入模式、参数取值与默认值，附请求示例。生成 2–10 秒的有声 720p 短视频，支持文字提示和最多 9 张参考图。"
+  description: "Muse Video API 文档：模型 ID meta/muse-video、输入模式、参数取值与默认值，附请求示例。旧版 ID，现由 Muse Video 2 生成：4–10 秒有声 720p 短视频，支持文字提示和最多 9 张参考图。新接入请用 Muse Video 2。"
 ---
 
 {/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/meta/muse-video.mdx */}
@@ -11,6 +11,8 @@ seo:
 | 模型 ID | 别名 | 接口 |
 | --- | --- | --- |
 | `meta/muse-video` | `muse-video` | [视频生成](/zh/docs/guides/video-generation) |
+
+> 弃用预告。旧任务和幂等重放保留；不要为结果不明的原请求换幂等键。选择替代模型后核对参数并重新报价，确认是新任务后才使用新键。
 
 ## 输入模式
 
@@ -23,7 +25,7 @@ seo:
 
 | 参数 | 说明 | 取值 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `duration` | 时长：输出视频的秒数。 | `2`–`10` | `10` | 否 |
+| `duration` | 时长：输出视频的秒数。 | `4`–`10` | `10` | 否 |
 | `resolution` | 分辨率：输出内容的分辨率。 | `720p` | `720p` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `text` 模式。 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`3:2`、`2:3` | `16:9` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `reference` 模式。 | `16:9`、`9:16`、`1:1`、`4:3`、`3:4`、`3:2`、`2:3`、`auto` | `auto` | 否 |
