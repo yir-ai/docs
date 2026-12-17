@@ -85,7 +85,7 @@ Yir 特有选项放在 `providerOptions.yir` 中，未知字段会被拒绝。
 
 媒体输入支持字节（`Uint8Array`）、Base64 数据或公开 HTTPS URL。字节通过 Files 上传，URL 直接交给 Gateway，不在本地下载。私网 URL、含凭据的 URL、mask 和任意自定义调用头会被拒绝。同一参数通过 AI SDK 字段与 Yir parameters 设置且值冲突时拒绝。
 
-精确像素需要 Gateway 已部署 `parameters.size` 支持。首批为 Seedream 5.0 Pro 官方图片尺寸，例如 `1024x1024`、`3136x1344`。省略的档位和画幅由尺寸声明确定，显式冲突时拒绝。视频当前没有已声明精确尺寸渠道，会被拒绝。省略 size 保留原默认值；仅指定分辨率档位不保证精确像素。
+要指定精确像素，先查看实时模型目录的 `size`。Qwen Image 3.0 Pro 支持范围内的尺寸，例如 `size: "900x1000"`。Seedream 5.0 Pro 支持列出的尺寸，例如 `3136x1344`。省略档位和画幅，网关会按尺寸推导。参数冲突或没有可用渠道时会报错。单张上传图用 Qwen 编辑时，可省略 `size`，传 `providerOptions: { yir: { parameters: { aspect_ratio: "auto" } } }` 在所选档位内适配原图。详见[图片生成](/zh/docs/guides/image-generation)。
 
 `seed` 与视频 `fps` 作为同名参数发送给 Gateway，是否支持由当前模型和渠道合同决定。`image()` / `video()` 是原 `imageModel()` / `videoModel()` 的别名。提供本地模型目录时可查询图片参考输入能力；mask 能力为 false。
 

@@ -85,7 +85,7 @@ Pass Yir-specific options in `providerOptions.yir`. Unknown keys are rejected.
 
 Media inputs may be bytes (`Uint8Array`), Base64 data, or public HTTPS URLs. Bytes are uploaded through Files; URLs are passed to the Gateway without a local download. Private URLs, credentials in URLs, masks, and arbitrary per-call headers are rejected. Conflicting AI SDK fields and Yir parameters are rejected.
 
-Exact pixels require a Gateway deployment with `parameters.size` support. The first declared scope is Seedream 5.0 Pro official image sizes (for example `1024x1024` or `3136x1344`). The Gateway derives omitted resolution tiers and aspect ratios from that declaration and rejects conflicting explicit values. Video has no declared exact-size channel yet and is rejected. Omitting size preserves existing defaults; a resolution tier alone does not guarantee exact pixels.
+Check `size` in the live model contract. Qwen Image 3.0 Pro accepts a range, for example `size: "900x1000"`. Seedream 5.0 Pro accepts listed sizes such as `3136x1344`. Omit the tier and aspect ratio to let the Gateway derive both. Conflicting fields or unavailable channels return an error. For one uploaded Qwen image, omit `size` and pass `providerOptions: { yir: { parameters: { aspect_ratio: "auto" } } }` to fit the reference to the selected tier. See [image generation](/docs/guides/image-generation).
 
 `seed` and video `fps` reach the Gateway as same-named parameters; acceptance depends on the current model/channel contract. `image()` / `video()` alias `imageModel()` / `videoModel()`. Image file-input capability is reported when a local model catalog is supplied; mask support is false.
 

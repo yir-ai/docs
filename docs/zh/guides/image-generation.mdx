@@ -54,6 +54,21 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 
 合同列出 `mask` 角色的模型（Nano Banana 3）编辑时还可以带一张掩码：与第一张参考图同尺寸的黑白 PNG，放在参考图之后，写作 `{ "role": "mask", ... }`。白色区域按提示词重画，黑色区域原样保留。
 
+## 精确图片尺寸
+
+在 `GET /v1/models?include=parameters` 中查看 `size` 参数。有 `values` 列表时，只接受列出的尺寸。有 `pixel_size` 时，宽高分别在 `min_side` 和 `max_side` 之间取整数，含边界。总面积超过 `max_1k_pixels` 时按 2K 计。
+
+以 `alibaba/qwen-image-3.0-pro` 为例，原生 API、TypeScript 和 Go SDK 报价与提交时使用相同的 `parameters`。
+
+| 目标 | 参数 |
+|---|---|
+| 文生图或编辑后精确输出 900×1000 | `{"size":"900x1000"}` |
+| 跟随单张已上传的 `reference_image`，使用就绪的 `file_id` | `{"aspect_ratio":"auto"}` |
+| 在 2K 档内按原图比例适配 | `{"aspect_ratio":"auto","resolution":"2K"}` |
+| 指定方图 | `{"aspect_ratio":"1:1"}` |
+
+宽高各为 512–2048 像素，面积不超过 225 万像素按 1K 计。`auto` 在所选档位（默认 1K）内保留原图显示尺寸，超出时等比缩放并按像素取整，比例无法适配时返回错误。URL 或多图请指定尺寸或画幅。省略尺寸与画幅时，原生 API 仍默认 1:1。报价会回显解析后的尺寸、比例和档位，路由只选择能交付该尺寸的渠道。
+
 ## 图层拆分
 
 Seedream 5.5 可以把一张图拆成底图和若干独立的 PNG 图层。把 `input.type` 设为 `layer_decomposition`，并且只传一张 `reference_image`；提示词可省略。`parameters.max_images` 限制文件总数（含底图）。

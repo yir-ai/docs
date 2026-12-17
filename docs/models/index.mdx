@@ -58,3 +58,5 @@ validateModelParameters("openai/gpt-image-2", "generate_image", "text",
 ```
 
 To ship a snapshot with your front end, generate it during development with `pnpm exec yir-models --output src/models.ts`. The command fetches the catalog from the Gateway, so `YIR_API_KEY` must be set in its environment. The snapshot contains parameter metadata only, with no prices or credentials. Refresh it when you want to offer new models.
+
+Before refreshing a TypeScript catalog, upgrade `@yir-ai/sdk` to a version that declares `pixel_size`. Older generators can cause TS2353 when compiling a refreshed snapshot. You can keep using an existing snapshot until you upgrade.
