@@ -38,7 +38,13 @@ When calling directly with an OpenAI SDK, set `base_url` to `https://gateway.yir
 | `quality` | `low` / `medium` / `high` (`hd` means `high`). Uses the model default when the model has no matching tier |
 | `response_format` | `url` (default) or `b64_json`. If a result file cannot be read, that image falls back to `url` |
 | `n` | Only 1 |
-| `resolution`, `aspect_ratio` | Yir extensions that set the tier and ratio directly. They override approximate mappings. A conflict with an exact pixel size returns a validation error |
+| `resolution`, `aspect_ratio` | Yir extensions that specify the tier and ratio. Either can supply a dimension left open by `size` |
+
+**Dimension conflicts for images and videos** return HTTP 400 (`YIR_INVALID_REQUEST`) before any Files upload, job creation or charge. Values must agree even when Yir maps pixel dimensions to the nearest supported tier and ratio. This also applies to repeated multipart fields and fields present both at the top level and in video JSON `metadata`.
+
+- Combine `size=3:4` with `resolution=2K`. Equivalent values such as `size=2K` and `resolution=2k` are accepted, though one is enough.
+- `size=2K` conflicts with `resolution=1K`, and `size=3:4` conflicts with `aspect_ratio=1:1`. Keep only the intended value. If `size` sets a ratio, `aspect_ratio=auto` leaves it unchanged.
+- **Migrating from overrides**. If you previously overrode a mapped value, send the target tier and ratio directly. For a square Klein image at 1MP, replace `size=2048x2048` plus `resolution=1MP` with `aspect_ratio=1:1` plus `resolution=1MP`. For a 3K landscape image on Seedream 5.5, use `aspect_ratio=16:9` and `resolution=3K`.
 
 **Qwen Image 3.0 Pro.** Send `size=900x1000` without a tier or ratio to request exactly 900×1000 pixels. Each side must be 512–2048 pixels. The 1K tier covers up to 2,250,000 pixels, and 2K covers larger images. Yir uses only channels that support exact pixels.
 
@@ -59,7 +65,7 @@ The request waits for the image for up to 10 minutes and sends a newline every 1
 | Parameter | Behavior |
 |---|---|
 | `seconds` | Video length. Defaults to Sora's 4 seconds, or the model default when the model does not offer 4 seconds. Keep it consistent with your new-api pricing |
-| `size` | `WIDTHxHEIGHT`. The short edge selects 480p / 720p / 1080p / 4K, and the aspect ratio is matched within the same orientation |
+| `size` | `WIDTHxHEIGHT` selects a tier by the short edge and matches the ratio within the same orientation. You can also pass a supported tier (e.g. `720p`) or ratio (e.g. `16:9`). The same conflict rules apply as for images |
 | `input_reference` | One first-frame image: a multipart file, or `{image_url}` (JSON or multipart) with an HTTPS URL or a Base64 data URL. `file_id` is not supported |
 | `resolution`, `aspect_ratio`, `generate_audio` | Yir extensions |
 

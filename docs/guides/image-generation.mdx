@@ -58,7 +58,9 @@ Models whose contract lists the `mask` role (Nano Banana 3) also take one mask f
 
 Check `size` in `GET /v1/models?include=parameters`. A `values` list allows only those sizes. A `pixel_size` range allows integer dimensions between `min_side` and `max_side`, inclusive. Areas above `max_1k_pixels` use 2K.
 
-For `alibaba/qwen-image-3.0-pro`, use the same `parameters` object in API, TypeScript or Go quotes and submissions.
+Use the same `parameters` object in API, TypeScript or Go quotes and submissions. Set `size` to supported pixel dimensions only. Use `resolution` for a tier and `aspect_ratio` for a ratio. The shorthands `size=2K` and `size=3:4` are specific to the [OpenAI compatibility API](/docs/integrations/openai-compatibility).
+
+For `alibaba/qwen-image-3.0-pro`, omit the tier and ratio when specifying pixels, or supply matching values. With an explicit pixel size, `aspect_ratio=auto` keeps those dimensions.
 
 | Goal | Parameters |
 |---|---|
