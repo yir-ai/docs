@@ -83,7 +83,9 @@ Yir 特有选项放在 `providerOptions.yir` 中，未知字段会被拒绝。
 | `inputReferences` | 按显式 MIME 类型映射为图片、视频或音频参考 |
 | 内联字节 | 先通过 Files API 上传，再以文件 ID 引用 |
 
-媒体输入支持字节（`Uint8Array`）、Base64 数据或公开 HTTPS URL。字节通过 Files 上传，URL 直接交给 Gateway，不在本地下载。私网 URL、含凭据的 URL、mask 和任意自定义调用头会被拒绝。同一参数通过 AI SDK 字段与 Yir parameters 设置且值冲突时拒绝。
+媒体输入支持字节（`Uint8Array`）、Base64 数据或公开 HTTPS URL。字节通过 Files 上传，URL 直接交给 Gateway，不在本地下载。私网 URL、含凭据的 URL、mask 和任意自定义调用头会被拒绝。
+
+AI SDK 字段和 `providerOptions.yir.parameters` 为同一参数指定不同值时，Yir 适配器在本地返回 `parameter_conflict`。不同参数之间的约束（例如 `size` 与 `aspectRatio`）由网关在报价或提交时按模型校验。`size` 只填像素宽高。
 
 要指定精确像素，先查看实时模型目录的 `size`。Qwen Image 3.0 Pro 支持范围内的尺寸，例如 `size: "900x1000"`。Seedream 5.0 Pro 支持列出的尺寸，例如 `3136x1344`。省略档位和画幅，网关会按尺寸推导。参数冲突或没有可用渠道时会报错。单张上传图用 Qwen 编辑时，可省略 `size`，传 `providerOptions: { yir: { parameters: { aspect_ratio: "auto" } } }` 在所选档位内适配原图。详见[图片生成](/zh/docs/guides/image-generation)。
 

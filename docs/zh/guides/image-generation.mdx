@@ -58,7 +58,9 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 
 在 `GET /v1/models?include=parameters` 中查看 `size` 参数。有 `values` 列表时，只接受列出的尺寸。有 `pixel_size` 时，宽高分别在 `min_side` 和 `max_side` 之间取整数，含边界。总面积超过 `max_1k_pixels` 时按 2K 计。
 
-以 `alibaba/qwen-image-3.0-pro` 为例，原生 API、TypeScript 和 Go SDK 报价与提交时使用相同的 `parameters`。
+原生 API、TypeScript 和 Go SDK 报价与提交使用相同的 `parameters`。`size` 只填目录支持的像素宽高。要选档位或画幅，请用 `resolution` 和 `aspect_ratio`。`size=2K`、`size=3:4` 是 [OpenAI 兼容接口](/zh/docs/integrations/openai-compatibility)的简写。
+
+以 `alibaba/qwen-image-3.0-pro` 为例，指定像素后可省略档位和画幅。若同时指定，须与像素推导结果一致。`aspect_ratio=auto` 保留指定的像素尺寸。
 
 | 目标 | 参数 |
 |---|---|

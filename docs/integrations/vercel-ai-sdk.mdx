@@ -83,7 +83,9 @@ Pass Yir-specific options in `providerOptions.yir`. Unknown keys are rejected.
 | `inputReferences` | Image, video, or audio references, chosen by the explicit MIME type |
 | Inline bytes | Uploaded through the Files API first, then referenced by file ID |
 
-Media inputs may be bytes (`Uint8Array`), Base64 data, or public HTTPS URLs. Bytes are uploaded through Files; URLs are passed to the Gateway without a local download. Private URLs, credentials in URLs, masks, and arbitrary per-call headers are rejected. Conflicting AI SDK fields and Yir parameters are rejected.
+Media inputs may be bytes (`Uint8Array`), Base64 data, or public HTTPS URLs. Bytes are uploaded through Files. URLs are passed to the Gateway without a local download. Private URLs, credentials in URLs, masks, and arbitrary per-call headers are rejected.
+
+If an AI SDK field and `providerOptions.yir.parameters` set the same parameter to different values, the Yir adapter returns `parameter_conflict` locally. The Gateway checks relationships between different fields, such as `size` and `aspectRatio`, against the model at quote or submission time. Use pixel dimensions only for `size`.
 
 Check `size` in the live model contract. Qwen Image 3.0 Pro accepts a range, for example `size: "900x1000"`. Seedream 5.0 Pro accepts listed sizes such as `3136x1344`. Omit the tier and aspect ratio to let the Gateway derive both. Conflicting fields or unavailable channels return an error. For one uploaded Qwen image, omit `size` and pass `providerOptions: { yir: { parameters: { aspect_ratio: "auto" } } }` to fit the reference to the selected tier. See [image generation](/docs/guides/image-generation).
 

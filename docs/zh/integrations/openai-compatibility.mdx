@@ -38,7 +38,13 @@ Yir 在 `https://gateway.yir.ai/openai` 提供 OpenAI Images 与 Sora `/v1/video
 | `quality` | `low` / `medium` / `high`（`hd` 视作 `high`），模型没有对应档位时用模型默认值 |
 | `response_format` | `url`（默认）或 `b64_json`。读取结果文件失败时，该图退回 `url` |
 | `n` | 只支持 1 |
-| `resolution`、`aspect_ratio` | Yir 扩展字段，直接指定档位与画幅，优先于近似匹配结果。与精确尺寸冲突时返回参数错误 |
+| `resolution`、`aspect_ratio` | Yir 扩展字段，分别指定档位与画幅。可以补充 `size` 没有指定的维度 |
+
+**图片和视频的尺寸冲突**。同一维度的取值须一致，包括由宽高就近匹配出的档位和画幅。冲突时返回 HTTP 400（`YIR_INVALID_REQUEST`），不向 Files 上传文件，不创建任务，不计费。multipart 重复字段和视频 JSON 顶层与 `metadata` 中的同名字段也要一致。
+
+- `size=3:4` 可搭配 `resolution=2K`。`size=2K` 和 `resolution=2k` 等价，保留一个即可。
+- `size=2K` 与 `resolution=1K` 冲突，`size=3:4` 与 `aspect_ratio=1:1` 也冲突。只保留想要的值。已指定画幅时，`aspect_ratio=auto` 不改变该画幅。
+- **从旧版迁移**。以前用扩展字段覆盖匹配结果的请求，请直接传目标档位和画幅。例如 Klein 要输出 1MP 方图，把 `size=2048x2048` 和 `resolution=1MP` 改成 `aspect_ratio=1:1` 和 `resolution=1MP`。Seedream 5.5 要输出 3K 横图，可传 `aspect_ratio=16:9` 和 `resolution=3K`。
 
 **Qwen Image 3.0 Pro** 支持精确像素。想得到 900×1000 的图片，传 `size=900x1000` 即可，省略档位和画幅。宽高各为 512–2048 像素，总面积不超过 225 万像素按 1K 计，超过按 2K 计。Yir 只选支持精确尺寸的渠道。
 
@@ -59,7 +65,7 @@ JPEG 会读取前 256 KiB 中的旋转信息。若这段数据不足以确认方
 | 参数 | 说明 |
 |---|---|
 | `seconds` | 视频秒数。不传时按 Sora 默认 4 秒，模型不支持 4 秒时用模型默认值。请与 new-api 计费设置保持一致 |
-| `size` | `宽x高`，按短边匹配 480p / 720p / 1080p / 4K，并按同一方向就近匹配画幅 |
+| `size` | `宽x高`，按短边匹配档位，按同一方向就近匹配画幅。也可传模型支持的档位（如 `720p`）或画幅（如 `16:9`），与图片遵循相同的冲突规则 |
 | `input_reference` | 一张首帧图：multipart 文件，或 `{image_url}`（JSON 或 multipart），取值为 HTTPS URL 或 Base64 data URL。不支持 `file_id` |
 | `resolution`、`aspect_ratio`、`generate_audio` | Yir 扩展字段 |
 
