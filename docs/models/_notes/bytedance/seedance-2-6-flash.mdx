@@ -1,0 +1,12 @@
+## Choose an input
+
+Use `bytedance/seedance-2.6-flash` for 720p or 1080p video. The defaults are 720p, 5 seconds and synchronized audio. For a new clip, choose 4–30 whole seconds. Use [Seedance 2.6](/docs/models/bytedance/seedance-2-6) for 4K.
+
+- For text or mixed references the default aspect ratio is `16:9`. For a first frame or a first and last frame, omit `aspect_ratio` or set it to `auto`.
+- For mixed references, set `input.type` to `reference` and `parameters.task_type` to `reference`. You can combine up to 10 images, 5 videos and 5 audio clips or use audio alone. Each video or audio clip must be at least 2 seconds. Videos and audio each have a separate 30-second total limit. NanoAPI accepts up to 3 videos and supports `aspect_ratio: "auto"`.
+- To edit, set `task_type` to `edit` and send one 4–30 second video. Omit duration and aspect ratio to follow the source. NanoAPI also accepts images. WaveSpeed and EvoLink also accept images and audio. For silent edits, use NanoAPI or EvoLink.
+- To continue a video, set `task_type` to `extend` and send only one video. NanoAPI returns the new segment. Set `duration` to the length of that segment and omit `aspect_ratio`.
+
+## Estimate the cost
+
+NanoAPI charges by output duration. For edits it rounds the charge for the source length up to a multiple of $0.03. For generation with a reference video, WaveSpeed and EvoLink bill output time plus input time. The minimum billable input on WaveSpeed is two thirds of the output duration rounded up to a whole second. On EvoLink it is the full output duration. For a 10-second output with a 4-second reference, the two providers bill 17 and 20 seconds respectively. Use a file ID so Yir can measure the source when quoting.
