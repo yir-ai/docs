@@ -211,7 +211,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | `recraft/recraft-v4.1` | Standard raster | Palette, background color and output format controls. | One raster image from text, in 14 aspect ratios at 1K. The model or channel selects the colors and file format. |
 | `recraft/recraft-v3` | Size | 14 ratios; chosen from the prompt when omitted. | 5 ratios; default `1:1`. |
 | `recraft/recraft-v3` | `style`, custom styles, `controls` (colors, background, artistic level), `text_layout`, vector output, image inputs | Available. | Not available. Text to raster image only. |
-| `meta/muse-image-1.0` | Size, editing and references | Any size (default `auto`); edits and multi-image composition. | Text input uses `1:1`. Editing accepts 1 to 10 reference images and outputs one WebP, with native resolution and automatic or explicit aspect ratio. |
+| `meta/muse-image-1.0` | Size, editing and references | Any size (default `auto`); edits and multi-image composition. | Text input defaults to `1:1` and accepts nine fixed ratios or `auto`. Editing accepts 1 to 10 reference images and outputs one WebP, with native resolution and automatic or explicit aspect ratio. |
 | `meta/muse-image-1.0` | `reasoning_strength`, built-in search tool switches | Available. | Not available. |
 | `reve/reve-2.1` | `aspect_ratio` | `auto` (the default) plus fixed ratios: the v1 API has the same 7 ratios as Yir, the v2 API 17 ratios from `4:1` to `1:4`. | 7 ratios, default `1:1`; no `auto`. |
 | `reve/reve-2.1` | Reference images | Remix with several reference images; the v2 API takes an ordered list of references. | Editing with exactly 1 `reference_image`. |
