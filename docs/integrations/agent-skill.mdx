@@ -67,6 +67,8 @@ node ~/.claude/skills/yir/scripts/yir.mjs image -m openai/gpt-image-2 --prompt "
 node ~/.claude/skills/yir/scripts/yir.mjs video -m bytedance/seedance-2.0-mini --prompt "waves at night" -p duration=5
 ```
 
+Pass `--max-cost 0.14` to `quote` to preview that cap. Check `fallback.available`, `fallback.reason` and `fallback.minimum_budget` before approving a Job. Use the same approved cap for generation. An absent preview means unknown.
+
 Results are saved to `./yir-output` by default. Each result gets a `.json` sidecar with its prompt, parameters, channel, Job ID, and charge. Run `node ~/.claude/skills/yir/scripts/yir.mjs --help` for all commands, including `models`, `quote`, and `job <id> --wait --download`.
 
 ## Migrate code from fal

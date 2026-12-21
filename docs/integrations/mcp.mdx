@@ -56,8 +56,8 @@ Use a dedicated key so you can set its monthly limit and revoke it on its own. S
 | `list_models` | Lists models with their operations and input modes. Optional `type` (`image`, `video`, `audio`, `3d`; `music` is an alias of `audio`) and `query` filters. |
 | `get_model` | Returns one model's parameter contract and current prices per channel. |
 | `get_balance` | Returns the wallet balance in USD. |
-| `quote` | Estimates the cost of a request without creating a Job. Takes `type`, `model`, `input`, `parameters`, and optional `routing`. |
-| `generate` | Creates a billed Job and waits up to 40 seconds for it. Requires `request_id` and `max_cost` in addition to the quote fields. |
+| `quote` | Estimates the cost without creating a Job. Takes `type`, `model`, `input`, `parameters` and optional `routing` and `max_cost`. Read `fallback` to check whether another channel fits the cap. |
+| `generate` | Creates a billed Job and waits up to 40 seconds for it. Both `request_id` and `max_cost` are required. |
 | `get_job` | Returns a Job, optionally waiting up to 40 seconds (`wait_seconds`, 0–40) for it to finish. |
 | `cancel_job` | Requests a Job to stop. Work already sent upstream may still be billed. |
 | `upload_file` | Uploads a local reference file in two steps and returns a `file_id`. |

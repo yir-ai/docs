@@ -36,6 +36,33 @@ Yir 上的一个模型可能由多个**渠道**提供：模型厂商的官方 AP
 
 **提示：不要用 `only` 控制费用。** `only` 之外的渠道不参与切换：名单内的渠道都失败或不可用时，即使其他渠道能完成，Job 也会直接失败。要限制单个 Job 的费用，用 `max_cost`，并为备选渠道留出余量（见[报价与计费](/zh/docs/concepts/billing)）；要避开改动输出的渠道，用 `fidelity`。`only` 适合定点测试，或业务必须限定渠道的场景。
 
+## 提交前检查备用渠道
+
+报价和提交时，传入相同的 `routing` 和可选的 `max_cost`。假设首选渠道预估 $0.120，能处理该请求的最便宜备用渠道预估 $0.156。传入 `"max_cost": "0.140"` 后，`supply.available` 可以是 `true`，而报价里的 `fallback` 会显示预算不足。
+
+```json
+{
+  "enabled": true,
+  "available": false,
+  "reason": "budget_insufficient",
+  "minimum_budget": "0.156"
+}
+```
+
+`enabled` 表示生效的路由策略是否允许自动切换。`available` 预估**首次尝试失败且未扣费**时能否换到另一个渠道。`minimum_budget` 是保留这次切换机会所需的最低预估上限，单位为美元。本例中首次尝试未扣费，同一份 $0.156 的预算可以用于备用渠道。如果之前的尝试已经计费，切换时要先减去已用额度。
+
+| `available` 为 false 的原因 | 可检查的条件 |
+| --- | --- |
+| `fallback_disabled` | 自动切换已关闭。检查 `routing.fallback` 和 API Key 的路由配置。 |
+| `routing_restricted` | 渠道白名单、版本或规格真实性要求排除了其他渠道。 |
+| `no_matching_alternative` | 其他可选渠道无法处理这组输入和规格。 |
+| `temporarily_unavailable` | 备用渠道暂不可用，可稍后重新报价。 |
+| `budget_insufficient` | 预算无法覆盖切换。参考 `minimum_budget` 后自行决定是否调整。 |
+| `balance_insufficient` | 可用余额不足以切换。只提高预算上限无法解决。 |
+| `estimate_unavailable` | 暂时无法可靠估价。可检查输入素材是否需要实测时长。 |
+
+缺少 `fallback` 表示未知。遇到新原因时也不要假定可以切换。报价不预留渠道或资金，执行时会重新核对价格、路由限制、剩余预算、实时余额和在途任务。不要自动提高上限或放宽渠道限制。[未计费的内容拒绝](#内容拒绝)有单独的重试规则。
+
 ## 速度优先如何选择渠道
 
 `routing.preference: "speed"` 只在**同一模型、当前请求规格**的可用渠道之间选择：不会换成另一个模型，也不保证每次都选到当时最快的渠道。

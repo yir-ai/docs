@@ -17,7 +17,7 @@ Send the same body you would submit to a quote endpoint:
 | One 3D request | `POST /v1/3d/quotes` |
 | Up to 20 image, video, audio or 3D requests | `POST /v1/quotes` |
 
-Quotes validate the model, input, and parameters exactly like a submission, but create no Job, move no funds, and do not lock prices. `max_cost` and `webhook_url` belong to submission only; a quote ignores them and lists them in `parameter_notices`.
+A quote validates the model, input and parameters without creating a Job, moving funds or locking prices. Set `max_cost` to a decimal USD string with up to six decimal places to preview fallback. The first-channel estimate and `supply` stay unchanged. A quote ignores `webhook_url`, malformed caps and caps sent with legacy `billing_mode: "actual"` and reports them in `parameter_notices`. If a cap is ignored, the preview is omitted. Submitting an invalid cap still fails.
 
 ```json
 {
@@ -43,6 +43,7 @@ The values above are illustrative. Amounts are USD decimal strings; use decimal 
 | `official` | The model maker's own reference price, for comparison. It does not mean the official channel will run. |
 | `price_difference_percent` | Optional comparison with `official`. Negative means this channel is below the official price. |
 | `supply.available` | `false` with `issues: ["no_matching_supply"]` when no channel can run this request right now. |
+| `fallback` | Optional [fallback preview](/docs/concepts/routing#check-fallback-before-submitting) with the effective policy, availability, an explanation when blocked, and the estimated minimum budget when known. |
 
 Earlier versions also returned `max`, `single_attempt_upper_bound`, `has_verifiable_upper_bound`, and `supply.requires_max_cost`. These fields have been removed; use `primary` instead of `max`.
 

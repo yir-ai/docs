@@ -2158,7 +2158,7 @@
         ],
         "properties": {
           "max_cost": {
-            "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 max_cost。"
+            "$ref": "#/components/schemas/QuoteMaxCost"
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
@@ -2232,7 +2232,7 @@
             }
           }
         },
-        "description": "图片生成请求合同。报价忽略仅用于提交的 webhook_url 和 max_cost，并在 parameter_notices 中说明。报价不创建 Job，不收费。"
+        "description": "图片生成请求合同。报价只用 max_cost 预估备用渠道，并在 parameter_notices 中说明已忽略 webhook_url。报价不创建 Job，不收费。"
       },
       "StandardVideoTextInput": {
         "type": "object",
@@ -2531,7 +2531,7 @@
         ],
         "properties": {
           "max_cost": {
-            "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 max_cost。"
+            "$ref": "#/components/schemas/QuoteMaxCost"
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
@@ -2621,7 +2621,7 @@
             }
           }
         },
-        "description": "视频生成请求合同。报价忽略仅用于提交的 webhook_url 和 max_cost，并在 parameter_notices 中说明。报价不创建 Job，不收费。"
+        "description": "视频生成请求合同。报价只用 max_cost 预估备用渠道，并在 parameter_notices 中说明已忽略 webhook_url。报价不创建 Job，不收费。"
       },
       "StandardMusicTextInput": {
         "type": "object",
@@ -2812,7 +2812,7 @@
         ],
         "properties": {
           "max_cost": {
-            "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 max_cost。"
+            "$ref": "#/components/schemas/QuoteMaxCost"
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
@@ -2845,7 +2845,7 @@
             "$ref": "#/components/schemas/StandardMusicParameters"
           }
         },
-        "description": "音乐生成请求合同。报价忽略仅用于提交的 webhook_url 和 max_cost，并在 parameter_notices 中说明。报价不创建 Job，不收费。"
+        "description": "音乐生成请求合同。报价只用 max_cost 预估备用渠道，并在 parameter_notices 中说明已忽略 webhook_url。报价不创建 Job，不收费。"
       },
       "MaxCost": {
         "type": "string",
@@ -3197,7 +3197,7 @@
         ],
         "properties": {
           "max_cost": {
-            "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 max_cost。"
+            "$ref": "#/components/schemas/QuoteMaxCost"
           },
           "webhook_url": {
             "description": "仅用于提交。报价忽略任何取值，并在 parameter_notices 中说明 webhook_url。"
@@ -3233,7 +3233,7 @@
             "$ref": "#/components/schemas/Standard3DParameters"
           }
         },
-        "description": "3D 生成请求合同。报价会忽略仅提交时有效的 webhook_url 和 max_cost，并在 parameter_notices 中说明。报价不创建 Job，不收费。"
+        "description": "3D 生成请求合同。报价只用 max_cost 预估备用渠道，并在 parameter_notices 中说明已忽略 webhook_url。报价不创建 Job，不收费。"
       },
       "QuoteBatch": {
         "type": "object",
@@ -3300,6 +3300,47 @@
             }
           }
         ]
+      },
+      "QuoteMaxCost": {
+        "type": "string",
+        "pattern": "^[0-9]{1,13}(\\.[0-9]{1,6})?$",
+        "maxLength": 20,
+        "description": "可选的美元上限仅用于预估备用渠道，不改变 supply、primary 和 expected_amount。提交时需再次传入同一上限。上限无效或与旧版 actual 计费同时出现时，报价忽略上限，返回参数通知并省略备用渠道预估。"
+      },
+      "QuoteFallback": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "available"
+        ],
+        "description": "有匹配渠道时可选返回。假设首次尝试失败且未收费，不预留渠道或资金。提交和切换时会重新核对价格、可用余额和已有费用。缺少该字段表示未知。",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "当前生效的路由策略是否允许失败后自动切换渠道。"
+          },
+          "available": {
+            "type": "boolean",
+            "description": "按当前输入、路由策略、预算和余额预估，是否有另一条可切换的渠道。"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "description": "无法切换时返回。已知值包括 fallback_disabled、routing_restricted、no_matching_alternative、temporarily_unavailable、budget_insufficient、balance_insufficient 和 estimate_unavailable。遇到新值按暂不可切换处理。"
+          },
+          "minimum_budget": {
+            "type": "string",
+            "pattern": "^[0-9]+(?:\\.[0-9]{1,6})?$",
+            "description": "首次尝试未收费时，保留一次切换机会所需的最低预估上限，单位为美元。先前的收费会占用预算。请勿自动提高上限。"
+          }
+        },
+        "example": {
+          "enabled": true,
+          "available": false,
+          "reason": "budget_insufficient",
+          "minimum_budget": "0.156"
+        }
       },
       "Quote": {
         "type": "object",
@@ -3403,6 +3444,9 @@
               "declared"
             ],
             "description": "为 declared 时，primary 与 expected_amount 按你声明的 duration_seconds 而非实测文件计算 url 参考媒体费用。Job 按 Yir 导入 URL 后实测的时长准入和扣费，实际文件更长时费用更高。报价使用实测文件或不涉及输入媒体时长时省略。"
+          },
+          "fallback": {
+            "$ref": "#/components/schemas/QuoteFallback"
           },
           "expected_amount": {
             "type": "string",

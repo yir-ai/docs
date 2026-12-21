@@ -17,7 +17,7 @@ Yir 把渠道的实际账单照实转给你。渠道实际计了费的每次尝�
 | 单个 3D 请求 | `POST /v1/3d/quotes` |
 | 最多 20 个图片、视频、音频或 3D 请求 | `POST /v1/quotes` |
 
-报价与提交使用相同的模型、输入和参数校验，但不创建 Job、不动用资金，也不锁定价格。仅用于提交的 `max_cost` 和 `webhook_url` 在报价中会被忽略，并列在 `parameter_notices` 中。
+报价会校验模型、输入和参数，不创建 Job、不动用资金，也不锁定价格。`max_cost` 使用最多六位小数的美元字符串，仅用于预估备用渠道，不改变首选估价和 `supply`。报价会忽略 `webhook_url`、格式错误的上限及与旧版 `billing_mode: "actual"` 同传的上限，并在 `parameter_notices` 中说明。上限被忽略时会省略备用渠道预估。提交时无效的上限仍会被拒绝。
 
 ```json
 {
@@ -43,6 +43,7 @@ Yir 把渠道的实际账单照实转给你。渠道实际计了费的每次尝�
 | `official` | 模型原厂的参考价格，仅供对比，不代表会使用官方渠道执行。 |
 | `price_difference_percent` | 可选，与 `official` 的对比，负数表示该渠道低于官方价。 |
 | `supply.available` | 当前没有渠道能执行此请求时为 `false`，并带有 `issues: ["no_matching_supply"]`。 |
+| `fallback` | 可选的[备用渠道预估](/zh/docs/concepts/routing#提交前检查备用渠道)，说明是否启用切换、能否切换、受限原因和可估算时的最低预算。 |
 
 早期版本还会返回 `max`、`single_attempt_upper_bound`、`has_verifiable_upper_bound` 和 `supply.requires_max_cost`，这些字段已移除；原来读 `max` 的请改读 `primary`。
 

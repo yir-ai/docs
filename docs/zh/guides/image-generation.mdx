@@ -104,7 +104,7 @@ Seedream 5.5 可以把一张图拆成底图和若干独立的 PNG 图层。把 `
 
 ## 提交与获取结果
 
-1. 可选：用相同请求体（`max_cost` 和 `webhook_url` 会被忽略）调用 `POST /v1/images/quotes` 报价。
+1. 可选。将相同请求发到 `POST /v1/images/quotes`，可带 `max_cost` [预估备用渠道](/zh/docs/concepts/routing#提交前检查备用渠道)。报价忽略 `webhook_url`。
 2. 携带必填的 `Idempotency-Key` Header 提交到 `POST /v1/images/generations`。
 3. 轮询 `GET /v1/jobs/{id}/status`，或等待 Webhook。
 4. 读取 `GET /v1/jobs/{id}`，下载 `result.files[].url`。每个文件带有 `media_type`，已知时还有 `width` 和 `height`。

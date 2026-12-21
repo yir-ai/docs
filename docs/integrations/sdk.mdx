@@ -44,6 +44,7 @@ const request: StandardImageGenerationRequest = {
   model: "openai/gpt-image-2",
   input: { type: "text", prompt: "A quiet observatory above a sea of clouds" },
   parameters: { resolution: "1K", aspect_ratio: "1:1", n: 1 },
+  // max_cost: "0.14",  Optional, use your approved cap
 };
 
 const quote = await client.quoteImage(request);
@@ -51,9 +52,11 @@ if (!quote.supply.available) {
   throw new Error("No supply for this request");
 }
 console.log(quote.primary.amount); // estimate, not a ceiling
+if (quote.fallback && !quote.fallback.available) {
+  console.log(quote.fallback.reason, quote.fallback.minimum_budget);
+}
 
 // Persist the request and key before submitting so you can recover.
-// Optional: add max_cost to cap the Job's charge.
 const saved = { request, idempotencyKey: crypto.randomUUID() };
 
 const job = await client.submitImage(saved.request, saved.idempotencyKey);
@@ -80,6 +83,9 @@ request := yir.GenerationRequest{
 	Parameters: map[string]any{"resolution": "1K", "aspect_ratio": "1:1", "n": 1},
 }
 
+// Optional: preview and submit with the same approved cap.
+// capUSD := "0.14"
+// request.MaxCost = &capUSD
 quote, err := client.QuoteImage(ctx, request)
 if err != nil {
 	return err
@@ -87,9 +93,11 @@ if err != nil {
 if !quote.Supply.Available {
 	return errors.New("no supply for this request")
 }
+if f := quote.Fallback; f != nil && !f.Available {
+	fmt.Println(f.Reason)
+}
 
 // Persist the request and key before submitting so you can recover.
-// Optional: set MaxCost to cap the Job's charge.
 saved := yir.SubmitRequest{GenerationRequest: request}
 key := "order-123-image-1"
 
@@ -134,6 +142,8 @@ The Go snippet is the body of a function returning `error`, importing `context`,
 In TypeScript, `uploadFile`, `createAndUploadFile`, `waitForFileReady`, and `pollJob` are functions exported from `@yir-ai/sdk/server`, not client methods. Pass the client as the first argument, for example `createAndUploadFile(client, metadata, data, key)`. In Go they are client methods. See [Input files](/docs/guides/input-files#with-an-sdk).
 
 ## Behavior to know
+
+- **[Fallback preview](/docs/concepts/routing#check-fallback-before-submitting)**. Use `max_cost` and `quote.fallback` in TypeScript or `GenerationRequest.MaxCost` and `quote.Fallback` in Go. Single and batch quotes support both. Older servers or clients may omit the preview. The existing Go `SubmitRequest.MaxCost` still works. If both fields are set, use the same string.
 
 - **Idempotency keys.** The API requires a key on every generation request. If you omit the key argument, the SDK generates a random one for that call, which protects only that single HTTP call; calling again without a key can create another billable Job. Pass your own persisted key, and reuse it with the exact request to recover after a crash or an unknown outcome. Within one call, network failures and 502/503/504 are retried up to three times with the same body and key; a Job that ended in failure is never resubmitted.
 - **Unknown outcomes.** A submit that still fails after an attempt with an unknown outcome raises `YirSubmissionUncertainError` (TypeScript) or contains `*SubmissionUncertainError` (Go): a billed Job may exist, so resubmit the exact request with its idempotency key. Only when `isSubmissionNotAccepted` / `SubmissionNotAccepted` returns true is it safe to release your own reservation or refund your user.

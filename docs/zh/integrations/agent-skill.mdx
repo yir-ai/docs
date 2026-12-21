@@ -69,6 +69,8 @@ node ~/.claude/skills/yir/scripts/yir.mjs image -m openai/gpt-image-2 --prompt "
 node ~/.claude/skills/yir/scripts/yir.mjs video -m bytedance/seedance-2.0-mini --prompt "waves at night" -p duration=5
 ```
 
+给 `quote` 加上 `--max-cost 0.14` 可预估该上限下是否有备用渠道。确认前检查 `fallback.available`、`fallback.reason` 和 `fallback.minimum_budget`，生成时使用已同意的上限。缺少预估表示未知。
+
 结果默认保存到 `./yir-output`，每个结果旁附一个 `.json` 文件，记录提示词、参数、渠道、Job ID 和费用。运行 `node ~/.claude/skills/yir/scripts/yir.mjs --help` 查看全部命令，包括 `models`、`quote` 和 `job <id> --wait --download`。
 
 ## 从 fal 迁移代码
