@@ -99,7 +99,7 @@ For `google/veo-3.1-generate-001`, first-frame `image` mode may omit `input.prom
 
 Yir's Seedance defaults differ from ByteDance's: when omitted, `resolution` is `480p` (`720p` for Seedance 2.5) instead of `720p`, `duration` is `4` seconds (`5` for 2.0 Fast and 2.0 Mini) instead of `5` or model-chosen, `aspect_ratio` is `16:9` instead of `adaptive` (Seedance 2.5 with a first frame uses `auto`), and `generate_audio` is `false` instead of `true`. Set these parameters explicitly if you relied on ByteDance's defaults. The upstream `duration: -1` value is not accepted directly. Seedance 2.5 reference-video edits can use Yir's `duration: "auto"` with `aspect_ratio: "auto"`; other input modes retain fixed durations. `camera_fixed`, `draft`, `service_tier` and `priority` are not available on any Seedance model.
 
-Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation use 16:9, and image generation follows the first frame. See [the model notes](/docs/models/bytedance/seedance-2-5#native-4k) for playback and billing details.
+Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation accept every listed aspect ratio, and image generation follows the first frame. See [the model notes](/docs/models/bytedance/seedance-2-5#native-4k) for playback and billing details.
 
 | Model | Parameter or feature | ByteDance API | Yir |
 | --- | --- | --- | --- |

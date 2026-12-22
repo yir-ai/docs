@@ -53,6 +53,6 @@ Quote 接受公开 HTTPS 参考视频 URL，但不会下载素材。设置 `dura
 
 ## 原生 4K
 
-经 APIMart 或 KIE 调用时，将 `parameters.resolution` 设为 `"4K"`。文生和参考生使用 `aspect_ratio: "16:9"`。图生使用 `auto` 并跟随首帧。需要横屏时请提供 16:9 的首帧。
+经 APIMart 或 KIE 调用时，将 `parameters.resolution` 设为 `"4K"`。文生和参考生可用的 `aspect_ratio` 与低分辨率相同，各画幅的 4K 秒价也相同。图生使用 `auto` 并跟随首帧。需要横屏时请提供 16:9 的首帧。
 
 原生输出采用 10-bit HEVC 编码。用于浏览器预览或后期编辑时，请确认播放器支持 HEVC。带参考视频时，估价计入输入和输出时长。报价可以用已就绪的 `file_id`，也可在 URL 引用中声明时长。最终按所用渠道的任务实扣结算。

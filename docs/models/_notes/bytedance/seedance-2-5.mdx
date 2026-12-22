@@ -53,6 +53,6 @@ All modes accept `parameters.resolution: "1080p"` at the model level. Quote the 
 
 ## Native 4K
 
-Set `parameters.resolution` to `"4K"` for APIMart or KIE. Text and reference generation use `aspect_ratio: "16:9"`. Image-to-video uses `auto` and follows the first frame. Use a 16:9 first frame for landscape output.
+Set `parameters.resolution` to `"4K"` for APIMart or KIE. Text and reference generation accept the same `aspect_ratio` values as the lower resolutions, at the same 4K price per second. Image-to-video uses `auto` and follows the first frame. Use a 16:9 first frame for landscape output.
 
 The native output uses 10-bit HEVC. Check playback support before using it in a browser or editing workflow. With reference video, the estimate includes input and output seconds. Use a ready `file_id` or declare the video's duration for a URL quote. Final charges follow the selected channel's task bill.
