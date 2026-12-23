@@ -1,6 +1,6 @@
 ## 选择输入方式
 
-`bytedance/seedance-2.6-flash` 支持 720p 和 1080p。默认生成 5 秒、720p 的同步有声视频，新片时长可选 4–30 整秒。需要 4K 时请用 [Seedance 2.6](/zh/docs/models/bytedance/seedance-2-6)。
+`bytedance/seedance-2.6-flash` 支持 480p、720p 和 1080p。默认生成 5 秒、720p 的同步有声视频，新片时长可选 4–30 整秒。需要 4K 时请用 [Seedance 2.6](/zh/docs/models/bytedance/seedance-2-6)。
 
 - 文生和普通参考生成默认画幅为 `16:9`。首帧或首尾帧生成时，省略 `aspect_ratio` 或填 `auto`，画幅跟随首帧。
 - 混合参考时，将 `input.type` 和 `parameters.task_type` 都设为 `reference`。最多可用 10 张图片、5 段视频和 5 段音频，也可以只用音频。视频和音频每段至少 2 秒，两类素材分别合计不超过 30 秒。NanoAPI 最多收 3 段视频，支持 `aspect_ratio: "auto"`。KIE 也支持 `auto`。

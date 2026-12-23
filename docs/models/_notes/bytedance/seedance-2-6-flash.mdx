@@ -1,6 +1,6 @@
 ## Choose an input
 
-Use `bytedance/seedance-2.6-flash` for 720p or 1080p video. The defaults are 720p, 5 seconds and synchronized audio. For a new clip, choose 4–30 whole seconds. Use [Seedance 2.6](/docs/models/bytedance/seedance-2-6) for 4K.
+Use `bytedance/seedance-2.6-flash` for 480p, 720p or 1080p video. The defaults are 720p, 5 seconds and synchronized audio. For a new clip, choose 4–30 whole seconds. Use [Seedance 2.6](/docs/models/bytedance/seedance-2-6) for 4K.
 
 - For text or mixed references the default aspect ratio is `16:9`. For a first frame or a first and last frame, omit `aspect_ratio` or set it to `auto`.
 - For mixed references, set `input.type` to `reference` and `parameters.task_type` to `reference`. You can combine up to 10 images, 5 videos and 5 audio clips or use audio alone. Each video or audio clip must be at least 2 seconds. Videos and audio each have a separate 30-second total limit. NanoAPI accepts up to 3 videos and supports `aspect_ratio: "auto"`. KIE also supports `auto`.
