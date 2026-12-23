@@ -2659,7 +2659,7 @@
           "prompt",
           "references"
         ],
-        "description": "上传原曲翻唱（仅 Suno，即模型合同声明 reference 输入方式的模型）：保留一首原曲的旋律，按提示词描述的风格重新演绎。歌词规则与文本输入相同：传 lyrics、parameters.lyrics_optimizer 或 parameters.instrumental。",
+        "description": "一段来源录音加提示词，用于模型合同声明了 reference 输入方式的模型。Suno 歌曲模型用它翻唱：保留原曲旋律，按提示词描述的风格重新演绎，歌词规则与文本输入相同（传 lyrics、parameters.lyrics_optimizer 或 parameters.instrumental）。HeyGen Voice 1 等文字转语音模型用录音里的声音朗读提示词，不接受歌词和预设音色，也不保存音色。请只使用你有权使用的声音录音。",
         "properties": {
           "type": {
             "type": "string",
@@ -2670,7 +2670,7 @@
             "minLength": 1,
             "maxLength": 10000,
             "pattern": "\\S",
-            "description": "翻唱的风格，例如曲风、乐器和人声。各模型的长度上限见模型合同（Suno 为 1000）。"
+            "description": "翻唱时填风格，例如曲风、乐器和人声；文字转语音时填要朗读的原文。各模型的长度上限见模型合同（Suno 为 1000，HeyGen Voice 1 为 5000）。"
           },
           "lyrics": {
             "type": "string",
@@ -2683,7 +2683,7 @@
             "type": "array",
             "minItems": 1,
             "maxItems": 1,
-            "description": "恰好一首原曲，角色为 reference_audio，时长不超过 8 分钟。",
+            "description": "恰好一个文件，角色为 reference_audio：翻唱时为不超过 8 分钟的原曲；文字转语音时为单人录音（约 1 分钟的清晰人声效果较好，HeyGen Voice 1 只取前 3 分钟）。",
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -2752,7 +2752,7 @@
             "minLength": 1,
             "maxLength": 128,
             "pattern": "^[A-Za-z0-9][A-Za-z0-9 _().\\-]{0,127}$",
-            "description": "仅文字转语音模型：模型的预设音色 ID（例如 MiniMax 系统音色 Chinese (Mandarin)_News_Anchor，或 ElevenLabs 音色 ID）。省略时用模型默认音色；音色不影响价格。"
+            "description": "仅文字转语音模型：模型的预设音色 ID（例如 MiniMax 系统音色 Chinese (Mandarin)_News_Anchor、ElevenLabs 音色 ID，或 HeyGen 预设名 Nadine）。省略时用模型默认音色；音色不影响价格。input.type 为 reference 时音色取自 reference_audio，不要传本参数。"
           }
         }
       },
@@ -3725,7 +3725,7 @@
           "voice": {
             "type": "string",
             "minLength": 1,
-            "description": "仅文字转语音：解析后的预设音色 ID。"
+            "description": "仅文字转语音：解析后的预设音色 ID。输入方式为 reference 时音色取自录音，不返回本字段。"
           },
           "n": {
             "type": "integer",

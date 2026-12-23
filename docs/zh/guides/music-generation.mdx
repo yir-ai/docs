@@ -10,7 +10,7 @@ description: 使用 Yir Standard API 生成歌曲、纯音乐、音效和文字�
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
 | `model` | 是 | 音乐、音效或文字转语音模型，例如 `minimax/music-2.6`。见[模型与参数](/zh/docs/models)。 |
-| `input` | 是 | `{ "type": "text", "prompt": ..., "lyrics": ... }`。`prompt` 描述风格、情绪和使用场景，或描述声音。`lyrics` 各行用 `\n` 分隔。长度上限因模型而异。Suno 还接受 `reference` 输入，用于[上传原曲翻唱](#上传原曲翻唱)。 |
+| `input` | 是 | `{ "type": "text", "prompt": ..., "lyrics": ... }`。`prompt` 描述风格、情绪和使用场景，或描述声音。`lyrics` 各行用 `\n` 分隔。长度上限因模型而异。Suno 还接受 `reference` 输入，用于[上传原曲翻唱](#上传原曲翻唱)；HeyGen Voice 1 用它[以录音里的声音朗读](#用录音里的声音朗读)。 |
 | `parameters` | 否 | 只接受模型合同声明的参数：`instrumental` 和 `lyrics_optimizer`（默认 `false`）、按时长计价模型的 `duration`，以及 `n`（`1`，Suno 为 `2`）。 |
 | `max_cost` | 否 | 可选，Job 的美元费用上限，见[计费](/zh/docs/concepts/billing#设置支出上限)。 |
 | `routing` | 否 | 见[路由](/zh/docs/concepts/routing)。 |
@@ -30,7 +30,7 @@ Suno 没有官方 API，Yir 经第三方渠道非官方接入 Suno 系列模型�
 
 ## 上传原曲翻唱
 
-Suno v6 与 v6.1 系列可以翻唱你提供的歌曲：保留原曲旋律，按提示词描述的风格重新演绎。传 `input.type: "reference"`，并给出恰好一段 `reference_audio`（[Files API](/zh/docs/guides/input-files) 的 `file_id` 或公开 HTTPS `url`，不超过 8 分钟）。歌词规则与上文相同：传新的 `lyrics`、设置 `lyrics_optimizer: true` 或设置 `instrumental: true`。翻唱每次返回两首，价格与基础生成相同。其他音频模型的 reference 输入返回 `400 YIR_INVALID_REQUEST`。
+Suno v6 与 v6.1 系列可以翻唱你提供的歌曲：保留原曲旋律，按提示词描述的风格重新演绎。传 `input.type: "reference"`，并给出恰好一段 `reference_audio`（[Files API](/zh/docs/guides/input-files) 的 `file_id` 或公开 HTTPS `url`，不超过 8 分钟）。歌词规则与上文相同：传新的 `lyrics`、设置 `lyrics_optimizer: true` 或设置 `instrumental: true`。翻唱每次返回两首，价格与基础生成相同。HeyGen Voice 1 用同样的输入[以录音里的声音朗读](#用录音里的声音朗读)，其他音频模型的 reference 输入返回 `400 YIR_INVALID_REQUEST`。
 
 ```json
 {
@@ -67,6 +67,25 @@ Suno v6 与 v6.1 系列可以翻唱你提供的歌曲：保留原曲旋律，按
   "parameters": { "voice": "Chinese (Mandarin)_News_Anchor" }
 }
 ```
+
+[HeyGen Voice 1](/zh/docs/models/heygen/heygen-voice-1) 和更快、更便宜的 [Voice 1 Turbo](/zh/docs/models/heygen/heygen-voice-1-turbo)（最多 5000 字符）用法相同，提供 24 种预设音色，例如 `Nadine`，交付 WAV。默认音色是 `Jonah`，不在清单内的名称返回 `400 YIR_INVALID_REQUEST`。
+
+### 用录音里的声音朗读
+
+HeyGen Voice 1 与 Voice 1 Turbo 还可以使用你提供的录音里的声音。传 `input.type: "reference"`，并给出恰好一段 `reference_audio`（[Files API](/zh/docs/guides/input-files) 的 `file_id` 或公开 HTTPS `url`），不传 `voice`。价格与预设音色相同。
+
+```json
+{
+  "model": "heygen/heygen-voice-1",
+  "input": {
+    "type": "reference",
+    "prompt": "清晨六点，城市还没有完全醒来。",
+    "references": [{ "role": "reference_audio", "file_id": "file_..." }]
+  }
+}
+```
+
+约 1 分钟、只有一个人说话的清晰录音效果较好，模型只取前 3 分钟。请传 MP3 或 WAV。Yir 不保存音色，也不返回音色 ID，每次请求都要带上录音。请只使用你有权使用的声音。
 
 ## 报价、提交与获取结果
 

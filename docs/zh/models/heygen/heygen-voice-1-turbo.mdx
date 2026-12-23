@@ -1,0 +1,71 @@
+---
+title: "HeyGen Voice 1 Turbo"
+description: "HeyGen Voice 1 的快速低价版，同样支持 24 个预设音色和用一段单人录音的声音朗读"
+seo:
+  title: "HeyGen Voice 1 Turbo API 文档：参数与调用示例"
+  description: "HeyGen Voice 1 Turbo API 文档：模型 ID heygen/heygen-voice-1-turbo、输入模式、参数取值与默认值，附请求示例。HeyGen Voice 1 的快速低价版，同样支持 24 个预设音色和用一段单人录音的声音朗读。"
+---
+
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/ */}
+
+| 模型 ID | 别名 | 接口 |
+| --- | --- | --- |
+| `heygen/heygen-voice-1-turbo` | `heygen-voice-1-turbo`、`heygen-voice-turbo` | [音频生成](/zh/docs/guides/music-generation#文字转语音) |
+
+## 输入模式
+
+| 模式 | 参考数量 | 参考角色 |
+| --- | --- | --- |
+| `text` 纯文本 | — | — |
+| `reference` 参考素材 | 1 | `reference_audio` |
+
+提示词上限：5000 个字符，超出时返回 400。
+
+## 参数
+
+| 参数 | 说明 | 取值 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `voice` | 音色：预设音色名称。要用其他声音，改传 input.type=reference 并附一段 reference_audio 录音。 | `Jonah`、`Nadine`、`Tabitha`、`Soren`、`Elowen`、`Vincent`、`Jocelyn`、`Marielle`、`Corinne`、`Lucian`、`Kieran`、`Hugh`、`Noelle`、`Bram`、`Ewan`、`Iona`、`Cecily`、`Simon`、`Weston`、`Felicity`、`Gareth`、`Rory`、`Meredith`、`Sabrina` | `Jonah` | 否 |
+| `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
+
+## 示例
+
+`text` 输入：
+
+```json
+{
+  "model": "heygen/heygen-voice-1-turbo",
+  "input": {
+    "type": "text",
+    "prompt": "Good morning. The city is still waking up."
+  },
+  "parameters": {
+    "voice": "Jonah",
+    "n": 1
+  }
+}
+```
+
+`reference` 输入：
+
+```json
+{
+  "model": "heygen/heygen-voice-1-turbo",
+  "input": {
+    "type": "reference",
+    "prompt": "Good morning. The city is still waking up.",
+    "references": [
+      {
+        "role": "reference_audio",
+        "file_id": "file_..."
+      }
+    ]
+  },
+  "parameters": {
+    "voice": "Jonah",
+    "n": 1
+  }
+}
+```
+
+完整合同以 `GET /v1/models/heygen/heygen-voice-1-turbo?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
