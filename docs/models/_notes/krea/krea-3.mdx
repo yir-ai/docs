@@ -1,3 +1,3 @@
-Krea 3 edits one image or combines up to eight references. The order of the references in the request defines the numbered image tags in the prompt. The route returns one PNG at 1K or 2K and uses fal's medium reasoning.
+Krea 3 generates an image from text, edits one image or combines up to eight references. The order of the references in the request defines the numbered image tags in the prompt. Every channel returns one PNG at 1K or 2K with medium reasoning.
 
-fal bills output and processed reference pixels at $0.025 per 1024×1024 pixels, with each reference capped at the output pixel count. Read `primary_estimate` for the task budget based on those caps. fal Billing Events reports the final amount charged per task.
+On fal, each output costs $0.03 at 1K or $0.06 at 2K. Each reference adds $0.02 when it has at most 1024×1024 pixels, or $0.07 when it is larger. WaveSpeed bills $0.03 per 1024×1024 output pixels and charges each reference at the output size. `primary_estimate` uses the measured size of your references; if any size is unknown when you request a quote, it assumes the larger rate for all of them. You pay the amount the channel reports for the task.
