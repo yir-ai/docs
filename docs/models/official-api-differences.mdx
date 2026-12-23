@@ -103,7 +103,7 @@ Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation 
 
 | Model | Parameter or feature | ByteDance API | Yir |
 | --- | --- | --- | --- |
-| `bytedance/seedance-2.0-fast`, `-2.0-mini`, `-2.5` | `return_last_frame` | Available. | Yir exposes it on `bytedance/seedance-2.0` and `bytedance/seedance-2.5-flash`. |
+| `bytedance/seedance-2.0-fast`, `-2.0-mini`, `-2.5` | `return_last_frame` | Available. | Yir exposes it on `bytedance/seedance-2.0`, `-2.5-flash`, `-2.6` and `-2.6-flash`. |
 | `bytedance/seedance-2.0` | `resolution` | Up to `4k`. | Up to `4K`; `4K` runs on the APIMart standard, KIE and fal channels only. |
 | `bytedance/seedance-2.0-fast`, `-2.0-mini` | `aspect_ratio` | Includes `adaptive`. | Fixed ratios only. |
 | `bytedance/seedance-2.0`, `-2.0-fast`, `-2.0-mini` | Reference video and audio duration | Each clip 2–15 seconds, at most 15 seconds in total per type. | Same limits, checked on measured durations: Quote and Submit reject uploaded files that exceed them with `YIR_INVALID_REQUEST` on `input.references[i]`, and URL references fail after import, before any upstream submission. |
@@ -132,7 +132,7 @@ Where Alibaba defaults to `1080P` (Wan 2.6, Wan 2.7, Wan 3.0, HappyHorse 1.1) Yi
 | `alibaba/wan-2.6` | `shot_type`, `audio_url` | Available. | Not available. |
 | `alibaba/wan-2.7` | Image to video (first frame, first and last frame, continuation) | Available, with optional `driving_audio`. | First frame or first and last frame, with optional driving audio as `reference_audio`; continuation (`first_clip`) is not available. |
 | `alibaba/wan-2.7` | `reference_voice` (reference to video), `audio_url` (text to video) | Available. | Not available. |
-| `alibaba/wan-2.7-image`, `-image-pro` | Image editing | 0 to 9 input images. | 1 to 9 reference images, with one output in 1K or 2K (default 2K). The aspect ratio follows the last reference image. |
+| `alibaba/wan-2.7-image`, `-image-pro` | Image editing | 0 to 9 input images. | 1 to 9 reference images, with one output in 1K or 2K (default 2K). The aspect ratio follows the last reference image unless you choose one of 7 ratios. |
 | `alibaba/wan-2.7-image`, `-image-pro` | Image sets, `color_palette`, `bbox_list`, custom sizes | Available. | Unavailable. For text input, `wan-2.7-image` defaults to `1K`. |
 | `alibaba/wan-3.0` | `duration` | Any integer from 2 to 30, or `-1` for model-chosen. | Any integer from 2 to 30; model-chosen length is not available because a fixed length is needed to quote the price. |
 | `alibaba/wan-3.0` | `aspect_ratio` | Includes `21:9`; default `adaptive`. | No `21:9`; default `16:9` (`adaptive` is available). |
@@ -151,8 +151,8 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | `bfl/flux-3.1-video`, `bfl/flux-3.1-video-fast` | Mode and duration | Select quality or speed with `mode`. Duration can be automatic. | Choose Quality or Fast by model ID. Duration is 5–20 seconds and defaults to 5. First-frame and mixed reference inputs are separate modes. |
 | `bfl/flux-2-flex` | Editing with up to 8 input images | Available. | 1 to 8 reference images, with one square 1MP output. |
 | `bfl/flux-2-flex` | `steps`, `guidance`, `prompt_upsampling` | Available. | Not available. |
-| `bfl/flux-2-flex`, `bfl/flux-2-pro` | Size | Up to 4 MP. | `1MP` with 5 ratios for text input. FLUX.2 Flex editing uses `1:1`. On BFL models whose only tier is `1MP`, `resolution: "1K"` is accepted as `1MP`. |
-| `bfl/flux-2-max` | Size, editing | Up to 4 MP, editing with up to 8 input images. | One `1MP` output at `1:1`. Editing accepts 1 to 8 reference images. |
+| `bfl/flux-2-flex`, `bfl/flux-2-pro` | Size | Up to 4 MP. | `1MP` with 5 ratios for text input and editing. On BFL models whose only tier is `1MP`, `resolution: "1K"` is accepted as `1MP`. |
+| `bfl/flux-2-max` | Size, editing | Up to 4 MP, editing with up to 8 input images. | One output in 5 ratios. Text input supports `1MP` to `4MP`. Editing uses `1MP` and accepts 1 to 8 reference images. |
 | `bfl/flux-2-pro`, `bfl/flux-2-max` | `disable_pup` | Turns prompt upsampling off. | Not available; upsampling stays on. |
 | `bfl/flux-kontext-pro` | `aspect_ratio` | Any ratio from 21:9 to 9:21; edits keep the input's shape when omitted. | 9 preset ratios; default `1:1`. |
 | `bfl/flux-kontext-pro`, `bfl/flux-pro-1.1`, `bfl/flux-pro-1.1-ultra` | `prompt_upsampling` | Available. | Not available. |

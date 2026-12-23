@@ -72,7 +72,7 @@ check('seedance-2.5 text resolution includes 4K', sameSet(vals(s25, 'resolution'
 for (const mode of ['text', 'image', 'reference']) check('seedance-2.5 ' + mode + ' resolution 480p/720p/1080p/4K', sameSet(vals(s25, 'resolution', mode), ['480p', '720p', '1080p', '4K']), vals(s25, 'resolution', mode))
 check('seedance-2.5 audio-only references allowed, up to 10 audio', !C(s25, 'reference')?.required_any_reference_roles && C(s25, 'reference')?.reference_counts_by_role?.reference_audio?.maximum === 10, C(s25, 'reference'))
 const withLastFrame = c.models.filter(m => m.operations.some(o => o.parameters.some(p => p.name === 'return_last_frame'))).map(m => m.id)
-check('return_last_frame on Seedance 2.0 and Seedance 2.5 Flash', eq(withLastFrame, ['bytedance/seedance-2.0', 'bytedance/seedance-2.5-flash']), withLastFrame)
+check('return_last_frame on Seedance 2.0, 2.5 Flash, 2.6 and 2.6 Flash', eq(withLastFrame, ['bytedance/seedance-2.0', 'bytedance/seedance-2.5-flash', 'bytedance/seedance-2.6', 'bytedance/seedance-2.6-flash']), withLastFrame)
 check('seedance-2.0 resolution up to 4K', sameSet(vals('bytedance/seedance-2.0', 'resolution'), ['480p', '720p', '1080p', '4K']), vals('bytedance/seedance-2.0', 'resolution'))
 for (const s of ['seedance-2.0-fast', 'seedance-2.0-mini']) {
   const id = 'bytedance/' + s
@@ -103,7 +103,7 @@ check('wan-2.6 duration 5..15 (text)', Math.min(...(vals(w26, 'duration') ?? [P(
 check('wan-2.6 references: 5 or 10', sameSet(vals(w26, 'duration', 'reference'), [5, 10]), vals(w26, 'duration', 'reference'))
 check('wan-2.6 res 720p/1080p; text 16:9/9:16/1:1', sameSet(vals(w26, 'resolution'), ['720p', '1080p']) && sameSet(vals(w26, 'aspect_ratio'), ['16:9', '9:16', '1:1']), [vals(w26, 'resolution'), vals(w26, 'aspect_ratio')])
 check('wan-2.7 image, text and reference', eq(modes('alibaba/wan-2.7'), ['image', 'reference', 'text']), modes('alibaba/wan-2.7'))
-for (const w of ['alibaba/wan-2.7-image', 'alibaba/wan-2.7-image-pro']) check(`${w} editing: 1–9 references, automatic ratio and 2K default`, sameSet(modes(w), ['image', 'text']) && C(w, 'image')?.min_references === 1 && C(w, 'image')?.max_references === 9 && sameSet(vals(w, 'aspect_ratio', 'image'), ['auto']) && sameSet(vals(w, 'resolution', 'image'), ['1K','2K']) && def(w, 'resolution', 'image') === '2K', C(w, 'image'))
+for (const w of ['alibaba/wan-2.7-image', 'alibaba/wan-2.7-image-pro']) check(`${w} editing: 1–9 references, automatic or 7 fixed ratios and 2K default`, sameSet(modes(w), ['image', 'text']) && C(w, 'image')?.min_references === 1 && C(w, 'image')?.max_references === 9 && sameSet(vals(w, 'aspect_ratio', 'image'), ['auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3']) && def(w, 'aspect_ratio', 'image') === 'auto' && sameSet(vals(w, 'resolution', 'image'), ['1K','2K']) && def(w, 'resolution', 'image') === '2K', C(w, 'image'))
 check('wan-2.7-image default 1K', def('alibaba/wan-2.7-image', 'resolution') === '1K', def('alibaba/wan-2.7-image', 'resolution'))
 const w30 = 'alibaba/wan-3.0'
 check('wan-3.0 duration 2..30', P(w30, 'duration')?.minimum === 2 && P(w30, 'duration')?.maximum === 30, P(w30, 'duration'))
@@ -112,7 +112,7 @@ check('wan-3.0 generate_audio default false', def(w30, 'generate_audio') === fal
 check('wan-3.0 references: images, videos and audio', sameSet(C(w30, 'reference')?.allowed_reference_roles ?? [], ['reference_image', 'reference_video', 'reference_audio']), C(w30, 'reference')?.allowed_reference_roles)
 check('z-image-turbo default 1K 1:1, 7 ratios', def('alibaba/z-image-turbo', 'resolution') === '1K' && def('alibaba/z-image-turbo', 'aspect_ratio') === '1:1' && vals('alibaba/z-image-turbo', 'aspect_ratio').length === 7, vals('alibaba/z-image-turbo', 'aspect_ratio'))
 // BFL / Prodia
-for (const f of ['bfl/flux-2-flex', 'bfl/flux-2-max']) check(`${f} square 1MP editing with up to 8 images`, sameSet(modes(f), ['image', 'text']) && C(f, 'image')?.max_references === 8 && sameSet(vals(f, 'resolution', 'image'), ['1MP']) && sameSet(vals(f, 'aspect_ratio', 'image'), ['1:1']), C(f, 'image'))
+for (const f of ['bfl/flux-2-flex', 'bfl/flux-2-max']) check(`${f} 1MP editing in 5 ratios with up to 8 images`, sameSet(modes(f), ['image', 'text']) && C(f, 'image')?.max_references === 8 && sameSet(vals(f, 'resolution', 'image'), ['1MP']) && sameSet(vals(f, 'aspect_ratio', 'image'), ['1:1', '4:3', '3:4', '16:9', '9:16']), C(f, 'image'))
 for (const f of ['flux-2-flex', 'flux-2-pro', 'flux-pro-1.1']) check(`${f} 1MP with 5 ratios`, sameSet(vals('bfl/' + f, 'resolution'), ['1MP']) && vals('bfl/' + f, 'aspect_ratio').length === 5, [vals('bfl/' + f, 'resolution'), vals('bfl/' + f, 'aspect_ratio')])
 const klein = 'bfl/flux-2-klein-4b'
 check('Klein 4B defaults and editing', def(klein, 'resolution') === '1MP' && def(klein, 'aspect_ratio') === '1:1' && vals(klein, 'size').includes('1536x1024') && C(klein, 'image').max_references === 4, C(klein, 'image'))
@@ -121,7 +121,7 @@ for (const id of ['bfl/flux-3.1-video', 'bfl/flux-3.1-video-fast']) {
   check(id + ' duration and video inputs', duration.minimum === 5 && duration.maximum === 20 && duration.default === 5 && sameSet(C(id, 'image').allowed_reference_roles, ['first_frame']) && C(id, 'reference').max_references === 8, duration)
 }
 check('Recraft V4.1 raster', eq(modes('recraft/recraft-v4.1'), ['text']) && vals('recraft/recraft-v4.1', 'aspect_ratio').length === 14 && eq(vals('recraft/recraft-v4.1', 'resolution'), ['1K']), modes('recraft/recraft-v4.1'))
-check('flux-2-max 1MP 1:1 text', sameSet(vals('bfl/flux-2-max', 'resolution'), ['1MP']) && sameSet(vals('bfl/flux-2-max', 'aspect_ratio'), ['1:1']), [vals('bfl/flux-2-max', 'resolution'), vals('bfl/flux-2-max', 'aspect_ratio')])
+check('flux-2-max 1MP to 4MP text in 5 ratios', sameSet(vals('bfl/flux-2-max', 'resolution'), ['1MP', '2MP', '3MP', '4MP']) && sameSet(vals('bfl/flux-2-max', 'aspect_ratio'), ['1:1', '4:3', '3:4', '16:9', '9:16']), [vals('bfl/flux-2-max', 'resolution'), vals('bfl/flux-2-max', 'aspect_ratio')])
 check('flux-kontext-pro 9 ratios default 1:1', vals('bfl/flux-kontext-pro', 'aspect_ratio').length === 9 && def('bfl/flux-kontext-pro', 'aspect_ratio') === '1:1', vals('bfl/flux-kontext-pro', 'aspect_ratio'))
 check('flux-pro-1.1 text only', eq(modes('bfl/flux-pro-1.1'), ['text']), modes('bfl/flux-pro-1.1'))
 check('flux-pro-1.1-ultra 5 ratios default 1:1, has 2K', vals('bfl/flux-pro-1.1-ultra', 'aspect_ratio').length === 5 && def('bfl/flux-pro-1.1-ultra', 'aspect_ratio') === '1:1' && vals('bfl/flux-pro-1.1-ultra', 'resolution').includes('2K'), [vals('bfl/flux-pro-1.1-ultra', 'aspect_ratio'), vals('bfl/flux-pro-1.1-ultra', 'resolution')])

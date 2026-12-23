@@ -30,6 +30,7 @@ seo:
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `text` 模式。 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9` | `16:9` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `image` 模式。 | `auto` | `auto` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `reference` 模式。 | `16:9`、`9:16`、`4:3`、`3:4`、`1:1`、`21:9`、`auto` | `16:9` | 否 |
+| `return_last_frame` | 返回尾帧：由支持的供应渠道返回视频最后一帧图片。 | `false`、`true` | `false` | 否 |
 | `generate_audio` | 生成音频：随视频生成原生音频。 | `false`、`true` | `true` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
 | `task_type` | 任务类型：auto 和 reference 使用图片、视频或音频参考生成新片。edit 编辑一段 4–30 秒的视频，时长和画幅跟随原片。extend 续写一段视频，只返回新增部分。编辑和续写时请省略 aspect_ratio 或填 auto。 仅 `reference` 模式。 | `auto`、`reference`、`edit`、`extend` | `auto` | 否 |
@@ -49,6 +50,7 @@ seo:
     "duration": 5,
     "resolution": "720p",
     "aspect_ratio": "16:9",
+    "return_last_frame": false,
     "generate_audio": true,
     "n": 1
   }
@@ -74,6 +76,7 @@ seo:
     "duration": 5,
     "resolution": "720p",
     "aspect_ratio": "auto",
+    "return_last_frame": false,
     "generate_audio": true,
     "n": 1
   }
@@ -99,6 +102,7 @@ seo:
     "duration": 5,
     "resolution": "720p",
     "aspect_ratio": "16:9",
+    "return_last_frame": false,
     "generate_audio": true,
     "n": 1,
     "task_type": "auto"

@@ -30,6 +30,7 @@ seo:
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `text`. | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9` | `16:9` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `image`. | `auto` | `auto` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `reference`. | `16:9`, `9:16`, `4:3`, `3:4`, `1:1`, `21:9`, `auto` | `16:9` | No |
+| `return_last_frame` | Return last frame: Return the final video frame as an additional image when supported by the selected supply. | `false`, `true` | `false` | No |
 | `generate_audio` | Generate audio: Generate native audio with the video. | `false`, `true` | `true` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
 | `task_type` | Task type: Use auto or reference to generate a clip from images, videos or audio. Use edit with one 4–30 second video to follow its length and aspect ratio. Use extend with one video to return only the new segment. For edit and extend, omit aspect_ratio or set it to auto. Only in `reference`. | `auto`, `reference`, `edit`, `extend` | `auto` | No |
@@ -49,6 +50,7 @@ seo:
     "duration": 5,
     "resolution": "720p",
     "aspect_ratio": "16:9",
+    "return_last_frame": false,
     "generate_audio": true,
     "n": 1
   }
@@ -74,6 +76,7 @@ seo:
     "duration": 5,
     "resolution": "720p",
     "aspect_ratio": "auto",
+    "return_last_frame": false,
     "generate_audio": true,
     "n": 1
   }
@@ -99,6 +102,7 @@ seo:
     "duration": 5,
     "resolution": "720p",
     "aspect_ratio": "16:9",
+    "return_last_frame": false,
     "generate_audio": true,
     "n": 1,
     "task_type": "auto"

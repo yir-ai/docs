@@ -3,10 +3,11 @@
 `bytedance/seedance-2.6-flash` 支持 720p 和 1080p。默认生成 5 秒、720p 的同步有声视频，新片时长可选 4–30 整秒。需要 4K 时请用 [Seedance 2.6](/zh/docs/models/bytedance/seedance-2-6)。
 
 - 文生和普通参考生成默认画幅为 `16:9`。首帧或首尾帧生成时，省略 `aspect_ratio` 或填 `auto`，画幅跟随首帧。
-- 混合参考时，将 `input.type` 和 `parameters.task_type` 都设为 `reference`。最多可用 10 张图片、5 段视频和 5 段音频，也可以只用音频。视频和音频每段至少 2 秒，两类素材分别合计不超过 30 秒。NanoAPI 最多收 3 段视频，支持 `aspect_ratio: "auto"`。
-- 编辑时将 `task_type` 设为 `edit`，传入一段 4–30 秒的视频。省略时长和画幅，两者跟随原片。NanoAPI 允许附加图片，WaveSpeed 和 EvoLink 允许附加图片和音频。静音编辑可选 NanoAPI 或 EvoLink。
+- 混合参考时，将 `input.type` 和 `parameters.task_type` 都设为 `reference`。最多可用 10 张图片、5 段视频和 5 段音频，也可以只用音频。视频和音频每段至少 2 秒，两类素材分别合计不超过 30 秒。NanoAPI 最多收 3 段视频，支持 `aspect_ratio: "auto"`。KIE 也支持 `auto`。
+- 编辑时将 `task_type` 设为 `edit`，传入一段 4–30 秒的视频。省略时长和画幅，两者跟随原片。NanoAPI 允许附加图片，WaveSpeed、EvoLink 和 KIE 允许附加图片和音频。静音编辑可选 NanoAPI 或 EvoLink。
 - 续写时将 `task_type` 设为 `extend`，只传一段视频。NanoAPI 只返回新增片段。用 `duration` 指定新增秒数，省略 `aspect_ratio`。
+- 需要同时取回最后一帧图片时，将 `return_last_frame` 设为 `true`。只有 KIE 支持，请求会走该渠道。
 
 ## 估算费用
 
-NanoAPI 按输出时长计价，编辑按原片时长计算，金额向上取整到 0.03 美元的整数倍。带视频做普通参考生成时，WaveSpeed 和 EvoLink 都计入输出和输入时长。WaveSpeed 的输入至少按输出秒数的三分之二向上取整，EvoLink 的输入至少按完整输出秒数计费。例如用 4 秒参考片生成 10 秒视频，两者分别按 17 秒和 20 秒计费。报价时传入文件 ID，方便 Yir 按实测时长估算。
+NanoAPI 按输出时长计价，编辑按原片时长计算，金额向上取整到 0.03 美元的整数倍。带视频做普通参考生成时，WaveSpeed 和 EvoLink 都计入输出和输入时长。WaveSpeed 的输入至少按输出秒数的三分之二向上取整，EvoLink 的输入至少按完整输出秒数计费。KIE 同样计入输出和输入时长，没有输入下限。例如用 4 秒参考片生成 10 秒视频，两者分别按 17 秒和 20 秒计费。报价时传入文件 ID，方便 Yir 按实测时长估算。

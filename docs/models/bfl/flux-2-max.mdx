@@ -25,8 +25,9 @@ Prompt limit: 50,000 characters (`image`); longer prompts are rejected with 400.
 
 | Parameter | Description | Values | Default | Required |
 | --- | --- | --- | --- | --- |
-| `resolution` | Resolution: Output resolution. | `1MP` | `1MP` | No |
-| `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1` | `1:1` | No |
+| `resolution` | Resolution: Output resolution. Only in `text`. | `1MP`, `2MP`, `3MP`, `4MP` | `1MP` | No |
+| `resolution` | Resolution: Output resolution. Only in `image`. | `1MP` | `1MP` | No |
+| `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1`, `4:3`, `3:4`, `16:9`, `9:16` | `1:1` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
 
 ## Examples

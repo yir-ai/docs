@@ -105,7 +105,7 @@ Seedance 2.5 可通过 APIMart 和 KIE 生成原生 `4K`。文生与参考生支
 
 | 模型 | 参数或功能 | 字节跳动 API | Yir |
 | --- | --- | --- | --- |
-| `bytedance/seedance-2.0-fast`、`-2.0-mini`、`-2.5` | `return_last_frame` | 支持。 | Yir 在 `bytedance/seedance-2.0` 和 `bytedance/seedance-2.5-flash` 开放该参数。 |
+| `bytedance/seedance-2.0-fast`、`-2.0-mini`、`-2.5` | `return_last_frame` | 支持。 | Yir 在 `bytedance/seedance-2.0`、`-2.5-flash`、`-2.6` 和 `-2.6-flash` 开放该参数。 |
 | `bytedance/seedance-2.0` | `resolution` | 最高 `4k`。 | 最高 `4K`；`4K` 只走 APIMart 标准版、KIE 与 fal 渠道。 |
 | `bytedance/seedance-2.0-fast`、`-2.0-mini` | `aspect_ratio` | 包含 `adaptive`。 | 只有固定比例。 |
 | `bytedance/seedance-2.0`、`-2.0-fast`、`-2.0-mini` | 参考视频与音频时长 | 每段 2–15 秒，同类合计不超过 15 秒。 | 限制相同，按实测时长判断：超限的上传文件在报价与提交时返回 `YIR_INVALID_REQUEST`（字段 `input.references[i]`），URL 素材在导入实测后失败，不会提交到上游。 |
@@ -134,7 +134,7 @@ Seedance 2.5 可通过 APIMart 和 KIE 生成原生 `4K`。文生与参考生支
 | `alibaba/wan-2.6` | `shot_type`、`audio_url` | 支持。 | 不可用。 |
 | `alibaba/wan-2.7` | 图生视频（首帧、首尾帧、续写） | 支持，可带 `driving_audio`。 | 支持首帧或首尾帧，可用 `reference_audio` 传驱动音频；续写（`first_clip`）不可用。 |
 | `alibaba/wan-2.7` | `reference_voice`（参考生视频）、`audio_url`（文生视频） | 支持。 | 不可用。 |
-| `alibaba/wan-2.7-image`、`-image-pro` | 图片编辑 | 0–9 张输入图。 | 接收 1–9 张参考图，输出一张 1K 或 2K 图，默认 2K，画幅跟随最后一张参考图。 |
+| `alibaba/wan-2.7-image`、`-image-pro` | 图片编辑 | 0–9 张输入图。 | 接收 1–9 张参考图，输出一张 1K 或 2K 图，默认 2K。画幅默认跟随最后一张参考图，也可以从 7 种画幅中指定。 |
 | `alibaba/wan-2.7-image`、`-image-pro` | 组图、`color_palette`、`bbox_list`、自定义尺寸 | 支持。 | 不可用。`wan-2.7-image` 文生默认 `1K`。 |
 | `alibaba/wan-3.0` | `duration` | 2–30 之间任意整数，或 `-1` 由模型决定。 | 2–30 之间任意整数；不提供由模型决定的时长，因为报价需要确定的时长。 |
 | `alibaba/wan-3.0` | `aspect_ratio` | 含 `21:9`；默认 `adaptive`。 | 没有 `21:9`；默认 `16:9`（可选 `adaptive`）。 |
@@ -153,8 +153,8 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `bfl/flux-3.1-video`、`bfl/flux-3.1-video-fast` | 模式与时长 | `mode` 选择质量或速度，时长可自动决定。 | 两个模型 ID 分别选择 Quality 或 Fast。时长 5–20 秒，默认 5 秒。首帧和混合参考分开提交。 |
 | `bfl/flux-2-flex` | 最多 8 张输入图的编辑 | 支持。 | 接收 1–8 张参考图，输出一张 1MP 方图。 |
 | `bfl/flux-2-flex` | `steps`、`guidance`、`prompt_upsampling` | 支持。 | 不可用。 |
-| `bfl/flux-2-flex`、`bfl/flux-2-pro` | 尺寸 | 最高 4 MP。 | 文生为 `1MP`，支持 5 种画幅。FLUX.2 Flex 编辑为 `1:1`。只有 `1MP` 档的 BFL 模型也接受 `resolution: "1K"`，按 `1MP` 处理。 |
-| `bfl/flux-2-max` | 尺寸、编辑 | 最高 4 MP，最多 8 张输入图编辑。 | 输出一张 `1MP` `1:1` 图片。编辑接收 1–8 张参考图。 |
+| `bfl/flux-2-flex`、`bfl/flux-2-pro` | 尺寸 | 最高 4 MP。 | 文生和编辑均为 `1MP`，支持 5 种画幅。只有 `1MP` 档的 BFL 模型也接受 `resolution: "1K"`，按 `1MP` 处理。 |
+| `bfl/flux-2-max` | 尺寸、编辑 | 最高 4 MP，最多 8 张输入图编辑。 | 输出一张图片，支持 5 种画幅。文生可选 `1MP` 到 `4MP`；编辑为 `1MP`，接收 1–8 张参考图。 |
 | `bfl/flux-2-pro`、`bfl/flux-2-max` | `disable_pup` | 可关闭提示词扩写。 | 不可用；扩写始终开启。 |
 | `bfl/flux-kontext-pro` | `aspect_ratio` | 21:9 到 9:21 之间任意比例；编辑时省略则保持输入图形状。 | 9 种预设比例；默认 `1:1`。 |
 | `bfl/flux-kontext-pro`、`bfl/flux-pro-1.1`、`bfl/flux-pro-1.1-ultra` | `prompt_upsampling` | 支持。 | 不可用。 |

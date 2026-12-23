@@ -8,8 +8,10 @@ For `input.type` set to `reference`, use `parameters.task_type` to select an ope
 - `edit` follows the source video. Send `duration` and `aspect_ratio` as `auto`. NanoAPI accepts one source video and optional reference images for edits.
 - `extend` generates the next segment. Use `aspect_ratio` set to `auto` and specify the length of the new segment in seconds. NanoAPI accepts one source video without other references for this operation.
 
+KIE accepts one source video for `edit` and `extend`. To also receive the final frame as an image, set `return_last_frame` to `true`. Only KIE supports it, so the request runs on that channel.
+
 ## Estimate the cost
 
-Select `720p`, `1080p` or `4K` in `parameters.resolution`. The default is `720p` with sound. On token-priced channels, reference video changes the rate and adds input tokens to the estimate, subject to a minimum. For a quote with a video URL, supply `duration_seconds` on each video reference or use a measured `file_id`. NanoAPI prices by output duration. For NanoAPI edits, multiply the measured source length by the per-second rate, then round the total up to a multiple of USD 0.03. Final charges use the selected channel’s reported task cost.
+Select `720p`, `1080p` or `4K` in `parameters.resolution`. The default is `720p` with sound. On token-priced channels, reference video changes the rate and adds input tokens to the estimate, subject to a minimum. For a quote with a video URL, supply `duration_seconds` on each video reference or use a measured `file_id`. NanoAPI prices by output duration. KIE prices by output duration, and bills output time plus input time when you send a reference video. For NanoAPI edits, multiply the measured source length by the per-second rate, then round the total up to a multiple of USD 0.03. Final charges use the selected channel’s reported task cost.
 
 When a video would exceed one million output tokens, use `expected_amount` for the estimated cost. The detailed output estimate can be absent even when the route is available. For example, a 6-second 4K video at 16:9 already exceeds this threshold.
