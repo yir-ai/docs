@@ -5,5 +5,5 @@ export default defineMeta({
   title: "Ideogram",
   display: "group",
   collapsed: true,
-  pages: ["ideogram-4-5"],
+  pages: ["ideogram-4-5","ideogram-4-6"],
 });
