@@ -26,6 +26,9 @@ const movedPages: Record<string, string> = {
   "models/nanoapi/genjutsu-1-0": "models/higgsfield/genjutsu/motion-transfer",
   "models/higgsfield/genjutsu-1-0-object-swap": "models/higgsfield/genjutsu/object-swap",
   "models/higgsfield/genjutsu-lite-1-0": "models/higgsfield/genjutsu-light/object-swap",
+  "models/higgsfield/genjutsu-1-0-motion-transfer": "models/higgsfield/genjutsu/motion-transfer",
+  "models/higgsfield/genjutsu-light-1-0-object-swap": "models/higgsfield/genjutsu-light/object-swap",
+  "reference/music/submit-music-generation": "reference/audio/submit-music-generation",
   // Retired models send readers to their successors.
 };
 
