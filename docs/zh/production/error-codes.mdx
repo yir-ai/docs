@@ -216,7 +216,7 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 Job 被内容安全检测拒绝：Yir 在提交前对提示词和参考图的检测、渠道对提示词、参考图或生成结果的审核，或 Yir 对生成结果的检测（见[内容安全](/zh/docs/concepts/task-lifecycle#内容安全)）。渠道未计费的拒绝会先再试最多两个渠道（见[内容拒绝](/zh/docs/concepts/routing#内容拒绝)），其余拒绝直接结束 Job。提交前被拦截，或渠道未对该尝试计费时不收费；渠道对该尝试计了费时（无论是拒绝提示词或参考图，还是生成后拒绝结果），按该上游实际费用 × 你的折扣收费，且不交付结果。Job 状态仍为 `failed`，Console 将其标为「内容拦截」，不计入成功率和失败率。
 
-**处理方式：** `action: modify_input` 时请让终端用户修改提示词或参考图后提交新请求。`action: fix_request` 表示路由设置（`only`、`variants`、`fidelity` 或 Routing Profile）排除了可能接受的渠道：`message` 写明该放宽哪项设置，`doc_url` 指向[内容拒绝](/zh/docs/concepts/routing#内容拒绝)。拦截方与原因见 [`content_rejection`](#content-rejection)；遇到 `sexual_minors` 时停用该终端用户。
+**处理方式：** `action: modify_input` 时请让终端用户修改提示词或参考图后提交新请求。`action: fix_request` 表示路由设置（`only`、`variants`、`fidelity` 或 Routing Profile）或 `max_cost` 排除了可能接受的渠道：`message` 写明该放宽哪项设置或需要多少 `max_cost`，`doc_url` 指向[内容拒绝](/zh/docs/concepts/routing#内容拒绝)。拦截方与原因见 [`content_rejection`](#content-rejection)；遇到 `sexual_minors` 时停用该终端用户。
 
 ### `YIR_OUTCOME_TIMEOUT` [#yir_outcome_timeout]
 
