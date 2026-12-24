@@ -125,4 +125,4 @@ curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
 
 ## Results
 
-A successful Job returns its audio in `result.files`, one file per track (two for Suno), each with its measured length in `duration_ms`. Most models, including text-to-speech, deliver MP3 (`media_type: "audio/mpeg"`); MiniMax Music 3 delivers WAV (`audio/wav`). Suno may return M4A (`audio/mp4`) for one or both tracks, and `duration_ms` can be absent for M4A, so choose the file extension from `media_type`. The URL is a short-lived signed link; copy the file to your own storage. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).
+A successful Job returns its audio in `result.files`, one file per track (two for Suno), each with its measured length in `duration_ms`. Most models, including text-to-speech, deliver MP3 (`media_type: "audio/mpeg"`); MiniMax Music 3 delivers WAV (`audio/wav`). The URL is a short-lived signed link; copy the file to your own storage. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).
