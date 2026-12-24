@@ -125,4 +125,4 @@ curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
 
 ## 结果
 
-成功的 Job 在 `result.files` 中返回音频，每首曲目一个文件（Suno 为两个），各自带实测 `duration_ms`。多数模型（含文字转语音）交付 MP3（`media_type: "audio/mpeg"`），MiniMax Music 3 交付 WAV（`audio/wav`）。URL 是短期签名链接，请把文件复制到自己的存储。见[结果与保留期](/zh/docs/concepts/task-lifecycle#结果与保留期)。
+成功的 Job 在 `result.files` 中返回音频，每首曲目一个文件（Suno 为两个），各自带实测 `duration_ms`。多数模型（含文字转语音）交付 MP3（`media_type: "audio/mpeg"`），MiniMax Music 3 交付 WAV（`audio/wav`）。Suno 的一首或两首可能是 M4A（`audio/mp4`），M4A 有时没有 `duration_ms`；请按 `media_type` 决定保存的扩展名。URL 是短期签名链接，请把文件复制到自己的存储。见[结果与保留期](/zh/docs/concepts/task-lifecycle#结果与保留期)。
