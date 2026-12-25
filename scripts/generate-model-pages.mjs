@@ -18,7 +18,7 @@ const LOCALES = {
 
 // Creator ID → sidebar group title.
 const CREATORS = {
-  alibaba: 'Alibaba', bfl: 'Black Forest Labs', bytedance: 'ByteDance', elevenlabs: 'ElevenLabs', google: 'Google', heygen: 'HeyGen', higgsfield: 'Higgsfield', hitem3d: 'Hitem3D', hyper3d: 'Hyper3D', ideogram: 'Ideogram', krea: "Krea", klingai: 'Kling AI',
+  alibaba: 'Alibaba', bfl: 'Black Forest Labs', bytedance: 'ByteDance', elevenlabs: 'ElevenLabs', google: 'Google', heygen: 'HeyGen', higgsfield: 'Higgsfield', hitem3d: 'Hitem3D', hyper3d: 'Hyper3D', ideogram: 'Ideogram', krea: "Krea", klingai: 'Kling AI', lightricks: 'Lightricks',
   meituan: 'Meituan', meshy: 'Meshy', meta: 'Meta', microsoft: 'Microsoft', midjourney: 'Midjourney', minimax: 'MiniMax', nanoapi: 'NanoAPI', openai: 'OpenAI', pixverse: 'PixVerse', prodia: 'Prodia', pruna: 'Pruna AI', recraft: 'Recraft', reve: 'Reve', 'sand-ai': 'Sand AI', 'skywork-ai': 'Skywork AI', spacexai: 'xAI', suno: 'Suno',
   tencent: 'Tencent', topaz: 'Topaz Labs', tripo: 'Tripo',
 }
