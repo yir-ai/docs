@@ -27527,6 +27527,42 @@
           "request_schema": "#/components/schemas/StandardMusicGenerationRequest",
           "parameters": [
             {
+              "name": "style_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Style weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "风格权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
+              "name": "audio_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Audio weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "音频特征权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
               "name": "instrumental",
               "type": "boolean",
               "required": false,
@@ -27635,6 +27671,42 @@
           },
           "request_schema": "#/components/schemas/StandardMusicGenerationRequest",
           "parameters": [
+            {
+              "name": "style_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Style weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "风格权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
+              "name": "audio_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Audio weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "音频特征权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
             {
               "name": "instrumental",
               "type": "boolean",
@@ -27745,6 +27817,42 @@
           "request_schema": "#/components/schemas/StandardMusicGenerationRequest",
           "parameters": [
             {
+              "name": "style_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Style weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "风格权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
+              "name": "audio_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Audio weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "音频特征权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
               "name": "instrumental",
               "type": "boolean",
               "required": false,
@@ -27854,6 +27962,42 @@
           "request_schema": "#/components/schemas/StandardMusicGenerationRequest",
           "parameters": [
             {
+              "name": "style_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Style weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "风格权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
+              "name": "audio_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Audio weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "音频特征权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
               "name": "instrumental",
               "type": "boolean",
               "required": false,
@@ -27962,6 +28106,42 @@
           },
           "request_schema": "#/components/schemas/StandardMusicGenerationRequest",
           "parameters": [
+            {
+              "name": "style_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Style weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "风格权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
+            {
+              "name": "audio_weight",
+              "type": "number",
+              "required": false,
+              "minimum": 0,
+              "maximum": 1,
+              "control": "number",
+              "locales": {
+                "en": {
+                  "label": "Audio weight",
+                  "description": "Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input."
+                },
+                "zh-CN": {
+                  "label": "音频特征权重",
+                  "description": "取值 0 到 1，最多两位小数。省略沿用渠道默认值。文生音乐走 KIE 时须自备歌词。"
+                }
+              }
+            },
             {
               "name": "instrumental",
               "type": "boolean",

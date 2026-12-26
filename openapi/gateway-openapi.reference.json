@@ -2740,6 +2740,20 @@
             "default": false,
             "description": "Write the lyrics from the prompt. Omit input.lyrics. Some models add a lyrics-writing charge shown in the quote."
           },
+          "style_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "multipleOf": 0.01,
+            "description": "Suno music only. Optional style weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input."
+          },
+          "audio_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "multipleOf": 0.01,
+            "description": "Suno music only. Optional audio weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input."
+          },
           "n": {
             "type": "integer",
             "enum": [
@@ -3722,6 +3736,20 @@
           "lyrics_optimizer": {
             "type": "boolean",
             "description": "Music only: lyrics written from the prompt."
+          },
+          "style_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "multipleOf": 0.01,
+            "description": "Suno music only. Optional style weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input."
+          },
+          "audio_weight": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "multipleOf": 0.01,
+            "description": "Suno music only. Optional audio weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input."
           },
           "voice": {
             "type": "string",

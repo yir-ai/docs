@@ -1513,6 +1513,8 @@
           "duration": { "type": "integer", "minimum": 1, "maximum": 300, "description": "Output length in seconds, only for models priced by length (ElevenLabs music and sound effects). Allowed values and the default come from the model contract; the price follows this length." },
           "instrumental": { "type": "boolean", "default": false, "description": "Generate music without vocals. Omit input.lyrics and lyrics_optimizer." },
           "lyrics_optimizer": { "type": "boolean", "default": false, "description": "Write the lyrics from the prompt. Omit input.lyrics. Some models add a lyrics-writing charge shown in the quote." },
+          "style_weight": { "type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.01, "description": "Suno music only. Optional style weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input." },
+          "audio_weight": { "type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.01, "description": "Suno music only. Optional audio weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input." },
           "n": { "type": "integer", "enum": [1, 2], "description": "Tracks per Job. Most models make one; Suno always makes two per request." },
           "voice": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9 _().\\-]{0,127}$", "description": "Text-to-speech models only: a preset voice ID of the model (for example a MiniMax system voice such as Chinese (Mandarin)_News_Anchor, an ElevenLabs voice ID, or a HeyGen preset name such as Nadine). Omit for the model default; the voice does not change the price. With input.type reference the voice comes from reference_audio, so omit it." }
         }
@@ -2141,6 +2143,8 @@
           "thinking_level": { "type": "string", "enum": ["minimal", "medium", "high"], "description": "Image models that declare thinking_level: how much the model reasons before drawing. The default depends on the operation (Nano Banana 3: medium for text and image input, high for layer_decomposition). Thinking tokens are billed as text output; non-default levels only run on channels that support them." },
           "instrumental": { "type": "boolean", "description": "Music only: no vocals." },
           "lyrics_optimizer": { "type": "boolean", "description": "Music only: lyrics written from the prompt." },
+          "style_weight": { "type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.01, "description": "Suno music only. Optional style weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input." },
+          "audio_weight": { "type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.01, "description": "Suno music only. Optional audio weight from 0 to 1, in steps of 0.01. KIE requires your own lyrics for text input." },
           "voice": { "type": "string", "minLength": 1, "description": "Text-to-speech only: the resolved preset voice ID. Absent with input mode reference, where the voice comes from the recording." },
           "n": { "type": "integer", "minimum": 1 },
           "max_images": { "type": "integer", "minimum": 2, "maximum": 100 }
