@@ -50,7 +50,11 @@ check('nano-banana-pro no web_search', !P(nbp, 'web_search'), !!P(nbp, 'web_sear
 check('nano-banana-pro 10 ratios + auto', vals(nbp, 'aspect_ratio').length === 11 && vals(nbp, 'aspect_ratio').includes('auto'), vals(nbp, 'aspect_ratio'))
 for (const v of ['google/veo-3.1-generate-001', 'google/veo-3.1-fast-generate-001']) {
   check(`${v} image mode first_frame plus optional last_frame`, sameSet(C(v, 'image')?.allowed_reference_roles, ['first_frame', 'last_frame']), C(v, 'image')?.allowed_reference_roles)
-  check(`${v} no reference mode`, !modes(v).includes('reference'), modes(v))
+}
+check('veo-3.1 no reference mode', !modes('google/veo-3.1-generate-001').includes('reference'), modes('google/veo-3.1-generate-001'))
+{
+  const fast = C('google/veo-3.1-fast-generate-001', 'reference')
+  check('veo-3.1-fast reference mode takes 1-3 reference images', fast?.min_references === 1 && fast?.max_references === 3 && sameSet(fast?.allowed_reference_roles, ['reference_image']), fast)
 }
 // Seedance defaults
 for (const s of ['seedance-2.0', 'seedance-2.0-fast', 'seedance-2.0-mini']) {

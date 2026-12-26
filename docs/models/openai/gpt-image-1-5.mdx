@@ -12,6 +12,8 @@ seo:
 | --- | --- | --- |
 | `openai/gpt-image-1.5` | `gpt-image-1.5` | [Image generation](/docs/guides/image-generation) |
 
+> Retired; new jobs stop at 2026-12-26T00:00:00Z. Existing jobs and idempotent replay remain available. Keep the original key for an uncertain submission. Choose a replacement explicitly, review its parameters and get a fresh quote before submitting new work with a new key.
+
 ## Input modes
 
 | Mode | References | Reference roles |
@@ -27,47 +29,4 @@ seo:
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1`, `2:3`, `3:2` | `1:1` | No |
 | `quality` | Quality: Image generation quality tier. | `low`, `medium`, `high` | Not set | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
-
-## Examples
-
-`text` input:
-
-```json
-{
-  "model": "openai/gpt-image-1.5",
-  "input": {
-    "type": "text",
-    "prompt": "A watercolor fox reading a map in a pine forest"
-  },
-  "parameters": {
-    "resolution": "1K",
-    "aspect_ratio": "1:1",
-    "n": 1
-  }
-}
-```
-
-`image` input:
-
-```json
-{
-  "model": "openai/gpt-image-1.5",
-  "input": {
-    "type": "image",
-    "prompt": "A watercolor fox reading a map in a pine forest",
-    "references": [
-      {
-        "role": "reference_image",
-        "file_id": "file_..."
-      }
-    ]
-  },
-  "parameters": {
-    "resolution": "1K",
-    "aspect_ratio": "1:1",
-    "n": 1
-  }
-}
-```
-
 The authoritative contract is `GET /v1/models/openai/gpt-image-1.5?view=contract`. A valid parameter does not mean every channel can run it, so [quote](/docs/concepts/billing#get-a-quote) the complete request. Prices and channels are listed in [Model Market](https://yir.ai/models).

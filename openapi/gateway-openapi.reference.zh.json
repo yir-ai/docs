@@ -1827,7 +1827,7 @@
               "genuine",
               "any"
             ],
-            "description": "交付文件可接受的最低真实性等级，依据厂商的 C2PA 内容签名判断。original：只用已验证为厂商 API 原始输出的路由，以及官方渠道。genuine（默认）：排除已知会放大或改动输出的路由。any：不限制，最便宜。覆盖路由配置的默认值。所有路由都被排除时，请求以 YIR_FIDELITY_EXCLUDED 失败；报价将该规格报告为不可用。"
+            "description": "交付文件可接受的最低真实性等级，依据厂商的 C2PA 内容签名判断。original：只用已验证为厂商 API 原始输出的路由，以及官方渠道。genuine（默认）：排除已知会放大或改动输出的路由，以及经核实实际模型与标注不符的路由。any：不限制，最便宜。覆盖路由配置的默认值。所有路由都被排除时，请求以 YIR_FIDELITY_EXCLUDED 失败；报价将该规格报告为不可用。"
           },
           "accelerate": {
             "type": "boolean",

@@ -89,8 +89,10 @@ GPT Image 2.6 另外支持 `output_format: gif`（配合 `frame_count`、`frame_
 | `google/nano-banana-3` | 网页与图片搜索、`thinking_level`、超分、物体分割、稠密感知 | 支持。 | 可选 `thinking_level`，超分用 `input.type: upscale`。物体分割和稠密感知通过编辑提示词请求，每次一张。暂不支持搜索。 |
 | `google/nano-banana-pro` | Google 搜索 Grounding | 支持。 | 不可用（该模型不提供 `web_search`）。 |
 | `google/nano-banana-pro` | `aspect_ratio` | Vertex AI 另列出 `1:4`、`4:1`、`1:8`、`8:1`、`9:21`。 | 10 种标准比例加 `auto`。 |
-| `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 尾帧 | 支持。 | `image` 模式接受 `first_frame`，可选再加 `last_frame`，价格与首帧图生相同。首尾帧走官方渠道与 APIMart，Fast 还可走 KIE；APIMart Ext 版与 KIE 只支持 8 秒有声（KIE 为 720p）。 |
-| `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 参考图、视频延长 | 支持。 | 不可用。 |
+| `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 尾帧 | 支持。 | `image` 模式接受 `first_frame`，可选再加 `last_frame`，价格与首帧图生相同。首尾帧走官方渠道与 APIMart，Fast 还可走 KIE 与 fal；APIMart Ext 版与 KIE 只支持 8 秒有声（KIE 为 720p）。 |
+| `google/veo-3.1-generate-001` | 参考图 | 支持。 | 不可用。 |
+| `google/veo-3.1-fast-generate-001` | 参考图 | 最多 3 张，输出 8 秒。 | 支持：`reference` 模式接受 1–3 张 `reference_image`，输出固定 8 秒，只走 fal。 |
+| `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 视频延长 | 支持。 | 不可用。 |
 | `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | `personGeneration`、`resizeMode` | 支持。 | 不可用。 |
 
 `google/veo-3.1-generate-001` 的首帧 `image` 模式仅在 Google 官方渠道允许省略 `input.prompt` 或传空白文字。其他模式、Veo 3.1 Fast 和其他渠道仍要求提示词。输入合同通过 `prompt_optional` 声明此能力，Yir 不自动编造替代提示词。首批范围依据 [Google Veo 3.1 模型说明](https://cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate)。
