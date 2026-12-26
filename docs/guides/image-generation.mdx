@@ -54,6 +54,12 @@ Replace the example file IDs with your own ready files. The model contract sets 
 
 Models whose contract lists the `mask` role (Nano Banana 3) also take one mask for editing: a black-and-white PNG the same size as the first reference image, added after the reference images as `{ "role": "mask", ... }`. White areas are redrawn from the prompt; black areas stay as they are.
 
+## Automatic aspect ratio and backgrounds
+
+Gemini 2.5 Flash Image, Gemini 3.1 Flash Lite Image, Qwen Image 2.1 and Seedream 5.5 accept `aspect_ratio: "auto"` for image edits. Omitting the ratio still selects `1:1`. Qwen picks the closest supported ratio to the first reference. Other models can choose a different crop. Seedream supports `auto` at 1K, 1.5K and 2K only.
+
+GPT Image 2.6 Flare and Sunburst and Seedream 5.5 accept `background` for text-to-image and editing. Use `transparent` for a cutout, `opaque` for a filled background or `auto` for the default. For a transparent PNG, omit `output_format`. Omit `background` for SVG and layer decomposition.
+
 ## Exact image dimensions
 
 Check `size` in `GET /v1/models?include=parameters`. A `values` list allows only those sizes. A `pixel_size` range allows integer dimensions between `min_side` and `max_side`, inclusive. Areas above `max_1k_pixels` use 2K.

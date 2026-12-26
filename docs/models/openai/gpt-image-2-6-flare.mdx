@@ -30,6 +30,7 @@ seo:
 | `frame_count` | Frame count: GIF frames, default 9. Frames share one generated sheet, so 2 to 8 frames cost the same. Requires output_format=gif. | `2` to `16` | Not set | No |
 | `frame_duration_ms` | Frame duration: Milliseconds per GIF frame, default 200. Requires output_format=gif. | `20` to `2000` | Not set | No |
 | `quality` | Quality: Image generation quality tier. | `low`, `medium`, `high`, `xhigh`, `max` | Not set | No |
+| `background` | Background: auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them. | `auto`, `opaque`, `transparent` | `auto` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
 
 ## Examples
@@ -46,6 +47,7 @@ seo:
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
+    "background": "auto",
     "n": 1
   }
 }
@@ -69,6 +71,7 @@ seo:
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
+    "background": "auto",
     "n": 1
   }
 }

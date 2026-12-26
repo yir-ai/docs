@@ -35,6 +35,9 @@ check('omni up to 7 reference_image', C(go, 'reference')?.max_references === 7 &
 check('gemini-2.5-flash-image aspect default 1:1, no auto', def('google/gemini-2.5-flash-image', 'aspect_ratio') === '1:1' && !vals('google/gemini-2.5-flash-image', 'aspect_ratio').includes('auto'), vals('google/gemini-2.5-flash-image', 'aspect_ratio'))
 const fl = 'google/gemini-3.1-flash-lite-image'
 check('flash-lite 10 ratios, default 1:1, no auto', vals(fl, 'aspect_ratio').length === 10 && def(fl, 'aspect_ratio') === '1:1' && !vals(fl, 'aspect_ratio').includes('auto'), vals(fl, 'aspect_ratio'))
+for (const id of ['google/gemini-2.5-flash-image', fl, 'alibaba/qwen-image-2.1', 'bytedance/seedream-5.5']) {
+  check(id + ' auto only for edits', vals(id, 'aspect_ratio', 'image').includes('auto') && !vals(id, 'aspect_ratio', 'text').includes('auto') && def(id, 'aspect_ratio', 'image') === '1:1', vals(id, 'aspect_ratio', 'image'))
+}
 const nb2 = 'google/nano-banana-2'
 check('nano-banana-2 has 0.5K', vals(nb2, 'resolution').includes('0.5K'), vals(nb2, 'resolution'))
 check('nano-banana-2 aspect default auto, no 9:21', def(nb2, 'aspect_ratio') === 'auto' && !vals(nb2, 'aspect_ratio').includes('9:21'), vals(nb2, 'aspect_ratio'))

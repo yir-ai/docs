@@ -54,6 +54,12 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 
 合同列出 `mask` 角色的模型（Nano Banana 3）编辑时还可以带一张掩码：与第一张参考图同尺寸的黑白 PNG，放在参考图之后，写作 `{ "role": "mask", ... }`。白色区域按提示词重画，黑色区域原样保留。
 
+## 自动画幅和背景
+
+Gemini 2.5 Flash Image、Gemini 3.1 Flash Lite Image、Qwen Image 2.1 和 Seedream 5.5 编辑图片时可传 `aspect_ratio: "auto"`。省略时仍默认 `1:1`。Qwen 取最接近首张参考图的可用比例，其他模型可能自行调整构图。Seedream 仅在 1K、1.5K、2K 支持自动画幅。
+
+GPT Image 2.6 Flare、Sunburst 和 Seedream 5.5 文生图与编辑均可传 `background`。透明背景用 `transparent`，不透明背景用 `opaque`，按默认行为生成用 `auto`。需要透明 PNG 时省略 `output_format`。生成 SVG 或拆分图层时请省略 `background`。
+
 ## 精确图片尺寸
 
 在 `GET /v1/models?include=parameters` 中查看 `size` 参数。有 `values` 列表时，只接受列出的尺寸。有 `pixel_size` 时，宽高分别在 `min_side` 和 `max_side` 之间取整数，含边界。总面积超过 `max_1k_pixels` 时按 2K 计。
