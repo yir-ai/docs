@@ -2760,6 +2760,12 @@
             "maximum": 1,
             "description": "仅适用于音效。数值越高越贴合提示词，默认 0.3。"
           },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "仅 Suno 自备歌词或翻唱可用。标题可省略，填写时不能为空白，默认 Untitled。"
+          },
           "style_weight": {
             "type": "number",
             "minimum": 0,
@@ -3766,6 +3772,12 @@
             "minimum": 0,
             "maximum": 1,
             "description": "仅适用于音效。数值越高越贴合提示词，默认 0.3。"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "仅 Suno 自备歌词或翻唱可用。标题可省略，填写时不能为空白，默认 Untitled。"
           },
           "style_weight": {
             "type": "number",

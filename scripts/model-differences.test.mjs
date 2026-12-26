@@ -156,7 +156,7 @@ check('suno-v6 n fixed at 2', eq(vals('suno/suno-v6', 'n'), [2]), vals('suno/sun
 // xAI
 const gi = 'spacexai/grok-imagine-image'
 check('grok-image ratios 1:1/16:9/9:16/3:2/2:3 default 1:1', sameSet(vals(gi, 'aspect_ratio'), ['1:1', '16:9', '9:16', '3:2', '2:3']) && def(gi, 'aspect_ratio') === '1:1', vals(gi, 'aspect_ratio'))
-check('grok-image 1K only', sameSet(vals(gi, 'resolution'), ['1K']), vals(gi, 'resolution'))
+check('grok-image 1K and 2K', sameSet(vals(gi, 'resolution'), ['1K', '2K']), vals(gi, 'resolution'))
 check('grok-image edit 1 ref', C(gi, 'image')?.max_references === 1, C(gi, 'image')?.max_references)
 const g2 = 'spacexai/grok-imagine-image-2.0'
 check('grok-2.0 quality low/medium default low', sameSet(vals(g2, 'quality'), ['low', 'medium']) && def(g2, 'quality') === 'low', [vals(g2, 'quality'), def(g2, 'quality')])

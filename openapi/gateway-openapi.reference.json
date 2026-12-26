@@ -2760,6 +2760,12 @@
             "maximum": 1,
             "description": "Sound effects only. Higher values follow the prompt more closely. Defaults to 0.3."
           },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Suno only. Optional nonblank title for custom lyrics or covers. Defaults to Untitled."
+          },
           "style_weight": {
             "type": "number",
             "minimum": 0,
@@ -3766,6 +3772,12 @@
             "minimum": 0,
             "maximum": 1,
             "description": "Sound effects only. Higher values follow the prompt more closely. Defaults to 0.3."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Suno only. Optional nonblank title for custom lyrics or covers. Defaults to Untitled."
           },
           "style_weight": {
             "type": "number",

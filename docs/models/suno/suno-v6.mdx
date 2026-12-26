@@ -25,6 +25,7 @@ Prompt limit: 1,000 characters; longer prompts are rejected with 400.
 
 | Parameter | Description | Values | Default | Required |
 | --- | --- | --- | --- | --- |
+| `title` | Title: Optional track title for your own lyrics or covers only. Use 1 to 80 characters. Defaults to Untitled. | string | Not set | No |
 | `style_weight` | Style weight: Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input. | `0` to `1` | Not set | No |
 | `audio_weight` | Audio weight: Use 0 to 1 with up to two decimal places. Omit to use the provider default. KIE requires your own lyrics for text input. | `0` to `1` | Not set | No |
 | `instrumental` | Instrumental: Generate music without vocals. input.lyrics and lyrics_optimizer must be omitted. | `false`, `true` | `false` | No |

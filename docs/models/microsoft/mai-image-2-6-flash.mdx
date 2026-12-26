@@ -25,9 +25,9 @@ seo:
 | --- | --- | --- | --- | --- |
 | `resolution` | Resolution: Output resolution. Only in `text`. | `1K`, `2K` | `1K` | No |
 | `resolution` | Resolution: Output resolution. Only in `image`. | `auto` | `auto` | No |
-| `aspect_ratio` | Aspect ratio: Output aspect ratio. At 2K, use 1:1, 4:3, 3:4. Only in `text`. | `1:1`, `4:3`, `3:4`, `16:9`, `9:16` | `1:1` | No |
+| `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `text`. | `1:1`, `4:3`, `3:4`, `16:9`, `9:16` | `1:1` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. Only in `image`. | `auto` | `auto` | No |
-| `size` | Exact size: Exact output pixels; only explicitly compatible supplies are eligible. Conflicting resolution/aspect ratio is rejected. Only in `text`. | `1024x1024`, `1152x864`, `864x1152`, `1536x864`, `864x1536`, `1536x1536`, `1536x1152`, `1152x1536` | Not set | No |
+| `size` | Exact size: Exact output pixels; only explicitly compatible supplies are eligible. Conflicting resolution/aspect ratio is rejected. Only in `text`. | `1024x1024`, `1152x864`, `864x1152`, `1536x864`, `864x1536`, `1536x1536`, `1536x1152`, `1152x1536`, `2048x1152`, `1152x2048` | Not set | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
 
 ## Examples

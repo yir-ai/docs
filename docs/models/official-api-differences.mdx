@@ -191,7 +191,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 
 | Model | Parameter or feature | xAI API | Yir |
 | --- | --- | --- | --- |
-| `spacexai/grok-imagine-image` | `aspect_ratio`, `resolution` | 15 ratios plus `auto` (default); `1k` and `2k`. | `1:1`, `16:9`, `9:16`, `3:2`, `2:3`, default `1:1`; `1K` only. |
+| `spacexai/grok-imagine-image` | `aspect_ratio`, `resolution` | 15 ratios plus `auto` (default); `1k` and `2k`. | `1:1`, `16:9`, `9:16`, `3:2`, `2:3`, default `1:1`. `1K` (default) or `2K`. |
 | `spacexai/grok-imagine-image` | Edit references | Up to 5 images. | 1 image. |
 | `spacexai/grok-imagine-image-2.0` | `quality` | `low`, `medium`, `auto` (default). | `low` or `medium`, default `low`; no `auto`. Not available when editing. |
 | `spacexai/grok-imagine-image-2.0` | `aspect_ratio` | 15 ratios plus `auto` (default); edits follow the input image. | 7 ratios, default `1:1`. Edits accept `auto`; set it explicitly to follow the input. |
