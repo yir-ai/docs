@@ -120,9 +120,11 @@ export default defineConfig({
   },
   theme: {
     // Yir ink (DESIGN.md rate-card-ink); card icons and hover borders use it.
-    accent: { light: "#1d1d1f", dark: "#f5f5f7" },
+    accent: { light: "#1d1d1f", dark: "#f6f3ec" },
     action: "#2f6f43",
-    mode: "system",
+    // Dark by default like yir.ai and the Console; the header button switches to light.
+    // Dark surface colors live in theme.css.
+    mode: "dark",
     radius: "lg",
   },
   navigation: {

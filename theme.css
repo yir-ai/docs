@@ -1,0 +1,17 @@
+/* Same four surface levels as the yir.ai site and Console: page, card, input, popover. */
+:root[data-theme="dark"] {
+  --blume-background: #0b0a09;
+  --blume-foreground: #f6f3ec;
+  --blume-muted: #151412;
+  --blume-muted-foreground: rgb(246 243 236 / 0.68);
+  --blume-border: rgb(246 243 236 / 0.12);
+  --blume-accent: #f6f3ec;
+  --blume-accent-foreground: #0b0a09;
+  --blume-action: #f6f3ec;
+  --blume-action-foreground: #0b0a09;
+  --blume-code-background: #151412;
+  --blume-code-highlight: rgb(246 243 236 / 0.08);
+  --blume-code-highlight-border: rgb(246 243 236 / 0.5);
+  --blume-code-word: rgb(246 243 236 / 0.14);
+  --blume-code-word-border: rgb(246 243 236 / 0.45);
+}
