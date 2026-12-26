@@ -2725,10 +2725,20 @@
         "description": "Optional music, sound-effect and text-to-speech parameters; omitted fields take the model's defaults, and a model accepts only the parameters its contract declares. There is no tempo or key control; delivered audio reports its measured duration.",
         "properties": {
           "duration": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 300,
-            "description": "Output length in seconds, only for models priced by length (ElevenLabs music and sound effects). Allowed values and the default come from the model contract; the price follows this length."
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              },
+              {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 30,
+                "multipleOf": 0.001
+              }
+            ],
+            "description": "Output length in seconds. Music uses whole seconds. Sound effects accept up to three decimal places from 0.5 to 22 seconds for v2 or 30 seconds for v3."
           },
           "instrumental": {
             "type": "boolean",
@@ -2739,6 +2749,16 @@
             "type": "boolean",
             "default": false,
             "description": "Write the lyrics from the prompt. Omit input.lyrics. Some models add a lyrics-writing charge shown in the quote."
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "Sound effects only. Generate a seamlessly looping sound. Defaults to false."
+          },
+          "prompt_influence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Sound effects only. Higher values follow the prompt more closely. Defaults to 0.3."
           },
           "style_weight": {
             "type": "number",
@@ -3680,8 +3700,8 @@
           "duration": {
             "oneOf": [
               {
-                "type": "integer",
-                "minimum": 1
+                "type": "number",
+                "minimum": 0.5
               },
               {
                 "type": "string",
@@ -3690,7 +3710,7 @@
                 ]
               }
             ],
-            "description": "Video output length in seconds, or auto for supported reference-video edits. Quote and Job preserve auto; measured seconds are only used internally for estimation."
+            "description": "Output seconds, including fractional sound-effect durations, or auto for supported video edits."
           },
           "resolution": {
             "type": "string",
@@ -3736,6 +3756,16 @@
           "lyrics_optimizer": {
             "type": "boolean",
             "description": "Music only: lyrics written from the prompt."
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "Sound effects only. Generate a seamlessly looping sound. Defaults to false."
+          },
+          "prompt_influence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Sound effects only. Higher values follow the prompt more closely. Defaults to 0.3."
           },
           "style_weight": {
             "type": "number",

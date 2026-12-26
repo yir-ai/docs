@@ -52,13 +52,17 @@ Suno v6 与 v6.1 系列可以翻唱你提供的歌曲：保留原曲旋律，按
 
 ## 音效
 
-[ElevenLabs Sound Effects v2](/zh/docs/models/elevenlabs/sound-effects-v2) 通过同一组接口生成短音效。只传 `input.prompt`（最多 450 个字符），可选 `parameters.duration`，为 1 到 22 的整数秒（默认 5）；传歌词、`instrumental` 或 `lyrics_optimizer` 会被拒绝。
+[ElevenLabs Sound Effects v2](/zh/docs/models/elevenlabs/sound-effects-v2) 和 [v3](/zh/docs/models/elevenlabs/sound-effects-v3) 接受最多 450 个字符的 `input.prompt`，不接受歌词、`instrumental` 或 `lyrics_optimizer`。
+
+- `duration` 默认 5 秒，最多三位小数。v2 支持 0.5–22 秒，v3 支持 0.5–30 秒。WaveSpeed 向上取整报价，例如 1.5 秒按 2 秒报价，生成请求仍传 1.5 秒。
+- `loop` 设为 `true` 可生成无缝循环音效，默认关闭。
+- `prompt_influence` 取值 0 到 1，默认 0.3。数值越大越贴合描述。
 
 ```json
 {
   "model": "elevenlabs/sound-effects-v2",
   "input": { "type": "text", "prompt": "A heavy wooden door creaking open in an empty stone hall" },
-  "parameters": { "duration": 5 }
+  "parameters": { "duration": 1.5, "loop": true, "prompt_influence": 0.6 }
 }
 ```
 

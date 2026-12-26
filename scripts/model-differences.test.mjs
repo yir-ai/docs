@@ -146,8 +146,12 @@ check('music-2.6 lyrics_optimizer requires omitting lyrics', /Omit input\.lyrics
 const mu3 = 'minimax/music-3'
 check('music-3 no instrumental or lyrics_optimizer', sameSet(M(mu3).operations.flatMap(o => o.parameters.map(p => p.name)), ['n']), M(mu3).operations.flatMap(o => o.parameters.map(p => p.name)))
 for (const el of ['elevenlabs/music-v2', 'elevenlabs/music-v2.5']) check(`${el} duration 30/60/120/180/240/300 default 60`, sameSet(vals(el, 'duration'), [30, 60, 120, 180, 240, 300]) && def(el, 'duration') === 60, vals(el, 'duration'))
-const sfx = 'elevenlabs/sound-effects-v2'
-check('sound-effects-v2 duration 1-22 default 5, no lyrics switches', P(sfx, 'duration')?.minimum === 1 && P(sfx, 'duration')?.maximum === 22 && def(sfx, 'duration') === 5 && sameSet(M(sfx).operations.flatMap(o => o.parameters.map(p => p.name)), ['duration', 'n']), P(sfx, 'duration'))
+for (const [sfx, max] of [['elevenlabs/sound-effects-v2', 22], ['elevenlabs/sound-effects-v3', 30]]) {
+  const duration = P(sfx, 'duration')
+  check(sfx + ' fractional duration, loop and prompt influence', duration?.type === 'number' && duration.minimum === 0.5 && duration.maximum === max && def(sfx, 'duration') === 5 &&
+    P(sfx, 'loop')?.type === 'boolean' && P(sfx, 'prompt_influence')?.minimum === 0 && P(sfx, 'prompt_influence')?.maximum === 1 &&
+    sameSet(M(sfx).operations.flatMap(o => o.parameters.map(p => p.name)), ['duration', 'loop', 'prompt_influence', 'n']), duration)
+}
 check('suno-v6 n fixed at 2', eq(vals('suno/suno-v6', 'n'), [2]), vals('suno/suno-v6', 'n'))
 // xAI
 const gi = 'spacexai/grok-imagine-image'

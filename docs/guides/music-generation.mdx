@@ -52,13 +52,17 @@ The Suno v6 and v6.1 models can cover a song you provide: the result keeps the s
 
 ## Sound effects
 
-[ElevenLabs Sound Effects v2](/docs/models/elevenlabs/sound-effects-v2) makes short sound effects through the same endpoints. Send only `input.prompt` (up to 450 characters) and optionally `parameters.duration`, a whole number of seconds from 1 to 22 (default 5); lyrics, `instrumental` and `lyrics_optimizer` are rejected.
+[ElevenLabs Sound Effects v2](/docs/models/elevenlabs/sound-effects-v2) and [v3](/docs/models/elevenlabs/sound-effects-v3) accept up to 450 characters in `input.prompt`. Omit lyrics, `instrumental` and `lyrics_optimizer`.
+
+- `duration` defaults to 5 seconds and accepts up to three decimal places. Use 0.5–22 seconds for v2 or 0.5–30 for v3. WaveSpeed quotes 1.5 seconds as 2 seconds and receives the original 1.5 seconds for generation.
+- Set `loop` to `true` for a seamless loop. It defaults to `false`.
+- `prompt_influence` ranges from 0 to 1 and defaults to 0.3. Higher values follow the description more closely.
 
 ```json
 {
   "model": "elevenlabs/sound-effects-v2",
   "input": { "type": "text", "prompt": "A heavy wooden door creaking open in an empty stone hall" },
-  "parameters": { "duration": 5 }
+  "parameters": { "duration": 1.5, "loop": true, "prompt_influence": 0.6 }
 }
 ```
 

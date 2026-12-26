@@ -2725,10 +2725,20 @@
         "description": "可选的音乐、音效与文字转语音参数，省略的字段取模型默认值；模型只接受其合同声明的参数。不支持控制速度或调性；交付音频会返回实测时长。",
         "properties": {
           "duration": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 300,
-            "description": "输出时长（秒），仅用于按时长计价的模型（ElevenLabs 音乐与音效）。可选值和默认值以模型合同为准；价格随该时长变化。"
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300
+              },
+              {
+                "type": "number",
+                "minimum": 0.5,
+                "maximum": 30,
+                "multipleOf": 0.001
+              }
+            ],
+            "description": "输出时长以秒计。音乐使用整数秒，音效最多三位小数，v2 为 0.5 至 22 秒，v3 为 0.5 至 30 秒。"
           },
           "instrumental": {
             "type": "boolean",
@@ -2739,6 +2749,16 @@
             "type": "boolean",
             "default": false,
             "description": "根据提示词自动写词。不要传 input.lyrics。部分模型会增加一笔写词费用，报价中可见。"
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "仅适用于音效。生成可无缝循环的音效，默认关闭。"
+          },
+          "prompt_influence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "仅适用于音效。数值越高越贴合提示词，默认 0.3。"
           },
           "style_weight": {
             "type": "number",
@@ -3680,8 +3700,8 @@
           "duration": {
             "oneOf": [
               {
-                "type": "integer",
-                "minimum": 1
+                "type": "number",
+                "minimum": 0.5
               },
               {
                 "type": "string",
@@ -3690,7 +3710,7 @@
                 ]
               }
             ],
-            "description": "视频输出秒数，或在支持的参考视频编辑中使用 auto。Quote 和 Job 保留 auto；实测秒数仅用于内部估价。"
+            "description": "输出秒数，音效可用小数秒，支持的参考视频编辑可用 auto。"
           },
           "resolution": {
             "type": "string",
@@ -3736,6 +3756,16 @@
           "lyrics_optimizer": {
             "type": "boolean",
             "description": "仅音乐：根据提示词自动写词。"
+          },
+          "loop": {
+            "type": "boolean",
+            "description": "仅适用于音效。生成可无缝循环的音效，默认关闭。"
+          },
+          "prompt_influence": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "仅适用于音效。数值越高越贴合提示词，默认 0.3。"
           },
           "style_weight": {
             "type": "number",
