@@ -58,6 +58,10 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 
 Gemini 2.5 Flash Image、Gemini 3.1 Flash Lite Image、Qwen Image 2.1 和 Seedream 5.5 编辑图片时可传 `aspect_ratio: "auto"`。省略时仍默认 `1:1`。Qwen 取最接近首张参考图的可用比例，其他模型可能自行调整构图。Seedream 仅在 1K、1.5K、2K 支持自动画幅。
 
+Nano Banana 3 文生图与编辑可用 `output_format` 指定 `png`（1K、2K、4K）、`jpeg` 或 `webp`（后两者另支持 8K）。WebP 可走 fal 和 KIE。透明背景最高 4K，用 `png`、KIE 的 `webp` 或省略格式。省略时沿用渠道默认行为。超分和图层拆分不接收此参数。
+
+GPT Image 2.6 Flare 和 Sunburst 的静态图在 2K、4K 需明确画幅，例如 `{"resolution":"4K","aspect_ratio":"16:9"}`。自动画幅 `auto` 仅用于 1K。
+
 GPT Image 2.6 Flare、Sunburst 和 Seedream 5.5 文生图与编辑均可传 `background`。透明背景用 `transparent`，不透明背景用 `opaque`，按默认行为生成用 `auto`。需要透明 PNG 时省略 `output_format`。生成 SVG 或拆分图层时请省略 `background`。
 
 ## 精确图片尺寸

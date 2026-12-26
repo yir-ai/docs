@@ -1,3 +1,7 @@
+## 指定静态图格式
+
+Nano Banana 3 文生图与编辑可用 `output_format` 指定 `png`（1K、2K、4K）、`jpeg` 或 `webp`（后两者另支持 8K）。WebP 可走 fal 和 KIE。透明背景最高 4K，用 `png`、KIE 的 `webp` 或省略格式。省略时沿用渠道默认行为。超分和图层拆分不接收此参数。
+
 用 `input.type: upscale` 放大 1–14 张不同的图片。每张输入对应一张输出，按输入顺序返回，保留原构图和画幅。省略提示词、`aspect_ratio` 和 `n`。`resolution` 可选 2K（默认）、4K 或 8K。返回张数不足时整单失败。
 
 KIE 每次只收一张 PNG 或 JPEG（最大 50 MB），按目标分辨率计价。小于 2K 的图片可以直接放大到 8K，但耗时更长。fal 放大到 8K 要求输入至少 2K，按实际用量计费。KIE 拆分图层按实际返回的 PNG 张数收费，第一张为底图。

@@ -1,3 +1,7 @@
+## Choose a still image format
+
+For Nano Banana 3 generation and editing, set `output_format` to `png` (1K, 2K or 4K), `jpeg` or `webp` (both also support 8K). WebP is available on fal and KIE. For transparency up to 4K, choose `png`, use `webp` on KIE or omit the format. Omission keeps the channel default. Upscaling and layer decomposition do not accept this parameter.
+
 Use `input.type: upscale` for 1–14 distinct images. Each input produces one image in the original order, preserving composition and aspect ratio. Omit the prompt, `aspect_ratio` and `n`. Set `resolution` to 2K (default), 4K or 8K. The job fails if fewer images are returned.
 
 KIE accepts one PNG or JPEG up to 50 MB and charges by target resolution. Inputs smaller than 2K can go directly to 8K but take longer. On fal, 8K requires at least a 2K input and billing follows actual usage. KIE layer decomposition charges per returned PNG, including the background as the first layer.

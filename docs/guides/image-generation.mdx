@@ -58,6 +58,10 @@ Models whose contract lists the `mask` role (Nano Banana 3) also take one mask f
 
 Gemini 2.5 Flash Image, Gemini 3.1 Flash Lite Image, Qwen Image 2.1 and Seedream 5.5 accept `aspect_ratio: "auto"` for image edits. Omitting the ratio still selects `1:1`. Qwen picks the closest supported ratio to the first reference. Other models can choose a different crop. Seedream supports `auto` at 1K, 1.5K and 2K only.
 
+For Nano Banana 3 generation and editing, set `output_format` to `png` (1K, 2K or 4K), `jpeg` or `webp` (both also support 8K). WebP is available on fal and KIE. For transparency up to 4K, choose `png`, use `webp` on KIE or omit the format. Omission keeps the channel default. Upscaling and layer decomposition do not accept this parameter.
+
+For GPT Image 2.6 Flare and Sunburst still images at 2K or 4K, specify a ratio, for example `{"resolution":"4K","aspect_ratio":"16:9"}`. Use `auto` only at 1K.
+
 GPT Image 2.6 Flare and Sunburst and Seedream 5.5 accept `background` for text-to-image and editing. Use `transparent` for a cutout, `opaque` for a filled background or `auto` for the default. For a transparent PNG, omit `output_format`. Omit `background` for SVG and layer decomposition.
 
 ## Exact image dimensions

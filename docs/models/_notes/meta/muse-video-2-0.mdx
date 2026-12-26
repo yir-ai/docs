@@ -1,3 +1,11 @@
+## Text-to-video request
+
+Put the prompt in `input.prompt` and the length (4–30 seconds) in `parameters.duration`. Omit `task_type` for text input. With reference images, set `input.type` to `reference` and pass the files in `input.references`.
+
+```json
+{"model":"meta/muse-video-2.0","input":{"type":"text","prompt":"A bird flies over a lake"},"parameters":{"duration":10}}
+```
+
 ## Sound
 
 Describe the sound you want in the prompt, for example:

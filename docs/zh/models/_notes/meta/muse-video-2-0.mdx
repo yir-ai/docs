@@ -1,3 +1,11 @@
+## 文生视频请求
+
+把提示词写在 `input.prompt`，把时长（4–30 秒）写在 `parameters.duration`。文生视频省略 `task_type`。使用参考图时将 `input.type` 设为 `reference`，在 `input.references` 传入素材。
+
+```json
+{"model":"meta/muse-video-2.0","input":{"type":"text","prompt":"A bird flies over a lake"},"parameters":{"duration":10}}
+```
+
 ## 声音
 
 在提示词里直接写出想要的声音，例如：
