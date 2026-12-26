@@ -78,6 +78,7 @@ seo:
 | 参数 | 说明 |
 | --- | --- |
 | `duration` | 输出时长（秒），需在模型范围内；支持的参考视频编辑可用 `"auto"`。Quote 和 Job 保留 `"auto"`；URL 报价可在供给可用时保持金额未知。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)。 |
+| `seed` | Seedance 2.5 文生、首帧和参考模式可传 `seed`（0–2147483647 的整数）。固定种子有助于生成相似结果，无法保证完全复现。 |
 | `task_type` | 仅 Seedance 2.5 与 HappyWan 的 `reference` 模式：`auto`（默认）、`reference`、`edit` 或 `extend`。`edit` 修改参考视频，时长跟随原视频；`extend` 续写参考视频，`duration` 为新增部分的秒数。HappyWan 编辑或续写的是第一段参考视频，`extend` 只返回新增部分。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5) 与 [HappyWan](/zh/docs/models/alibaba/happywan)。 |
 | `resolution` | 例如 `480p`、`720p`、`1080p`。 |
 | `aspect_ratio` | 例如 `16:9`、`9:16`、`1:1`，支持时可用 `adaptive`。 |

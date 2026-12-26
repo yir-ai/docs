@@ -77,6 +77,7 @@ In an object-swap prompt, `@video_1` refers to the source video and `@image_1`, 
 | Parameter | Description |
 | --- | --- |
 | `duration` | Output length in seconds, within the model's range, or `"auto"` for supported reference-video edits. Quote and Job preserve `"auto"`; URL quotes may have available supply without a known amount. See [Seedance 2.5](/docs/models/bytedance/seedance-2-5). |
+| `seed` | Seedance 2.5 accepts an optional integer `seed` from 0 to 2147483647 in text, first-frame and reference modes. Reusing a seed can yield similar results without guaranteeing an exact match. |
 | `task_type` | Seedance 2.5 and HappyWan `reference` mode only: `auto` (default), `reference`, `edit` or `extend`. `edit` changes the reference video and follows its length; `extend` continues it, and `duration` is the length of the new part. On HappyWan, the first reference video is the one edited or extended, and `extend` returns only the new part. See [Seedance 2.5](/docs/models/bytedance/seedance-2-5) and [HappyWan](/docs/models/alibaba/happywan). |
 | `resolution` | For example `480p`, `720p`, `1080p`. |
 | `aspect_ratio` | For example `16:9`, `9:16`, `1:1`, or `adaptive` where supported. |

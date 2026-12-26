@@ -196,10 +196,10 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | `spacexai/grok-imagine-image-2.0` | `quality` | `low`, `medium`, `auto` (default). | `low` or `medium`, default `low`; no `auto`. Not available when editing. |
 | `spacexai/grok-imagine-image-2.0` | `aspect_ratio` | 15 ratios plus `auto` (default); edits follow the input image. | 7 ratios, default `1:1`. Edits accept `auto`; set it explicitly to follow the input. |
 | `spacexai/grok-imagine-image-2.0` | Edit references | Up to 5 images. | Up to 3. |
-| `spacexai/grok-imagine-video` | `duration` | Any integer from 1 to 15; default 8. | Text and image: any integer from 1 to 15, or `30`; default `6`. `6`, `10` and `15` also run on APIMart and KIE; other lengths run only on the official route at xAI's per-second price. The `30` second option goes beyond xAI's 1 to 15 seconds; text input runs it on APIMart and KIE, image input on APIMart only. Reference images: any integer from 6 to 10, default `8`. |
+| `spacexai/grok-imagine-video` | `duration` | Any integer from 1 to 15; default 8. | At 480p or 720p, text and first-frame inputs accept 1–15 or 30 seconds, default 6. Only text supports 1080p via KIE at 6, 10, 15 or 30 seconds. Reference images accept 1–10 seconds, default 8. |
 | `spacexai/grok-imagine-video` | Audio | On by default. | Always on (`generate_audio: true`); native audio cannot be turned off, and `generate_audio: false` is ignored with a parameter notice. |
 | `spacexai/grok-imagine-video` | `aspect_ratio` | Includes `4:3` and `3:4`; with an input image, defaults to its ratio. | Text input: no `4:3` or `3:4`; default `16:9`. Image input: `auto` only, following the input image; other ratios are ignored with a parameter notice. |
-| `spacexai/grok-imagine-video` | Reference images | Up to 7 images. | 2 to 7 `reference_image` references, `480p` or `720p`, on the KIE and Cloudflare channels. |
+| `spacexai/grok-imagine-video` | Reference images | Up to 7 images. | 2 to 7 `reference_image` references, `480p` or `720p`. Clips of 1–5 seconds use fal. |
 | `spacexai/grok-imagine-video` | Video edit, extension | Available. | Not available. |
 
 ### Other image models
