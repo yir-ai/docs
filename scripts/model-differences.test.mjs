@@ -86,7 +86,10 @@ for (const s of ['seedance-2.0-fast', 'seedance-2.0-mini']) {
   check(`${s} duration 4-15`, P(id, 'duration')?.minimum === 4 && P(id, 'duration')?.maximum === 15 && !P(id, 'duration')?.values, P(id, 'duration'))
   const roles = C(id, 'reference')?.reference_counts_by_role
   check(`${s} references 9 images, 3 videos, 3 audio`, roles?.reference_image?.maximum === 9 && roles?.reference_video?.maximum === 3 && roles?.reference_audio?.maximum === 3, roles)
-  check(`${s} no adaptive`, !vals(id, 'aspect_ratio').includes('adaptive'), vals(id, 'aspect_ratio'))
+  for (const mode of ['text', 'image', 'reference']) {
+    const ratios = vals(id, 'aspect_ratio', mode)
+    check(`${s} ${mode} accepts auto, defaults to 16:9`, ratios.includes('auto') && !ratios.includes('adaptive') && def(id, 'aspect_ratio', mode) === '16:9', ratios)
+  }
 }
 check('seedream-4.5 up to 10 refs', C('bytedance/seedream-4.5', 'image')?.max_references === 10, C('bytedance/seedream-4.5', 'image')?.max_references)
 for (const mode of ['text', 'image']) {

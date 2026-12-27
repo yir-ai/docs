@@ -6,7 +6,7 @@ seo:
   description: "Seedance 2.0 Mini API 文档：模型 ID bytedance/seedance-2.0-mini、输入模式、参数取值与默认值，附请求示例。字节跳动轻量视频模型，超低延迟与极低门槛。"
 ---
 
-{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/ */}
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/bytedance/seedance-2-0-mini.mdx */}
 
 | 模型 ID | 别名 | 接口 |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ seo:
 | --- | --- | --- | --- | --- |
 | `duration` | 时长：输出视频的秒数。 | `4`–`15` | `5` | 否 |
 | `resolution` | 分辨率：输出内容的分辨率。 | `480p`、`720p` | `480p` | 否 |
-| `aspect_ratio` | 画幅：输出内容的宽高比。 | `21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16` | `16:9` | 否 |
+| `aspect_ratio` | 画幅：输出内容的宽高比。 | `21:9`、`16:9`、`4:3`、`1:1`、`3:4`、`9:16`、`auto` | `16:9` | 否 |
 | `generate_audio` | 生成音频：随视频生成原生音频。 | `false`、`true` | `false` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
 
@@ -102,3 +102,5 @@ seo:
 ```
 
 完整合同以 `GET /v1/models/bytedance/seedance-2.0-mini?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
+
+<include>/zh/models/_notes/bytedance/seedance-2-0-mini.mdx</include>

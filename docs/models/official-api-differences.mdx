@@ -109,7 +109,7 @@ Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation 
 | --- | --- | --- | --- |
 | `bytedance/seedance-2.0-fast`, `-2.0-mini`, `-2.5` | `return_last_frame` | Available. | Yir exposes it on `bytedance/seedance-2.0`, `-2.5-flash`, `-2.6` and `-2.6-flash`. |
 | `bytedance/seedance-2.0` | `resolution` | Up to `4k`. | Up to `4K`; `4K` runs on the APIMart standard, KIE and fal channels only. |
-| `bytedance/seedance-2.0-fast`, `-2.0-mini` | `aspect_ratio` | Includes `adaptive`. | Fixed ratios only. |
+| `bytedance/seedance-2.0-fast`, `-2.0-mini` | `aspect_ratio` | Includes `adaptive`. | Use `auto` to let the channel select the ratio. With text alone, only fal supports it. With a first frame or visual references, APIMart also supports it. Omitting the field keeps `16:9`. |
 | `bytedance/seedance-2.0`, `-2.0-fast`, `-2.0-mini` | Reference video and audio duration | Each clip 2–15 seconds, at most 15 seconds in total per type. | Same limits, checked on measured durations: Quote and Submit reject uploaded files that exceed them with `YIR_INVALID_REQUEST` on `input.references[i]`, and URL references fail after import, before any upstream submission. |
 | `bytedance/seedance-2.5` | `resolution` | Up to `4K`. | `480p`, `720p`, `1080p` or `4K` for text, image and reference input. Default remains `720p`. |
 | `bytedance/seedance-2.5` | `aspect_ratio` | `adaptive`, the only option with a first frame or first and last frames. | Named `auto`. With a first frame or first and last frames, only `auto` is accepted and it is the default. |

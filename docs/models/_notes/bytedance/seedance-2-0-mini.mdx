@@ -1,0 +1,5 @@
+## Automatic aspect ratio
+
+Omitting `aspect_ratio` keeps `16:9`. Set `aspect_ratio` to `auto` to let the channel choose. Text input uses fal. APIMart also supports this setting with a first frame, a first and last frame, or image or video references.
+
+For fal, the estimate uses the largest pixel area among the standard ratios at the selected resolution. The final cost depends on actual usage. With a reference video, fal may have no complete estimate. Check the quote before setting `max_cost`.
