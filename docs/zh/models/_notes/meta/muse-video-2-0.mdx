@@ -6,6 +6,14 @@
 {"model":"meta/muse-video-2.0","input":{"type":"text","prompt":"A bird flies over a lake"},"parameters":{"duration":10}}
 ```
 
+## 参考视频
+
+按 [Files 指南](/zh/docs/guides/input-files) 上传视频，等状态变为 `ready`，再把 `file_id` 填入下面的示例。使用 `reference` 模式和 `reference_video` 角色。省略素材的 `duration_seconds`，`parameters.duration` 指定输出秒数。续写时另设 `parameters.task_type` 为 `extend`。
+
+```json
+{"model":"meta/muse-video-2.0","input":{"type":"reference","prompt":"A bird flies over a lake","references":[{"role":"reference_video","file_id":"YOUR_FILE_ID"}]},"parameters":{"duration":10}}
+```
+
 ## 声音
 
 在提示词里直接写出想要的声音，例如：

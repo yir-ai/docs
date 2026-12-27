@@ -6,6 +6,14 @@ Put the prompt in `input.prompt` and the length (4–30 seconds) in `parameters.
 {"model":"meta/muse-video-2.0","input":{"type":"text","prompt":"A bird flies over a lake"},"parameters":{"duration":10}}
 ```
 
+## Video references
+
+Follow the [Files guide](/docs/guides/input-files) to upload a video. Wait for `ready`, then replace the example `file_id` with the returned ID. Use `reference` mode with the `reference_video` role. Omit `duration_seconds` on the reference. Set the output length in seconds with `parameters.duration`. To continue the clip, set `parameters.task_type` to `extend`.
+
+```json
+{"model":"meta/muse-video-2.0","input":{"type":"reference","prompt":"A bird flies over a lake","references":[{"role":"reference_video","file_id":"YOUR_FILE_ID"}]},"parameters":{"duration":10}}
+```
+
 ## Sound
 
 Describe the sound you want in the prompt, for example:

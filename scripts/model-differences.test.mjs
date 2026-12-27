@@ -89,7 +89,10 @@ for (const s of ['seedance-2.0-fast', 'seedance-2.0-mini']) {
   check(`${s} no adaptive`, !vals(id, 'aspect_ratio').includes('adaptive'), vals(id, 'aspect_ratio'))
 }
 check('seedream-4.5 up to 10 refs', C('bytedance/seedream-4.5', 'image')?.max_references === 10, C('bytedance/seedream-4.5', 'image')?.max_references)
-check('seedream-4.5 9:21 only with refs', !vals('bytedance/seedream-4.5', 'aspect_ratio').includes('9:21') && vals('bytedance/seedream-4.5', 'aspect_ratio', 'image')?.includes('9:21'), [vals('bytedance/seedream-4.5', 'aspect_ratio'), vals('bytedance/seedream-4.5', 'aspect_ratio', 'image')])
+for (const mode of ['text', 'image']) {
+  const ratios = vals('bytedance/seedream-4.5', 'aspect_ratio', mode)
+  check('seedream-4.5 9:21 and edit-only auto ' + mode, ratios.includes('9:21') && ratios.includes('auto') === (mode === 'image'), ratios)
+}
 check('seedream-5.0-pro resolution 1K/2K default 1K', sameSet(vals('bytedance/seedream-5.0-pro', 'resolution'), ['1K', '2K']) && def('bytedance/seedream-5.0-pro', 'resolution') === '1K', [vals('bytedance/seedream-5.0-pro', 'resolution'), def('bytedance/seedream-5.0-pro', 'resolution')])
 // Alibaba
 for (const a of ['wan-2.6', 'wan-2.7', 'wan-3.0', 'happyhorse-1.1']) check(`${a} resolution default 720p`, def('alibaba/' + a, 'resolution') === '720p', def('alibaba/' + a, 'resolution'))
@@ -158,7 +161,12 @@ for (const [sfx, max] of [['elevenlabs/sound-effects-v2', 22], ['elevenlabs/soun
 check('suno-v6 n fixed at 2', eq(vals('suno/suno-v6', 'n'), [2]), vals('suno/suno-v6', 'n'))
 // xAI
 const gi = 'spacexai/grok-imagine-image'
-check('grok-image ratios 1:1/16:9/9:16/3:2/2:3 default 1:1', sameSet(vals(gi, 'aspect_ratio'), ['1:1', '16:9', '9:16', '3:2', '2:3']) && def(gi, 'aspect_ratio') === '1:1', vals(gi, 'aspect_ratio'))
+for (const mode of ['text', 'image']) {
+  const ratios = vals(gi, 'aspect_ratio', mode)
+  const expected = ['1:1', '16:9', '9:16', '3:2', '2:3', '4:3', '3:4']
+  if (mode === 'image') expected.push('auto')
+  check('grok-image ratios default 1:1 ' + mode, sameSet(ratios, expected) && def(gi, 'aspect_ratio', mode) === '1:1', ratios)
+}
 check('grok-image 1K and 2K', sameSet(vals(gi, 'resolution'), ['1K', '2K']), vals(gi, 'resolution'))
 check('grok-image edit 1 ref', C(gi, 'image')?.max_references === 1, C(gi, 'image')?.max_references)
 const g2 = 'spacexai/grok-imagine-image-2.0'
