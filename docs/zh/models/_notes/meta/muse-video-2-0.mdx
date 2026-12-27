@@ -8,7 +8,9 @@
 
 ## 参考视频
 
-按 [Files 指南](/zh/docs/guides/input-files) 上传视频，等状态变为 `ready`，再把 `file_id` 填入下面的示例。使用 `reference` 模式和 `reference_video` 角色。省略素材的 `duration_seconds`，`parameters.duration` 指定输出秒数。续写时另设 `parameters.task_type` 为 `extend`。
+推荐使用 `input.type: "reference"`。仅此模型的 REST 接口也兼容带参考素材的 `input.type: "video"`。每份素材须指定 `reference_image`、`reference_video` 或 `reference_audio`。
+
+按 [Files 指南](/zh/docs/guides/input-files) 上传视频，等状态变为 `ready`，再把 `file_id` 填入下面的示例。使用 `reference` 模式和 `reference_video` 角色。使用 `file_id` 时省略 `duration_seconds`。使用视频 URL 时，可在参考素材上填 `duration_seconds`（如 `5.1`）来估价，提交后按导入实测时长处理。`parameters.duration` 指定输出秒数。续写时另设 `parameters.task_type` 为 `extend`。
 
 ```json
 {"model":"meta/muse-video-2.0","input":{"type":"reference","prompt":"A bird flies over a lake","references":[{"role":"reference_video","file_id":"YOUR_FILE_ID"}]},"parameters":{"duration":10}}

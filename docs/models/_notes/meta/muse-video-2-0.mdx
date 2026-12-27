@@ -8,7 +8,9 @@ Put the prompt in `input.prompt` and the length (4–30 seconds) in `parameters.
 
 ## Video references
 
-Follow the [Files guide](/docs/guides/input-files) to upload a video. Wait for `ready`, then replace the example `file_id` with the returned ID. Use `reference` mode with the `reference_video` role. Omit `duration_seconds` on the reference. Set the output length in seconds with `parameters.duration`. To continue the clip, set `parameters.task_type` to `extend`.
+Use `input.type: "reference"`. For this model only, REST also accepts `input.type: "video"` with references. Each item must use `reference_image`, `reference_video` or `reference_audio`.
+
+Follow the [Files guide](/docs/guides/input-files) to upload a video. Wait for `ready`, then replace the example `file_id` with the returned ID. Use `reference` mode with the `reference_video` role. Omit `duration_seconds` with `file_id`. For a URL video reference, add `duration_seconds` (for example, `5.1`) for a quote based on your estimate. Jobs use the measured length after import. Set the output length in seconds with `parameters.duration`. To continue the clip, set `parameters.task_type` to `extend`.
 
 ```json
 {"model":"meta/muse-video-2.0","input":{"type":"reference","prompt":"A bird flies over a lake","references":[{"role":"reference_video","file_id":"YOUR_FILE_ID"}]},"parameters":{"duration":10}}
