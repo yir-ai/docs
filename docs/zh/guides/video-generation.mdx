@@ -169,7 +169,11 @@ Seedance 2.5 暂不支持草稿转正片。需要低分辨率成片时可选 `re
 
 ## 提交前先报价
 
-视频价格取决于时长、分辨率、音频和参考素材，因此请先用 `POST /v1/videos/quotes` 对完整请求报价。包含已上传（`file_id`）视频或音频参考的报价会使用其实测时长。Yir 报价时不下载 `url` 引用，因此对 Seedance 2.0、2.0 Fast、2.0 Mini、2.5、Muse Video 2.0 与 MiniMax H3、H3 Max，可以在 `url` 参考视频或参考音频上加 `duration_seconds`：报价按你声明的时长计算输入媒体费用，并返回 `input_duration_source: "declared"`。不声明时，`url` 参考视频的报价没有完整价格。提交时忽略 `duration_seconds`，Job 按导入后的实测时长准入和扣费。检查 `supply.available`。报价是估价，最终费用以实际成本为准；需要封顶时，在提交中携带 `max_cost`。
+视频价格取决于输出时长、分辨率、音频和参考素材。先把完整请求发给 `POST /v1/videos/quotes`，检查 `supply.available`。需要限制费用时，提交任务时加上 `max_cost`。
+
+已上传的素材（`file_id`）使用实测时长。报价时 Yir 不下载 URL。Wan 3.0 和 HappyWan（均含 Prime）、Seedance 2.0（含 Fast 和 Mini）、2.5 和 2.6（均含 Flash）、Muse Video 2.0、MiniMax H3（含 Max、Lite 和 Highspeed）支持为每段参与计价的 URL 参考素材填写 `duration_seconds`。按声明时长估价时，响应会返回 `input_duration_source: "declared"`。缺少时长时，需要它的渠道可能无法报出完整价格。提交后 Yir 导入素材，按实测时长准入和计费。
+
+例如，用一段 5.1 秒的视频给 Wan 3.0 报价，在 `input.references` 中传入 `{"role":"reference_video","url":"https://example.com/clip.mp4","duration_seconds":5.1}`，在 `parameters.duration` 中另填输出时长。Wan 3.0 的参考视频与输出合计最多 30 秒。HappyWan 每段参考视频至少 2 秒，参考视频合计最多 45 秒，编辑时跟随第一段视频的时长。
 
 Kling Motion Control（`reference_image` + `reference_video`）按参考视频实测时长计价，按整秒向下取整；请求里的 `duration` 不影响价格。上传参考视频并传入其 `file_id`，报价才有金额；参考视频是 URL 时报价没有金额，带 `max_cost` 的请求会被拒绝。见[报价与计费](/zh/docs/concepts/billing)。
 

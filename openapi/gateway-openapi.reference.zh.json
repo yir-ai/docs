@@ -2397,7 +2397,7 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 600,
-                  "description": "仅用于报价：你为 url 参考视频或参考音频声明的时长，单位秒，最多 3 位小数。支持 bytedance/seedance-2.0、seedance-2.0-fast、seedance-2.0-mini、seedance-2.5、minimax/minimax-h3 和 minimax-h3-max；其他模型和 file_id 引用会拒绝该字段。Yir 报价时不下载 URL：所有计价的 url 引用都声明时长后，报价按这些值计算输入媒体费用，并返回 input_duration_source 为 declared。提交时忽略该值，Job 按导入后实测的时长准入和扣费。"
+                  "description": "URL 参考视频或参考音频的时长，单位为秒，最多三位小数。支持 Wan 3.0 和 HappyWan（均含 Prime）、Seedance 2.0（含 Fast 和 Mini）、2.5 和 2.6（均含 Flash）、Muse Video 2.0、MiniMax H3（含 Max、Lite 和 Highspeed）。使用 file_id 时请省略。报价时不会下载 URL。请为每段参与计价的 URL 声明时长，以便支持估价的渠道计算费用。提交后使用导入素材的实测时长。"
                 }
               },
               "oneOf": [

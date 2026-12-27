@@ -6,7 +6,7 @@ seo:
   description: "FLUX Fast Schnell API 文档：模型 ID prodia/flux-fast-schnell、输入模式、参数取值与默认值，附请求示例。FLUX 蒸馏极速推理生图模型，仅需 4 步即可生成精美图像。"
 ---
 
-{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/ */}
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/prodia/flux-fast-schnell.mdx */}
 
 | 模型 ID | 别名 | 接口 |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ seo:
 | 参数 | 说明 | 取值 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
 | `resolution` | 分辨率：输出内容的分辨率。 | `1K` | `1K` | 否 |
-| `aspect_ratio` | 画幅：输出内容的宽高比。 | `1:1` | `1:1` | 否 |
+| `aspect_ratio` | 画幅：输出内容的宽高比。 | `1:1`、`4:3`、`3:4`、`16:9`、`9:16` | `1:1` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
 
 ## 示例
@@ -46,3 +46,5 @@ seo:
 ```
 
 完整合同以 `GET /v1/models/prodia/flux-fast-schnell?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
+
+<include>/zh/models/_notes/prodia/flux-fast-schnell.mdx</include>

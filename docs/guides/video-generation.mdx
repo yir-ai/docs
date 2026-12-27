@@ -168,7 +168,11 @@ Replace the example file IDs with your own ready files.
 
 ## Quote before you submit
 
-Video prices depend on duration, resolution, audio, and references, so quote the exact request with `POST /v1/videos/quotes` first. A quote that includes uploaded (`file_id`) video or audio references uses their measured durations. Yir does not download `url` references to quote, so for Seedance 2.0, 2.0 Fast, 2.0 Mini, 2.5, Muse Video 2.0, MiniMax H3 and H3 Max you can add `duration_seconds` to a `url` reference_video or reference_audio: the quote prices input media from your value and returns `input_duration_source: "declared"`. Without it, a `url` reference video has no complete price. Submission ignores `duration_seconds`; the Job is admitted and charged by the duration measured after import. Check `supply.available`. The quoted price is an estimate and the final charge follows the actual cost; add `max_cost` on submission if you need a cap.
+Video prices depend on the output length, resolution, audio and references. Send the exact request to `POST /v1/videos/quotes` and check `supply.available`. Use `max_cost` at submission to cap the charge.
+
+Yir measures uploaded references (`file_id`) and does not download URLs for quotes. For Wan 3.0 and HappyWan (including Prime), Seedance 2.0 (including Fast and Mini), 2.5 and 2.6 (including Flash), Muse Video 2.0 and MiniMax H3 (including Max, Lite and Highspeed), add `duration_seconds` to each priced URL reference. A quote based on these lengths returns `input_duration_source: "declared"`. A route that needs a missing duration may have no complete price. At submission Yir measures the imported files and uses those lengths for admission and billing.
+
+For example, to quote a 5.1-second clip for Wan 3.0, pass `{"role":"reference_video","url":"https://example.com/clip.mp4","duration_seconds":5.1}` in `input.references`. Set the output length separately in `parameters.duration`. For Wan 3.0, the clips and output together must fit within 30 seconds. For HappyWan, each clip must be at least 2 seconds and the clips together may total up to 45 seconds. Edits follow the first video's length.
 
 Kling Motion Control (`reference_image` + `reference_video`) is priced by the measured length of the reference video, rounded down to whole seconds; the requested `duration` does not change the price. Upload the reference video and pass its `file_id` to get a quoted amount. A URL reference has no amount, so a request with `max_cost` is rejected. See [quotes and billing](/docs/concepts/billing).
 

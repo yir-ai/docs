@@ -117,13 +117,28 @@ for (const w of ['alibaba/wan-2.7-image', 'alibaba/wan-2.7-image-pro']) check(`$
 check('wan-2.7-image default 1K', def('alibaba/wan-2.7-image', 'resolution') === '1K', def('alibaba/wan-2.7-image', 'resolution'))
 const w30 = 'alibaba/wan-3.0'
 check('wan-3.0 duration 2..30', P(w30, 'duration')?.minimum === 2 && P(w30, 'duration')?.maximum === 30, P(w30, 'duration'))
-check('wan-3.0 no 21:9, default 16:9, adaptive available', !vals(w30, 'aspect_ratio').includes('21:9') && def(w30, 'aspect_ratio') === '16:9' && vals(w30, 'aspect_ratio').includes('adaptive'), [vals(w30, 'aspect_ratio'), def(w30, 'aspect_ratio')])
+for (const mode of ['text', 'image', 'reference']) {
+  for (const model of [w30, 'bytedance/seedance-2.5-flash', 'bytedance/seedance-2.6']) {
+    const seed = P(model, 'seed', mode)
+    check(`${model} ${mode} seed range`, seed?.minimum === 0 && seed?.maximum === 2147483647, seed)
+  }
+  check('wan-3.0 wide ' + mode, vals(w30, 'aspect_ratio', mode).includes('21:9'), vals(w30, 'aspect_ratio', mode))
+}
+check('wan-3.0 21:9, default 16:9, adaptive available', vals(w30, 'aspect_ratio').includes('21:9') && def(w30, 'aspect_ratio') === '16:9' && vals(w30, 'aspect_ratio').includes('adaptive'), [vals(w30, 'aspect_ratio'), def(w30, 'aspect_ratio')])
 check('wan-3.0 generate_audio default false', def(w30, 'generate_audio') === false, def(w30, 'generate_audio'))
 check('wan-3.0 references: images, videos and audio', sameSet(C(w30, 'reference')?.allowed_reference_roles ?? [], ['reference_image', 'reference_video', 'reference_audio']), C(w30, 'reference')?.allowed_reference_roles)
 check('z-image-turbo default 1K 1:1, 7 ratios', def('alibaba/z-image-turbo', 'resolution') === '1K' && def('alibaba/z-image-turbo', 'aspect_ratio') === '1:1' && vals('alibaba/z-image-turbo', 'aspect_ratio').length === 7, vals('alibaba/z-image-turbo', 'aspect_ratio'))
 // BFL / Prodia
 for (const f of ['bfl/flux-2-flex', 'bfl/flux-2-max']) check(`${f} 1MP editing in 5 ratios with up to 8 images`, sameSet(modes(f), ['image', 'text']) && C(f, 'image')?.max_references === 8 && sameSet(vals(f, 'resolution', 'image'), ['1MP']) && sameSet(vals(f, 'aspect_ratio', 'image'), ['1:1', '4:3', '3:4', '16:9', '9:16']), C(f, 'image'))
-for (const f of ['flux-2-flex', 'flux-2-pro', 'flux-pro-1.1']) check(`${f} 1MP with 5 ratios`, sameSet(vals('bfl/' + f, 'resolution'), ['1MP']) && vals('bfl/' + f, 'aspect_ratio').length === 5, [vals('bfl/' + f, 'resolution'), vals('bfl/' + f, 'aspect_ratio')])
+for (const mode of ['text', 'image']) {
+  const ratios = vals('bfl/flux-2-pro', 'aspect_ratio', mode)
+  const expected = ['1:1', '3:4', '4:3', '16:9', '9:16', '3:2', '2:3', '21:9']
+  if (mode === 'image') expected.push('auto')
+  check('flux-2-pro 1MP ratios ' + mode, sameSet(vals('bfl/flux-2-pro', 'resolution', mode), ['1MP']) && sameSet(ratios, expected), ratios)
+  const levels = vals('bytedance/seedream-5.0-flash', 'resolution', mode)
+  check('seedream-5.0-flash resolution ' + mode, sameSet(levels, ['1K', '1.5K', '2K']), levels)
+}
+for (const f of ['flux-2-flex', 'flux-pro-1.1']) check(`${f} 1MP with 5 ratios`, sameSet(vals('bfl/' + f, 'resolution'), ['1MP']) && vals('bfl/' + f, 'aspect_ratio').length === 5, [vals('bfl/' + f, 'resolution'), vals('bfl/' + f, 'aspect_ratio')])
 const klein = 'bfl/flux-2-klein-4b'
 check('Klein 4B defaults and editing', def(klein, 'resolution') === '1MP' && def(klein, 'aspect_ratio') === '1:1' && vals(klein, 'size').includes('1536x1024') && C(klein, 'image').max_references === 4, C(klein, 'image'))
 for (const id of ['bfl/flux-3.1-video', 'bfl/flux-3.1-video-fast']) {
@@ -135,7 +150,7 @@ check('flux-2-max 1MP to 4MP text in 5 ratios', sameSet(vals('bfl/flux-2-max', '
 check('flux-kontext-pro 9 ratios default 1:1', vals('bfl/flux-kontext-pro', 'aspect_ratio').length === 9 && def('bfl/flux-kontext-pro', 'aspect_ratio') === '1:1', vals('bfl/flux-kontext-pro', 'aspect_ratio'))
 check('flux-pro-1.1 text only', eq(modes('bfl/flux-pro-1.1'), ['text']), modes('bfl/flux-pro-1.1'))
 check('flux-pro-1.1-ultra 5 ratios default 1:1, has 2K', vals('bfl/flux-pro-1.1-ultra', 'aspect_ratio').length === 5 && def('bfl/flux-pro-1.1-ultra', 'aspect_ratio') === '1:1' && vals('bfl/flux-pro-1.1-ultra', 'resolution').includes('2K'), [vals('bfl/flux-pro-1.1-ultra', 'aspect_ratio'), vals('bfl/flux-pro-1.1-ultra', 'resolution')])
-check('prodia 1K 1:1 only', sameSet(vals('prodia/flux-fast-schnell', 'resolution'), ['1K']) && sameSet(vals('prodia/flux-fast-schnell', 'aspect_ratio'), ['1:1']), [vals('prodia/flux-fast-schnell', 'resolution'), vals('prodia/flux-fast-schnell', 'aspect_ratio')])
+check('prodia 1K with 5 ratios', sameSet(vals('prodia/flux-fast-schnell', 'resolution'), ['1K']) && sameSet(vals('prodia/flux-fast-schnell', 'aspect_ratio'), ['1:1', '4:3', '3:4', '16:9', '9:16']), [vals('prodia/flux-fast-schnell', 'resolution'), vals('prodia/flux-fast-schnell', 'aspect_ratio')])
 // Kling / MiniMax
 check('kling-2.6 first-frame image mode, aspect auto', sameSet(C('klingai/kling-2.6', 'image')?.allowed_reference_roles, ['first_frame']) && sameSet(vals('klingai/kling-2.6', 'aspect_ratio', 'image'), ['auto']), [C('klingai/kling-2.6', 'image'), vals('klingai/kling-2.6', 'aspect_ratio', 'image')])
 check('kling-2.6 generate_audio default false', def('klingai/kling-2.6', 'generate_audio') === false && vals('klingai/kling-2.6', 'generate_audio')?.includes(true), [vals('klingai/kling-2.6', 'generate_audio'), def('klingai/kling-2.6', 'generate_audio')])

@@ -103,6 +103,8 @@ GPT Image 2.6 另外支持 `output_format: gif`（配合 `frame_count`、`frame_
 
 Yir 的 Seedance 默认值与字节跳动不同：省略时 `resolution` 为 `480p`（Seedance 2.5 为 `720p`），而非 `720p`；`duration` 为 `4` 秒（2.0 Fast 与 2.0 Mini 为 `5` 秒），而非 `5` 秒或由模型决定；`aspect_ratio` 为 `16:9` 而非 `adaptive`（Seedance 2.5 带首帧时为 `auto`）；`generate_audio` 为 `false` 而非 `true`。如果依赖字节跳动的默认值，请显式设置这些参数。Yir 不直接接受上游的 `duration: -1`。Seedance 2.5 参考视频编辑可使用 `duration: "auto"` 和 `aspect_ratio: "auto"`，其他输入模式仍使用固定时长。所有 Seedance 模型都不提供 `camera_fixed`、`draft`、`service_tier` 和 `priority`。
 
+Seedance 2.5、2.5 Flash 和 2.6 支持可选的整数 `seed`，范围为 0–2147483647。APIMart 支持文生、图生和参考生，fal 仅支持参考生。省略时随机选择种子。固定种子也可能产生不同结果。
+
 Seedance 2.5 可通过 APIMart 和 KIE 生成原生 `4K`。文生与参考生支持所列全部画幅，图生跟随首帧。播放和计费见[模型说明](/zh/docs/models/bytedance/seedance-2-5#原生-4k)。
 
 | 模型 | 参数或功能 | 字节跳动 API | Yir |
@@ -117,12 +119,13 @@ Seedance 2.5 可通过 APIMart 和 KIE 生成原生 `4K`。文生与参考生支
 | `bytedance/seedream-4.5` | 参考图 | 最多 14 张。 | 最多 10 张。文生与编辑均支持 `9:21`，编辑另可通过 APIMart 使用 `auto`。 |
 | `bytedance/seedream-4.5`、`-5.0`、`-5.0-pro` | 组图（`sequential_image_generation`、`max_images`） | 每次最多 15 张。 | 每个 Job 一张。 |
 | `bytedance/seedream-4.5`、`-5.0`、`-5.0-pro` | 宽高比 | 1:16 到 16:1 之间任意比例。 | 固定比例列表。 |
+| `bytedance/seedream-5.0-flash` | `resolution` | `1K`、`1.5K`、`2K`，默认 `2K`。 | 默认 `2K`。KIE、APIMart、fal 均可选 `1.5K`。 |
 | `bytedance/seedream-5.0-pro` | `resolution` | `1K`、`1.5K`、`2K`，默认 `2K`。 | `1K` 或 `2K`，默认 `1K`。 |
 | `bytedance/seedream-5.0-pro` | 图层拆分、透明背景、提示词优化模式 | 支持。 | 不可用。 |
 
 ### 阿里巴巴 Wan、Qwen-Image、HappyHorse 与 Z-Image
 
-阿里巴巴默认 `1080P` 的模型（Wan 2.6、Wan 2.7、Wan 3.0、HappyHorse 1.1），Yir 默认 `720p`（Wan 2.7 图生视频仍为 `1080p`）；阿里巴巴由模型决定图片尺寸的（Qwen-Image），Yir 默认 `1K`、`1:1`。阿里巴巴的 `prompt_extend`、`negative_prompt`、`seed` 和 `watermark` 不可用。
+阿里巴巴默认 `1080P` 的模型（Wan 2.6、Wan 2.7、Wan 3.0、HappyHorse 1.1），Yir 默认 `720p`（Wan 2.7 图生视频仍为 `1080p`）；阿里巴巴由模型决定图片尺寸的（Qwen-Image），Yir 默认 `1K`、`1:1`。Yir 未开放阿里巴巴的 `prompt_extend`、`negative_prompt` 和 `watermark`。
 
 | 模型 | 参数或功能 | 阿里巴巴 API | Yir |
 | --- | --- | --- | --- |
@@ -139,9 +142,10 @@ Seedance 2.5 可通过 APIMart 和 KIE 生成原生 `4K`。文生与参考生支
 | `alibaba/wan-2.7-image`、`-image-pro` | 图片编辑 | 0–9 张输入图。 | 接收 1–9 张参考图，输出一张 1K 或 2K 图，默认 2K。画幅默认跟随最后一张参考图，也可以从 7 种画幅中指定。 |
 | `alibaba/wan-2.7-image`、`-image-pro` | 组图、`color_palette`、`bbox_list`、自定义尺寸 | 支持。 | 不可用。`wan-2.7-image` 文生默认 `1K`。 |
 | `alibaba/wan-3.0` | `duration` | 2–30 之间任意整数，或 `-1` 由模型决定。 | 2–30 之间任意整数；不提供由模型决定的时长，因为报价需要确定的时长。 |
-| `alibaba/wan-3.0` | `aspect_ratio` | 含 `21:9`；默认 `adaptive`。 | 没有 `21:9`；默认 `16:9`（可选 `adaptive`）。 |
+| `alibaba/wan-3.0` | `aspect_ratio` | 含 `21:9`；默认 `adaptive`。 | 默认 `16:9`，可选 `adaptive`。APIMart 三种输入均支持 `21:9`，阿里云直连文生也支持。 |
+| `alibaba/wan-3.0` | `seed` | 传 `-1` 或省略时随机。 | APIMart、fal 和阿里云直连（仅文生）支持 0–2147483647。随机时请省略。 |
 | `alibaba/wan-3.0` | 音频 | 默认开启。 | `generate_audio` 默认 `false`。 |
-| `alibaba/wan-3.0` | 参考视频与音频 | 支持。 | 最多 10 个 `reference_image`、5 个 `reference_video`、5 个 `reference_audio`。参考视频合计不超过 15 秒，输入加输出不超过 30 秒；价格按输入视频秒数加输出秒数计。 |
+| `alibaba/wan-3.0` | 参考视频与音频 | 支持。 | 最多 10 个 `reference_image`、5 个 `reference_video`、5 个 `reference_audio`。参考视频合计不超过 15 秒，输入加输出不超过 30 秒。按输入视频收费的渠道会将其时长计入报价，外链报价可逐段传 `duration_seconds`。 |
 | `alibaba/wan-3.0` | 文档或链接输入 | 支持。 | 不可用。 |
 | `alibaba/z-image-turbo` | 尺寸 | 默认 `1024*1536`（2:3）；另有 `7:9`、`9:7`、`9:21`、`21:9`。 | 默认 `1K`、`1:1`；7 种比例。 |
 
@@ -155,7 +159,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `bfl/flux-3.1-video`、`bfl/flux-3.1-video-fast` | 模式与时长 | `mode` 选择质量或速度，时长可自动决定。 | 两个模型 ID 分别选择 Quality 或 Fast。时长 5–20 秒，默认 5 秒。首帧和混合参考分开提交。 |
 | `bfl/flux-2-flex` | 最多 8 张输入图的编辑 | 支持。 | 接收 1–8 张参考图，输出一张 1MP 方图。 |
 | `bfl/flux-2-flex` | `steps`、`guidance`、`prompt_upsampling` | 支持。 | 不可用。 |
-| `bfl/flux-2-flex`、`bfl/flux-2-pro` | 尺寸 | 最高 4 MP。 | 文生和编辑均为 `1MP`，支持 5 种画幅。只有 `1MP` 档的 BFL 模型也接受 `resolution: "1K"`，按 `1MP` 处理。 |
+| `bfl/flux-2-flex` | 尺寸 | 最高 4 MP。 | 文生和编辑均为 `1MP`，支持 5 种画幅。只有 `1MP` 档的 BFL 模型也接受 `resolution: "1K"`，按 `1MP` 处理。 |
 | `bfl/flux-2-max` | 尺寸、编辑 | 最高 4 MP，最多 8 张输入图编辑。 | 输出一张图片，支持 5 种画幅。文生可选 `1MP` 到 `4MP`；编辑为 `1MP`，接收 1–8 张参考图。 |
 | `bfl/flux-2-pro`、`bfl/flux-2-max` | `disable_pup` | 可关闭提示词扩写。 | 不可用；扩写始终开启。 |
 | `bfl/flux-kontext-pro` | `aspect_ratio` | 21:9 到 9:21 之间任意比例；编辑时省略则保持输入图形状。 | 9 种预设比例；默认 `1:1`。 |
@@ -163,7 +167,8 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `bfl/flux-pro-1.1` | 尺寸、`image_prompt` | 每边 256–1440 像素；图像提示（Redux）。 | `1MP`，5 种比例；只支持文本。 |
 | `bfl/flux-pro-1.1-ultra` | `raw`、`image_prompt` | 支持。 | 不可用。 |
 | `bfl/flux-pro-1.1-ultra` | `aspect_ratio` | 21:9 到 9:21 之间任意比例；默认 `16:9`。 | 5 种比例；默认 `1:1`。`2K` 表示 Ultra 固定的约 4 MP 尺寸。 |
-| `prodia/flux-fast-schnell` | 尺寸、`steps`、`style_preset` | 每边 256–1920 像素，1–4 步，17 种风格预设。 | 只有 `1K` 的 `1:1`（1024×1024）；步数和风格预设不可用。 |
+| `bfl/flux-2-pro` | 尺寸 | 最高 4 MP。 | `1MP`，8 种固定画幅。APIMart 文生图和编辑支持 `3:2`、`2:3`、`21:9`，编辑还可选 `auto`。这四种编辑画幅限 1–4 张参考图。fal 文生图也支持这三种固定画幅。默认为 `1:1`。 |
+| `prodia/flux-fast-schnell` | 尺寸、`steps`、`style_preset` | 每边 256–1920 像素，1–4 步，17 种风格预设。 | fal 支持 `1K` 的 `1:1`（默认）、`4:3`、`3:4`、`16:9` 和 `9:16`。步数和风格预设不可用。 |
 
 ### Kling、MiniMax、ElevenLabs 与 Suno
 

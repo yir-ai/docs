@@ -1,5 +1,7 @@
 ## 选择输入和时长
 
+APIMart 支持文生、图生和参考生传 `seed`，fal 仅参考生支持。省略时随机选择，`0` 是有效的种子值。即使固定种子，生成结果也可能不同。
+
 省略 `duration` 时默认生成 5 秒，也可以指定 4–30 的整数秒。首帧和首尾帧生成会跟随首帧画幅，请省略 `aspect_ratio` 或传 `auto`。使用 NanoAPI 文生视频时，需要明确指定画幅，例如 `16:9`。
 
 当 `input.type` 为 `reference` 时，用 `parameters.task_type` 指定操作。

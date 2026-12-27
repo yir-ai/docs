@@ -101,6 +101,8 @@ For `google/veo-3.1-generate-001`, first-frame `image` mode may omit `input.prom
 
 Yir's Seedance defaults differ from ByteDance's: when omitted, `resolution` is `480p` (`720p` for Seedance 2.5) instead of `720p`, `duration` is `4` seconds (`5` for 2.0 Fast and 2.0 Mini) instead of `5` or model-chosen, `aspect_ratio` is `16:9` instead of `adaptive` (Seedance 2.5 with a first frame uses `auto`), and `generate_audio` is `false` instead of `true`. Set these parameters explicitly if you relied on ByteDance's defaults. The upstream `duration: -1` value is not accepted directly. Seedance 2.5 reference-video edits can use Yir's `duration: "auto"` with `aspect_ratio: "auto"`; other input modes retain fixed durations. `camera_fixed`, `draft`, `service_tier` and `priority` are not available on any Seedance model.
 
+Seedance 2.5, 2.5 Flash and 2.6 accept an optional integer `seed` from 0 to 2147483647. APIMart supports it for text, image and reference input. On fal, use reference input. Omit the seed for a random result. A fixed seed does not guarantee identical output.
+
 Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation accept every listed aspect ratio, and image generation follows the first frame. See [the model notes](/docs/models/bytedance/seedance-2-5#native-4k) for playback and billing details.
 
 | Model | Parameter or feature | ByteDance API | Yir |
@@ -115,12 +117,13 @@ Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation 
 | `bytedance/seedream-4.5` | References | Up to 14 images. | Up to 10. `9:21` with or without references. Edits also accept `auto` via APIMart. |
 | `bytedance/seedream-4.5`, `-5.0`, `-5.0-pro` | Image sets (`sequential_image_generation`, `max_images`) | Up to 15 images per request. | One image per Job. |
 | `bytedance/seedream-4.5`, `-5.0`, `-5.0-pro` | Aspect ratio | Any ratio from 1:16 to 16:1. | A fixed list of ratios. |
+| `bytedance/seedream-5.0-flash` | `resolution` | `1K`, `1.5K` or `2K`, default `2K`. | Defaults to `2K`. KIE, APIMart and fal accept `1.5K`. |
 | `bytedance/seedream-5.0-pro` | `resolution` | `1K`, `1.5K`, `2K`; default `2K`. | `1K` or `2K`; default `1K`. |
 | `bytedance/seedream-5.0-pro` | Layer decomposition, transparent background, prompt optimization mode | Available. | Not available. |
 
 ### Alibaba Wan, Qwen-Image, HappyHorse and Z-Image
 
-Where Alibaba defaults to `1080P` (Wan 2.6, Wan 2.7, Wan 3.0, HappyHorse 1.1) Yir defaults to `720p` (Wan 2.7 image to video keeps `1080p`), and where Alibaba lets the model choose the image size (Qwen-Image), Yir defaults to `1K` at `1:1`. Alibaba's `prompt_extend`, `negative_prompt`, `seed` and `watermark` are not available.
+Where Alibaba defaults to `1080P` (Wan 2.6, Wan 2.7, Wan 3.0, HappyHorse 1.1) Yir defaults to `720p` (Wan 2.7 image to video keeps `1080p`), and where Alibaba lets the model choose the image size (Qwen-Image), Yir defaults to `1K` at `1:1`. Yir omits Alibaba's `prompt_extend`, `negative_prompt` and `watermark` options.
 
 | Model | Parameter or feature | Alibaba API | Yir |
 | --- | --- | --- | --- |
@@ -137,9 +140,10 @@ Where Alibaba defaults to `1080P` (Wan 2.6, Wan 2.7, Wan 3.0, HappyHorse 1.1) Yi
 | `alibaba/wan-2.7-image`, `-image-pro` | Image editing | 0 to 9 input images. | 1 to 9 reference images, with one output in 1K or 2K (default 2K). The aspect ratio follows the last reference image unless you choose one of 7 ratios. |
 | `alibaba/wan-2.7-image`, `-image-pro` | Image sets, `color_palette`, `bbox_list`, custom sizes | Available. | Unavailable. For text input, `wan-2.7-image` defaults to `1K`. |
 | `alibaba/wan-3.0` | `duration` | Any integer from 2 to 30, or `-1` for model-chosen. | Any integer from 2 to 30; model-chosen length is not available because a fixed length is needed to quote the price. |
-| `alibaba/wan-3.0` | `aspect_ratio` | Includes `21:9`; default `adaptive`. | No `21:9`; default `16:9` (`adaptive` is available). |
+| `alibaba/wan-3.0` | `aspect_ratio` | Includes `21:9`; default `adaptive`. | The default is `16:9`. Choose `adaptive` for automatic framing. APIMart supports `21:9` for all three input types. Alibaba also supports it for text input. |
+| `alibaba/wan-3.0` | `seed` | Use `-1` or omit for a random seed. | Use 0–2147483647 on APIMart, fal or Alibaba (text only). Omit for a random seed. |
 | `alibaba/wan-3.0` | Audio | On by default. | `generate_audio` defaults to `false`. |
-| `alibaba/wan-3.0` | Reference videos and audio | Available. | Up to 10 `reference_image`, 5 `reference_video` and 5 `reference_audio` references. Reference videos total at most 15 s, and input plus output at most 30 s; the price counts input video seconds plus output seconds. |
+| `alibaba/wan-3.0` | Reference videos and audio | Available. | Up to 10 `reference_image`, 5 `reference_video` and 5 `reference_audio` references. Reference videos total at most 15 s, and input plus output at most 30 s; quotes count the input video on channels that bill for it. URL quotes can include `duration_seconds` per clip. |
 | `alibaba/wan-3.0` | Document or link input | Available. | Not available. |
 | `alibaba/z-image-turbo` | Size | Default `1024*1536` (2:3); also `7:9`, `9:7`, `9:21`, `21:9`. | Default `1K` at `1:1`; 7 ratios. |
 
@@ -153,7 +157,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | `bfl/flux-3.1-video`, `bfl/flux-3.1-video-fast` | Mode and duration | Select quality or speed with `mode`. Duration can be automatic. | Choose Quality or Fast by model ID. Duration is 5–20 seconds and defaults to 5. First-frame and mixed reference inputs are separate modes. |
 | `bfl/flux-2-flex` | Editing with up to 8 input images | Available. | 1 to 8 reference images, with one square 1MP output. |
 | `bfl/flux-2-flex` | `steps`, `guidance`, `prompt_upsampling` | Available. | Not available. |
-| `bfl/flux-2-flex`, `bfl/flux-2-pro` | Size | Up to 4 MP. | `1MP` with 5 ratios for text input and editing. On BFL models whose only tier is `1MP`, `resolution: "1K"` is accepted as `1MP`. |
+| `bfl/flux-2-flex` | Size | Up to 4 MP. | `1MP` with 5 ratios for text input and editing. On BFL models whose only tier is `1MP`, `resolution: "1K"` is accepted as `1MP`. |
 | `bfl/flux-2-max` | Size, editing | Up to 4 MP, editing with up to 8 input images. | One output in 5 ratios. Text input supports `1MP` to `4MP`. Editing uses `1MP` and accepts 1 to 8 reference images. |
 | `bfl/flux-2-pro`, `bfl/flux-2-max` | `disable_pup` | Turns prompt upsampling off. | Not available; upsampling stays on. |
 | `bfl/flux-kontext-pro` | `aspect_ratio` | Any ratio from 21:9 to 9:21; edits keep the input's shape when omitted. | 9 preset ratios; default `1:1`. |
@@ -161,7 +165,8 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | `bfl/flux-pro-1.1` | Size, `image_prompt` | 256 to 1440 px per side; image prompt (Redux). | `1MP` with 5 ratios; text only. |
 | `bfl/flux-pro-1.1-ultra` | `raw`, `image_prompt` | Available. | Not available. |
 | `bfl/flux-pro-1.1-ultra` | `aspect_ratio` | Any ratio from 21:9 to 9:21; default `16:9`. | 5 ratios; default `1:1`. `2K` stands for Ultra's fixed size of about 4 MP. |
-| `prodia/flux-fast-schnell` | Size, `steps`, `style_preset` | 256 to 1920 px per side, 1 to 4 steps, 17 style presets. | `1K` at `1:1` (1024×1024) only; steps and presets not available. |
+| `bfl/flux-2-pro` | Size | Up to 4 MP. | `1MP` with 8 fixed ratios. APIMart supports `3:2`, `2:3` and `21:9` for text and editing, plus `auto` for edits. These four edit ratios accept 1–4 references. fal supports the three extra fixed ratios for text. The default stays `1:1`. |
+| `prodia/flux-fast-schnell` | Size, `steps`, `style_preset` | 256 to 1920 px per side, 1 to 4 steps, 17 style presets. | `1K` at `1:1` (default), `4:3`, `3:4`, `16:9` or `9:16` on fal. Steps and style presets are unavailable. |
 
 ### Kling, MiniMax, ElevenLabs and Suno
 

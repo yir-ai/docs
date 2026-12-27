@@ -1,5 +1,7 @@
 ## Channel limits
 
+For URL quotes, set `duration_seconds` alongside each reference video or audio `url`. Edits follow the first video. Omit this field for `file_id` and for generation requests. Yir checks measured durations at submission.
+
 Each reference video must be at least 2 seconds long. Reference videos can total up to 45 seconds, and audio clips have their own 45-second total. Output duration is separate. For example, NanoAPI can accept a 20-second reference clip with a 12-second output request.
 
 Alibaba and fal accept prompts up to 25,000 characters. APIMart and KIE accept 20,000, and NanoAPI accepts 8,000. The apireal channel also checks a 20,000-byte UTF-8 limit.

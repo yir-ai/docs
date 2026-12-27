@@ -4,4 +4,6 @@ fal and APIMart accept up to 20,000 characters. NanoAPI only supports `reference
 
 Reference videos and audio clips normally have separate 15-second totals. On all channels, the reference videos and requested output together must fit within 30 seconds. On NanoAPI, each reference video must last at least one second and its longer edge can be at most 2.5 times its shorter edge.
 
-To check the duration before submission, upload the video and quote with the measured `file_id`. A URL quote does not download or measure the clip. Yir checks its actual duration after import.
+For a quote, set `duration_seconds` alongside each reference video or audio `url`. Omit it for `file_id`. Yir measures URL inputs after import at submission time.
+
+For `21:9`, use APIMart or, for text input, Alibaba. Both channels and fal accept `seed` from 0 to 2147483647. Omit it to randomize.
