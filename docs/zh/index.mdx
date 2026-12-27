@@ -25,7 +25,11 @@ seo:
 ## 一个请求的样子
 
 ```bash
-curl https://gateway.yir.ai/v1/images/generations   --header "Authorization: Bearer $YIR_API_KEY"   --header "Content-Type: application/json"   --header "Idempotency-Key: my-first-job"   --data '{
+curl https://gateway.yir.ai/v1/images/generations \
+  --header "Authorization: Bearer $YIR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --header "Idempotency-Key: my-first-job" \
+  --data '{
     "model": "openai/gpt-image-2",
     "input": { "type": "text", "prompt": "云海之上一座安静的天文台" },
     "parameters": { "resolution": "1K", "aspect_ratio": "1:1", "n": 1 }

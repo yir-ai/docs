@@ -1,27 +1,70 @@
 ---
 title: Quickstart
-description: Generate your first image with the Yir Standard API, follow its Job, and download the result.
+description: Generate your first image with one command, then move to the asynchronous Jobs you will use in production, or hand the integration to a coding agent.
 seo:
   title: "Quickstart: Call the Image Generation API in 5 Minutes"
 ---
 
-This walkthrough generates one image with GPT Image 2 using cURL. It takes three requests: submit, check status, download.
+Generate one image with a single command to confirm your key and balance work, then move to the asynchronous Jobs you will use in production.
 
-Already using an OpenAI SDK, the OpenAI Images or Sora API, or new-api? See [OpenAI compatibility](/docs/integrations/openai-compatibility) to switch by changing the Base URL.
+| How you want to start | Go to |
+| --- | --- |
+| See results first, no code | [Console → Playground](https://yir.ai/console/playground); once the settings look right, copy the request code |
+| Let Claude Code, Codex, or Cursor integrate it | [Hand it to a coding agent](#coding-agent) |
+| Write the code yourself | Keep reading |
+| Already using an OpenAI SDK or new-api | [OpenAI compatibility](/docs/integrations/openai-compatibility): change only the Base URL and key |
 
 ## Before you begin
 
-- A Yir account. New accounts with a verified email may get a one-time trial credit, valid for 30 days: US$0.30 when you sign up with Google, US$0.02 with email, enough for a cheap image job or two; add funds in [Console](https://yir.ai/console/billing) when you need more.
-- Your API Key from [Console → API Keys](https://yir.ai/console/api-keys). See [authentication](/docs/getting-started/authentication).
-- A terminal with `curl` and `jq`.
+- **API Key.** A default key is created when you sign up. Copy it from [Console → API Keys](https://yir.ai/console/api-keys).
+- **Balance.** New accounts with a verified email may get a one-time trial credit, valid for 30 days: US$0.30 when you sign up with Google, US$0.02 with email, enough for a cheap image job or two. Add funds in [Console → Wallet](https://yir.ai/console/billing) when you need more.
+
+Store the key in a server-side environment variable. Never put it in browser or mobile code, or in a repository:
 
 ```bash
 export YIR_API_KEY="your-yir-api-key"
 ```
 
-Keep the key on your server. Never ship it in browser or mobile code.
+### Base URLs [#base-urls]
 
-## 1. Submit a generation
+| Use | URL |
+| --- | --- |
+| Standard API and SDKs | `https://gateway.yir.ai` |
+| `base_url` in an OpenAI SDK | `https://gateway.yir.ai/openai/v1` |
+| Channel Base URL in new-api and similar gateways | `https://gateway.yir.ai/openai` |
+| MCP server | `https://gateway.yir.ai/mcp` |
+
+All of them accept the same API Key.
+
+## 1. Generate an image with one command [#first-request]
+
+```bash
+curl https://gateway.yir.ai/openai/v1/images/generations \
+  --header "Authorization: Bearer $YIR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "openai/gpt-image-2",
+    "prompt": "A quiet observatory above a sea of clouds",
+    "size": "1024x1024"
+  }'
+```
+
+The command returns once the image is ready, usually within tens of seconds. Open `data[0].url` in a browser to see it:
+
+```json
+{
+  "created": 1790000000,
+  "data": [{ "url": "https://..." }]
+}
+```
+
+This request is charged at its actual cost; see the channel and the charge in [Console → Logs](https://yir.ai/console/logs). On `401`, check the key; on `402`, add funds first; for anything else, see [error codes](/docs/production/error-codes).
+
+This is the synchronous OpenAI-compatible endpoint, suited to a first check and to existing OpenAI code. Videos take longer, and production needs safe retries and Webhooks, so use the asynchronous Jobs below or go straight to an [SDK](/docs/integrations/sdk).
+
+## 2. Submit an asynchronous Job
+
+The steps below need `curl` and `jq`.
 
 Every generation needs an `Idempotency-Key`. Create one and keep it for this request:
 
@@ -65,7 +108,7 @@ export YIR_JOB_ID="$(jq -r '.id' job.json)"
 The key makes the submission safe to retry. If the request times out, run the same command again in the same shell: the same key and body return the original Job instead of creating a second one. A new key would create a new, separately charged Job. Requests without a key are rejected with `400 YIR_INVALID_REQUEST`. See [idempotent submission](/docs/production/checklist#idempotent-submission).
 :::
 
-## 2. Wait for the Job to finish
+## 3. Wait for the Job to finish
 
 Query the lightweight status endpoint until the Job reaches a terminal state:
 
@@ -83,7 +126,7 @@ done
 
 A Job moves through `queued` → `running` → `delivering` → `succeeded`. Image Jobs usually finish in tens of seconds; videos can take several minutes. See [Job lifecycle](/docs/concepts/task-lifecycle).
 
-## 3. Download the result
+## 4. Download the result
 
 Fetch the complete Job and download the file:
 
@@ -100,8 +143,36 @@ The result URL is a short-lived signed link: do not send your API Key to it. Cop
 
 If the Job `failed`, read `error.code` and `error.action` and look it up in [error codes](/docs/production/error-codes). A failed Job is charged only what the channel actually billed for its attempts.
 
+## Hand it to a coding agent [#coding-agent]
+
+Send this prompt to Claude Code, Codex, or Cursor, and it will integrate Yir to fit your project:
+
+```text wrap
+Add Yir image or video generation to my project.
+
+Read https://yir.ai/llms.txt first. Treat the docs as the source of truth for endpoints, parameters, and error codes; do not guess.
+
+Pick one path based on the project:
+- New code: use the Yir SDK on the server (@yir-ai/sdk or the Go SDK) with Base URL https://gateway.yir.ai.
+- Already using an OpenAI SDK or new-api: change only the address. The OpenAI SDK base_url is https://gateway.yir.ai/openai/v1; the new-api channel Base URL is https://gateway.yir.ai/openai.
+
+Read the API Key from the server-side YIR_API_KEY environment variable. Never write it to source code, frontend code, or logs, and do not ask me to paste it into the chat.
+
+Inspect the project first, keep its configuration, error handling, and logging conventions, then make the smallest complete change and give me verification steps. Ask me before sending any billable request.
+```
+
+To have the agent generate assets directly instead of writing integration code, install the [Agent Skill](/docs/integrations/agent-skill) or connect the [MCP server](/docs/integrations/mcp).
+
+## Before you ship
+
+- **You pay the actual cost.** Attempts the channel billed are charged, including failed ones; attempts it did not bill are free. See [quotes and billing](/docs/concepts/billing).
+- **Results are kept for 7 days.** Copy files to your own storage promptly. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).
+- **Retry with the same `Idempotency-Key`.** This avoids duplicate generations and charges. See [idempotent submission](/docs/production/checklist#idempotent-submission).
+- **Use Webhooks for completion.** You do not need to keep polling. See [Webhooks](/docs/production/webhooks).
+
 ## Next steps
 
+- **Try another model.** The [model catalog](/docs/models) lists parameters and examples for image, video, audio, and 3D models.
 - **Check the price first.** Call `POST /v1/images/quotes` with the same body to see a price estimate before you submit. See [quotes and billing](/docs/concepts/billing).
 - **Use an SDK.** The [TypeScript and Go SDKs](/docs/integrations/sdk) handle polling back-off, errors, and file uploads.
 - **Go to production.** Follow the [production checklist](/docs/production/checklist).
