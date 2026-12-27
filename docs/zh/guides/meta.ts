@@ -2,7 +2,7 @@ import { defineMeta } from "blume";
 
 export default defineMeta({
   title: "生成",
-  icon: "wand-sparkles",
+  icon: "play",
   order: 3,
   pages: ["image-generation", "video-generation", "music-generation", "3d-generation", "input-files"],
 });
