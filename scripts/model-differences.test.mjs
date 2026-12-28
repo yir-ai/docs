@@ -132,7 +132,13 @@ check('wan-3.0 generate_audio default false', def(w30, 'generate_audio') === fal
 check('wan-3.0 references: images, videos and audio', sameSet(C(w30, 'reference')?.allowed_reference_roles ?? [], ['reference_image', 'reference_video', 'reference_audio']), C(w30, 'reference')?.allowed_reference_roles)
 check('z-image-turbo default 1K 1:1, 7 ratios', def('alibaba/z-image-turbo', 'resolution') === '1K' && def('alibaba/z-image-turbo', 'aspect_ratio') === '1:1' && vals('alibaba/z-image-turbo', 'aspect_ratio').length === 7, vals('alibaba/z-image-turbo', 'aspect_ratio'))
 // BFL / Prodia
-for (const f of ['bfl/flux-2-flex', 'bfl/flux-2-max']) check(`${f} 1MP editing in 5 ratios with up to 8 images`, sameSet(modes(f), ['image', 'text']) && C(f, 'image')?.max_references === 8 && sameSet(vals(f, 'resolution', 'image'), ['1MP']) && sameSet(vals(f, 'aspect_ratio', 'image'), ['1:1', '4:3', '3:4', '16:9', '9:16']), C(f, 'image'))
+for (const f of ['bfl/flux-2-flex', 'bfl/flux-2-max']) {
+  const ratios = ['1:1', '4:3', '3:4', '16:9', '9:16']
+  if (f === 'bfl/flux-2-flex') ratios.push('auto')
+  check(`${f} 1MP editing with 1–8 images`, sameSet(modes(f), ['image', 'text']) && C(f, 'image')?.min_references === 1 &&
+    C(f, 'image')?.max_references === 8 && sameSet(vals(f, 'resolution', 'image'), ['1MP']) &&
+    sameSet(vals(f, 'aspect_ratio', 'image'), ratios) && def(f, 'aspect_ratio', 'image') === '1:1', C(f, 'image'))
+}
 for (const mode of ['text', 'image']) {
   const ratios = vals('bfl/flux-2-pro', 'aspect_ratio', mode)
   const expected = ['1:1', '3:4', '4:3', '16:9', '9:16', '3:2', '2:3', '21:9']
