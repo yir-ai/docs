@@ -1,0 +1,6 @@
+Use `sand-ai/magi-2.5` for 1080p video with sound on by default. A prompt is required and can contain up to 15,000 characters. Use 4–30 whole seconds for a new clip or an extension.
+
+For mixed references, send up to 50 images, 10 videos and 10 audio clips. Each video must be 2–30 seconds long. Videos may total up to 30 seconds, and audio has a separate 30-second limit.
+
+- To edit, set `task_type` to `edit` and supply one source video. Omit `duration` and `aspect_ratio` or set both to `auto`. The estimate uses the source duration, including fractional seconds.
+- To extend, set `task_type` to `extend`. The first video is the source. Omit `aspect_ratio` or use `auto`. Set `duration` to the number of seconds to add. Only the new footage is returned.
