@@ -375,11 +375,10 @@ export function renderPage(model, lang, notesFile) {
   return lines.join('\n')
 }
 
-// Monochrome creator mark (lobehub/icons, MIT, including Meshy and Tripo; ElevenLabs and Suno from simple-icons, CC0; Prodia, Pruna, Topaz, Midjourney, Hitem3D and NanoAPI drawn to match), inlined so
+// Monochrome creator mark (lobehub/icons, MIT, including LongCat, PrunaAI, TencentCloud, TopazLabs, Meshy and Tripo; Ideogram official symbol; Hyper3D traced from official mark; ElevenLabs and Suno from simple-icons, CC0; Prodia, Midjourney, Hitem3D and NanoAPI drawn to match), inlined so
 // it follows the sidebar text color in both themes. Same marks as yir-web.
 function creatorIcon(creator) {
   const paths = creatorMarks[creator]
-  if (!paths && ['hyper3d', 'ideogram', 'krea', 'meituan', 'pixverse', 'skywork-ai', 'tencent'].includes(creator)) return ''
   if (!paths) throw new Error(`Add a sidebar mark for creator ${creator}`)
   return `<svg viewBox="0 0 24 24" width="100%" height="100%" fill="currentColor" fill-rule="evenodd" xmlns="http://www.w3.org/2000/svg">${paths.map((d) => `<path d="${d}"/>`).join('')}</svg>`
 }
