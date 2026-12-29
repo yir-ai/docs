@@ -24,10 +24,16 @@ const EN_STOP_WORDS = new Set([
 
 const ZH_QUESTION_WORDS = new Set([
   '怎么', '如何', '什么', '为什么', '哪些', '哪里', '怎样', '请问', '怎么办', '怎么用',
-  '怎么配', '怎么装', '怎么算', '怎么充', '怎么传', '怎么查', '怎么看', '吗', '呢', '的',
+  '怎么配', '怎么装', '怎么算', '怎么充', '怎么传', '怎么查', '怎么看', '吗', '呢', '吧',
+  '的', '了', '正在', '已经', '可以', '能够', '应该', '需要', '想要', '一下', '一个',
+  '这个', '那个', '是否', '有没有', '把', '给', '和', '与', '或',
+  '设置', '配置', '使用', '查看', '获取', '开启', '启用',
 ])
 
-const ZH_QUESTION_STRIP_RE = /(?:请问|为什么|怎么办|怎么用|怎么配|怎么装|怎么算|怎么充|怎么传|怎么查|怎么看|怎么|如何|怎样|什么|哪些|哪里|吗|呢)/gu
+const ZH_QUESTION_STRIP_RE = /(?:请问|为什么|怎么办|怎么查看|怎么使用|怎么设置|怎么配置|怎么获取|怎么开启|怎么启用|怎么用|怎么配|怎么装|怎么算|怎么充|怎么传|怎么查|怎么看|怎么|如何|怎样|什么|哪些|哪里|正在|已经|可以|能够|应该|需要|想要|一下|一个|这个|那个|是否|有没有|设置|配置|使用|查看|获取|开启|启用|吗|呢|吧|的|了|把|给|和|与|或)/gu
+
+const MAX_QUERY_LENGTH = 160
+const MAX_QUERY_ATOMS = 12
 
 const CJK_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
 const FULLWIDTH_ASCII_RE = /[\uFF01-\uFF5E]/gu
@@ -117,6 +123,19 @@ export function tokenizeField(norm) {
 function extractModelIdentifiers(doc) {
   const ids = []
   const route = doc.route || ''
+  if (route.includes('/reference/')) {
+    const head = (doc.content || '').slice(0, 2500)
+    const sectionEp = head.match(
+      /\b(GET|POST|PUT|PATCH|DELETE)\s+(\/v\d+\/[a-z0-9_./{}-]+)\s+(?:Request body|Parameters|Query parameters|Path parameters|Headers|Responses|请求体|参数|查询参数|路径参数|响应)/u,
+    )
+    const epMatch = sectionEp ?? head.slice(0, 700).match(/\b(GET|POST|PUT|PATCH|DELETE)\s+(\/v\d+\/[a-z0-9_./{}-]+)/u)
+    if (epMatch) {
+      const method = epMatch[1]
+      const epPath = epMatch[2].replace(/[.,;:!?)]+$/u, '')
+      ids.push(`${method} ${epPath}`, epPath, epPath.replace(/^\/+/u, ''))
+    }
+    return [...new Set(ids)]
+  }
   if (!route.includes('/models/') || route.endsWith('/official-api-differences')) {
     return ids
   }
@@ -229,7 +248,7 @@ export function appendDocuments(index, documents) {
 }
 
 export function parseQuery(rawQuery) {
-  const norm = normalizeText(rawQuery).trim()
+  const norm = normalizeText(rawQuery).trim().slice(0, MAX_QUERY_LENGTH).trim()
   if (!norm) return null
   const fullCompact = toCompact(norm)
   const rawChunks = norm.split(/\s+/u).filter(Boolean)
@@ -260,9 +279,8 @@ export function parseQuery(rawQuery) {
             isLast,
           })
         } else {
-          const pieces = cleanedParts.length > 1 && cleanedParts.every((p) => [...p].length >= 2)
-            ? cleanedParts
-            : [stripped]
+          const multiCharParts = cleanedParts.filter((p) => [...p].length >= 2)
+          const pieces = multiCharParts.length > 0 ? multiCharParts : [stripped]
           for (let k = 0; k < pieces.length; k++) {
             const piece = pieces[k]
             const subTokens = new Set()
@@ -297,7 +315,15 @@ export function parseQuery(rawQuery) {
 
   if (allAtoms.length === 0) return null
   const nonStop = allAtoms.filter((a) => !a.isStopWord)
-  const atoms = nonStop.length > 0 ? nonStop : allAtoms
+  const chosen = nonStop.length > 0 ? nonStop : allAtoms
+  const seen = new Set()
+  const atoms = []
+  for (const atom of chosen) {
+    if (seen.has(atom.raw)) continue
+    seen.add(atom.raw)
+    atoms.push(atom)
+    if (atoms.length >= MAX_QUERY_ATOMS) break
+  }
   const hasCjk = atoms.some((a) => a.isCjk)
   const fullPhrase = norm.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 
@@ -405,8 +431,12 @@ function scoreEntry(entry, query, enableFuzzy) {
   let exactTier = 0
   let score = 0
 
-  const { norm, fullCompact, fullPhrase, atoms } = query
+  const { norm, fullCompact, fullPhrase, atoms, hasCjk } = query
   const titlePhraseNorm = entry.titleNorm.replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const coreNorm = atoms.length <= 2
+    ? atoms.map((a) => a.raw).join(hasCjk ? '' : ' ')
+    : ''
+  const hasCore = Boolean(coreNorm && coreNorm !== norm && coreNorm.length >= 2)
 
   if (
     entry.titleNorm === norm ||
@@ -414,8 +444,16 @@ function scoreEntry(entry, query, enableFuzzy) {
     entry.identNorms.includes(norm) ||
     entry.keywordNorms.includes(norm)
   ) {
+    exactTier = 4
+    score += 155
+  } else if (
+    hasCore &&
+    (entry.titleNorm === coreNorm ||
+      entry.identNorms.includes(coreNorm) ||
+      entry.keywordNorms.includes(coreNorm))
+  ) {
     exactTier = 3
-    score += 140
+    score += 135
   } else if (
     fullCompact.length >= 3 &&
     (entry.titleCompact === fullCompact ||
@@ -497,10 +535,11 @@ function scoreEntry(entry, query, enableFuzzy) {
   const allMatched = matchedAtoms === atoms.length
   const allMatchedWithFuzzy = totalMatched === atoms.length
 
-  const boosted = score * (exactTier === 3 ? (1 + (entry.boost - 1) * 0.25) : entry.boost)
+  const boosted = score * (exactTier >= 3 ? (1 + (entry.boost - 1) * 0.25) : entry.boost)
 
   let rankTier = 0
-  if (exactTier === 3) rankTier = 5
+  if (exactTier === 4) rankTier = 6
+  else if (exactTier === 3) rankTier = 5
   else if (exactTier === 2 && allMatched) rankTier = 4
   else if (allMatched) rankTier = 3
   else if (exactTier === 2) rankTier = 2
@@ -541,28 +580,119 @@ function runPass(entries, query, filters, enableFuzzy) {
   return (filtered.length > 0 ? filtered : scored).slice(0, RESULT_POOL)
 }
 
-function highlightPatterns(rawQuery) {
+function termToRegexSource(term) {
+  const escaped = term.replace(REGEX_ESCAPE_RE, '\\$&')
+  if (CJK_RE.test(term)) return escaped
+  if (IDENT_SEP_RE.test(term)) {
+    IDENT_SEP_RE.lastIndex = 0
+    return escaped
+  }
+  return `(?<![\\p{L}\\p{N}])${escaped}`
+}
+
+function collectHighlightTiers(rawQuery) {
   const query = parseQuery(rawQuery)
-  if (!query) return []
-  const terms = new Set()
-  if (query.norm.length >= 2) terms.add(query.norm)
+  if (!query) return { primary: [], secondary: [] }
+  const primarySet = new Set()
+  const secondarySet = new Set()
+
+  if (query.norm.length >= 2 && query.atoms.length <= 3) {
+    primarySet.add(query.norm)
+  }
   for (const atom of query.atoms) {
-    if (atom.raw.length >= 2 || atom.isCjk) terms.add(atom.raw)
+    if (atom.raw.length >= 2 || atom.isCjk) {
+      primarySet.add(atom.raw)
+    }
     for (const part of atom.parts) {
-      if (part.length >= 2 || CJK_RE.test(part)) terms.add(part)
+      if ((part.length >= 2 || CJK_RE.test(part)) && !primarySet.has(part)) {
+        secondarySet.add(part)
+      }
     }
   }
-  return [...terms]
-    .sort((a, b) => b.length - a.length)
-    .slice(0, 12)
-    .map((t) => t.replace(REGEX_ESCAPE_RE, '\\$&'))
+
+  const sortAndBuild = (set) =>
+    [...set]
+      .sort((a, b) => b.length - a.length)
+      .slice(0, 12)
+      .map(termToRegexSource)
+
+  return {
+    primary: sortAndBuild(primarySet),
+    secondary: sortAndBuild(secondarySet),
+  }
+}
+
+function compileHighlightRegex(sources, global) {
+  if (sources.length === 0) return null
+  return new RegExp(`(${sources.join('|')})`, global ? 'giu' : 'iu')
+}
+
+function findBestMatchPos(raw, tiers) {
+  const primaryRe = compileHighlightRegex(tiers.primary, false)
+  if (primaryRe) {
+    const pos = raw.search(primaryRe)
+    if (pos >= 0) return pos
+  }
+  const secondaryRe = compileHighlightRegex(tiers.secondary, false)
+  if (secondaryRe) {
+    return raw.search(secondaryRe)
+  }
+  return -1
+}
+
+function snapSnippetBounds(raw, start, end) {
+  const isWordChar = (ch) => ch !== undefined && /[\p{L}\p{N}_]/u.test(ch)
+  const isBreakChar = (ch) => ch !== undefined && /[\s。！？；，、,.!?;:()（）【】[\]]/u.test(ch)
+
+  let s = start
+  if (s > 0) {
+    if (isWordChar(raw[s - 1]) && isWordChar(raw[s])) {
+      let back = s
+      while (back > 0 && s - back < 18 && isWordChar(raw[back - 1])) back--
+      if (back === 0 || !isWordChar(raw[back - 1])) {
+        s = back
+      } else {
+        let fwd = s
+        while (fwd < end && fwd - s < 16 && !isBreakChar(raw[fwd])) fwd++
+        if (fwd < end) s = fwd + 1
+      }
+    } else if (!isBreakChar(raw[s - 1])) {
+      let fwd = s
+      while (fwd < end && fwd - s < 14 && !isBreakChar(raw[fwd])) fwd++
+      if (fwd < end && isBreakChar(raw[fwd])) {
+        s = fwd + 1
+      }
+    }
+  }
+
+  let e = end
+  if (e < raw.length && isWordChar(raw[e - 1]) && isWordChar(raw[e])) {
+    let fwd = e
+    while (fwd < raw.length && fwd - e < 14 && isWordChar(raw[fwd])) fwd++
+    if (fwd - e < 14) {
+      e = fwd
+    } else {
+      let back = e
+      while (back > s && e - back < 18 && isWordChar(raw[back - 1])) back--
+      if (back > s) e = back
+    }
+  }
+
+  return [s, e]
 }
 
 export function highlightText(text, rawQuery) {
   const raw = String(text ?? '')
-  const pats = highlightPatterns(rawQuery)
-  if (pats.length === 0) return escapeHtml(raw)
-  const re = new RegExp(`(${pats.join('|')})`, 'giu')
+  const tiers = collectHighlightTiers(rawQuery)
+  if (tiers.primary.length === 0 && tiers.secondary.length === 0) return escapeHtml(raw)
+
+  const primaryTest = compileHighlightRegex(tiers.primary, false)
+  const sources = primaryTest && primaryTest.test(raw)
+    ? tiers.primary
+    : [...tiers.primary, ...tiers.secondary]
+  const re = compileHighlightRegex(sources, true)
+  if (!re) return escapeHtml(raw)
+
   const parts = raw.split(re)
   return parts
     .map((part, idx) => (idx % 2 === 1 ? `<mark>${escapeHtml(part)}</mark>` : escapeHtml(part)))
@@ -571,28 +701,32 @@ export function highlightText(text, rawQuery) {
 
 export function matchSnippet(text, rawQuery, length = 160) {
   const raw = String(text ?? '')
-  const pats = highlightPatterns(rawQuery)
-  let pos = -1
-  if (pats.length > 0) {
-    pos = raw.search(new RegExp(pats.join('|'), 'iu'))
-  }
+  const tiers = collectHighlightTiers(rawQuery)
+  const pos = findBestMatchPos(raw, tiers)
   if (pos < 0) {
-    const trimmed = raw.slice(0, length).trim()
+    const [, end] = snapSnippetBounds(raw, 0, Math.min(raw.length, length))
+    const trimmed = raw.slice(0, end).trim()
     return trimmed.length < raw.length ? `${trimmed}…` : trimmed
   }
-  const start = Math.max(0, pos - Math.floor(length / 3))
-  const end = Math.min(raw.length, start + length)
+  const rawStart = Math.max(0, pos - Math.floor(length / 3))
+  const rawEnd = Math.min(raw.length, rawStart + length)
+  const [start, end] = snapSnippetBounds(raw, rawStart, rawEnd)
   const slice = raw.slice(start, end).trim()
   return `${start > 0 ? '…' : ''}${slice}${end < raw.length ? '…' : ''}`
 }
 
 function buildExcerpt(description, content, rawQuery) {
-  const pats = highlightPatterns(rawQuery)
-  if (pats.length > 0 && content.search(new RegExp(pats.join('|'), 'iu')) >= 0) {
+  const tiers = collectHighlightTiers(rawQuery)
+  const primaryRe = compileHighlightRegex(tiers.primary, false)
+  if (description && primaryRe && primaryRe.test(description)) {
+    return description
+  }
+  if (findBestMatchPos(content, tiers) >= 0) {
     return matchSnippet(content, rawQuery, 160)
   }
   if (description) return description
-  const slice = content.slice(0, 140).trim()
+  const [, end] = snapSnippetBounds(content, 0, Math.min(content.length, 140))
+  const slice = content.slice(0, end).trim()
   return slice.length < content.length ? `${slice}…` : slice
 }
 

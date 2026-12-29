@@ -353,7 +353,6 @@ const CREATOR_KEYWORDS = {
     bytedance: ['doubao', 'dreamina'],
     klingai: ['kuaishou'],
     midjourney: ['mj'],
-    minimax: ['hailuo'],
     spacexai: ['xai', 'grok'],
     tencent: ['hunyuan'],
     topaz: ['upscale', 'upscaler', 'super resolution'],
@@ -393,7 +392,9 @@ function modelSearchKeywords(model, lang) {
       keywords.add('通义')
       keywords.add('通义千问')
     }
-    if (lowerId.startsWith('minimax/hailuo')) keywords.add('海螺')
+    if (lowerId.startsWith('minimax/hailuo') || lowerId.startsWith('minimax/minimax-h3') || lowerId.startsWith('minimax/h3')) {
+      keywords.add('海螺')
+    }
     if (lowerId.startsWith('google/nano-banana')) keywords.add('香蕉')
     if (lowerId.includes('upscaler')) {
       keywords.add('超分')
@@ -407,6 +408,9 @@ function modelSearchKeywords(model, lang) {
   } else {
     if (lowerId.startsWith('bytedance/seedance') || lowerId.startsWith('bytedance/seedream')) {
       keywords.add('jimeng')
+    }
+    if (lowerId.startsWith('minimax/hailuo') || lowerId.startsWith('minimax/minimax-h3') || lowerId.startsWith('minimax/h3')) {
+      keywords.add('hailuo')
     }
     if (lowerId.includes('upscaler')) {
       keywords.add('upscale')

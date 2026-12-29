@@ -383,9 +383,22 @@ test(
       ['zh', '429', '/zh/docs/production/error-codes'],
       ['zh', 'YIR_RATE_LIMITED', '/zh/docs/production/error-codes'],
       ['zh', 'YIR_WEBHOOK_SECRET', '/zh/docs/production/webhooks'],
+      ['zh', 'webhook_url', '/zh/docs/production/webhooks'],
+      ['zh', '如何设置最高费用', '/zh/docs/concepts/billing'],
+      ['zh', 'POST /v1/images/generations', '/zh/docs/reference/images/submit-image-generation'],
+      ['zh', 'GET /v1/balance', '/zh/docs/reference/wallet/get-balance'],
+      ['zh', '怎么查看余额', '/zh/docs/concepts/billing'],
       ['zh', 'tts', '/zh/docs/guides/audio-generation'],
       ['zh', '配音', '/zh/docs/guides/audio-generation'],
       ['en', 'Get a file', '/docs/reference/files/get-file'],
+      ['en', 'POST /v1/images/generations', '/docs/reference/images/submit-image-generation'],
+      ['en', 'GET /v1/jobs/{id}', '/docs/reference/jobs/get-job'],
+      ['en', 'POST /v1/jobs/{id}/cancel', '/docs/reference/jobs/cancel-job'],
+      ['en', 'GET /v1/balance', '/docs/reference/wallet/get-balance'],
+      ['en', 'POST /v1/quotes', '/docs/reference/images/quote-batch'],
+      ['en', '/v1/files', '/docs/reference/files/create-files'],
+      ['en', 'webhook_url', '/docs/production/webhooks'],
+      ['en', 'ai music', '/docs/guides/audio-generation'],
       ['en', 'seedance 2.0', '/docs/models/bytedance/seedance-2-0'],
       ['en', 'openai/gpt-image-2', '/docs/models/openai/gpt-image-2'],
       ['en', 'YIR_WEBHOOK_SECRET', '/docs/production/webhooks'],
@@ -411,10 +424,20 @@ test(
     assert.match(querySearchIndex(liveSearch, '万相', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/alibaba\//)
     assert.match(querySearchIndex(liveSearch, '海螺', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/minimax\//)
     assert.match(querySearchIndex(liveSearch, '混元', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/tencent\//)
-    // Cross-locale fallback: Chinese query on English page surfaces Chinese results.
+    // Cross-locale fallback: Chinese query on English page surfaces Chinese results,
+    // and section filtering continues to work on the fallback pool.
     const crossLocale = querySearchIndex(liveSearch, '快速上手', { locale: 'en' })
     assert.equal(crossLocale.fallbackLocale, 'zh')
     assert.equal(crossLocale.hits[0]?.url, '/zh/docs/getting-started/quickstart')
+    const crossFiltered = querySearchIndex(liveSearch, '快速上手', { locale: 'en', section: '生成' })
+    assert.equal(crossFiltered.fallbackLocale, 'zh')
+    assert.ok(crossFiltered.hits.length > 0 && crossFiltered.hits.every((h) => h.section === '生成'))
+    // Natural-language Chinese cancellation question surfaces lifecycle or cancel endpoint first.
+    const zhCancel = querySearchIndex(liveSearch, '怎么取消正在运行的任务', { locale: 'zh' })
+    assert.ok(
+      ['/zh/docs/concepts/task-lifecycle', '/zh/docs/reference/jobs/cancel-job'].includes(zhCancel.hits[0]?.url),
+      `expected task-lifecycle or cancel-job #1, got ${zhCancel.hits.slice(0, 3).map((h) => h.url).join(', ')}`,
+    )
     // Retired model pages remain searchable when explicitly queried, below active pages.
     assert.equal(
       querySearchIndex(liveSearch, 'openai/gpt-image-1', { locale: 'en' }).hits[0]?.url,

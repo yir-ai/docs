@@ -101,6 +101,7 @@
 :root[data-theme="dark"] [data-blume-toc],
 :root[data-theme="dark"] .blume-table-scroll,
 :root[data-theme="dark"] .prose pre > code,
+:root[data-theme="dark"] [data-blume-search-filters],
 :root[data-theme="dark"] [data-blume-search-results],
 :root[data-theme="dark"] [data-blume-search-preview] {
   scrollbar-color: var(--yir-scroll-thumb) transparent;

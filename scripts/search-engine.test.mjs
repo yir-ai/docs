@@ -92,6 +92,26 @@ const sampleDocs = [
     keywords: ['控制台', '调试台', 'playground', '日志', '告警'],
   },
   {
+    route: '/docs/reference/files/create-files',
+    title: 'Upload a file',
+    description: 'Create an upload URL for a reference file.',
+    content: 'POST /v1/files Creates a presigned upload slot for reference images, videos, or audio.',
+    section: 'Files',
+    breadcrumb: ['API Reference', 'Files'],
+    locale: 'en',
+    version: '',
+  },
+  {
+    route: '/docs/reference/images/submit-image-generation',
+    title: 'Submit an image generation job',
+    description: 'Create an asynchronous image generation job.',
+    content: 'POST /v1/images/generations Submits an async image generation job.',
+    section: 'Images',
+    breadcrumb: ['API Reference', 'Images'],
+    locale: 'en',
+    version: '',
+  },
+  {
     route: '/docs/reference/files/get-file',
     title: 'Get a file',
     description: 'Read metadata for an uploaded file.',
@@ -147,7 +167,7 @@ const sampleDocs = [
     route: '/docs/production/error-codes',
     title: 'Error codes',
     description: 'Every stable Yir error code and HTTP status.',
-    content: '429 YIR_RATE_LIMITED, 402 YIR_INSUFFICIENT_BALANCE, 404 YIR_MODEL_NOT_FOUND.',
+    content: '429 YIR_RATE_LIMITED, 402 YIR_INSUFFICIENT_BALANCE, 404 YIR_MODEL_NOT_FOUND. Applies to POST /v1/images/generations and /v1/files.',
     section: 'Production',
     breadcrumb: ['Production'],
     locale: 'en',
@@ -207,4 +227,59 @@ test('escapes HTML safely in highlightText and matchSnippet', () => {
   assert.match(highlighted, /&lt;script&gt;.*<mark>webhook<\/mark>.*&lt;\/script&gt;/)
   const snippet = matchSnippet('Alpha beta gamma webhook delta', 'webhook', 20)
   assert.match(snippet, /webhook/)
+})
+
+test('ranks API Reference endpoints above higher-boost prose pages', () => {
+  const index = buildSearchIndex(sampleDocs)
+  assert.equal(
+    searchIndex(index, 'POST /v1/images/generations', { locale: 'en' }).hits[0]?.url,
+    '/docs/reference/images/submit-image-generation',
+  )
+  assert.equal(
+    searchIndex(index, '/v1/files', { locale: 'en' }).hits[0]?.url,
+    '/docs/reference/files/create-files',
+  )
+})
+
+test('splits Chinese natural language clauses and caps oversized pasted queries', () => {
+  const q1 = parseQuery('怎么取消正在运行的任务')
+  assert.deepEqual(q1.atoms.map((a) => a.raw), ['取消', '运行', '任务'])
+  const q2 = parseQuery('如何设置最高费用')
+  assert.deepEqual(q2.atoms.map((a) => a.raw), ['最高费用'])
+  const q3 = parseQuery('怎么查看余额')
+  assert.deepEqual(q3.atoms.map((a) => a.raw), ['余额'])
+  const q4 = parseQuery('设置')
+  assert.deepEqual(q4.atoms.map((a) => a.raw), ['设置'])
+  const huge = parseQuery('error '.repeat(500) + 'YIR_RATE_LIMITED')
+  assert.ok(huge.atoms.length <= 12)
+})
+
+test('highlights full identifiers cleanly without mid-word sub-matches or chopped words', () => {
+  // Must not highlight "rate" inside "separate".
+  const noMidWord = highlightText('Use a separate key per environment for rate limits.', 'rate_limited')
+  assert.doesNotMatch(noMidWord, /sepa<mark>rate<\/mark>/i)
+  assert.match(noMidWord, /<mark>rate<\/mark> limits/)
+
+  // Must prefer full identifier match over sub-token when both appear.
+  const fullIdent = highlightText('Set webhook_url and verify with YIR_WEBHOOK_SECRET in env.', 'YIR_WEBHOOK_SECRET')
+  assert.match(fullIdent, /<mark>YIR_WEBHOOK_SECRET<\/mark>/)
+  assert.doesNotMatch(fullIdent, /<mark>webhook<\/mark>_url/i)
+
+  // matchSnippet locates full identifier later in text instead of stopping at an early sub-token.
+  const longDoc = 'Set webhook_url on requests. ' + 'Details about delivery retries. '.repeat(12) + 'Export YIR_WEBHOOK_SECRET on your server.'
+  const located = matchSnippet(longDoc, 'YIR_WEBHOOK_SECRET', 120)
+  assert.match(located, /YIR_WEBHOOK_SECRET/)
+  assert.doesNotMatch(located, /^…[a-z]{1,4}\s/i)
+})
+
+test('preserves section filtering during cross-locale fallback', () => {
+  const index = buildSearchIndex(sampleDocs)
+  const fallbackFiltered = searchIndex(index, '万相', {
+    locale: 'en',
+    section: 'Alibaba',
+    allowLocaleFallback: true,
+  })
+  assert.equal(fallbackFiltered.fallbackLocale, 'zh')
+  assert.equal(fallbackFiltered.hits.length, 2)
+  assert.ok(fallbackFiltered.hits.every((h) => h.section === 'Alibaba'))
 })

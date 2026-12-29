@@ -5,7 +5,7 @@ seo:
   title: "Webhooks: Receive Terminal Jobs and Verify Signatures"
 search:
   boost: 2.5
-  keywords: ["webhook", "callback", "notification", "signature", "verify", "hmac", "x-yir-signature", "yir_webhook_secret", "retry"]
+  keywords: ["webhook", "webhook_url", "callback", "notification", "signature", "verify", "hmac", "x-yir-signature", "yir-webhook-signature", "yir_webhook_secret", "retry"]
 ---
 
 Set `webhook_url` on a generation request to receive the Job when it reaches `succeeded`, `failed`, or `cancelled`. The callback body is the complete terminal Job, the same as `GET /v1/jobs/{id}`, including `result` and `billing`, `end_user` when the request sent one, and `error.content_rejection` on a [content rejection](/docs/production/error-codes#content-rejection). It is never a raw provider response.

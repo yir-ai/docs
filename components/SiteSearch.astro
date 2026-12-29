@@ -21,20 +21,80 @@ const s = { ...EN_UI.search, ...strings };
 
 const popular = isZh
   ? [
-      { href: '/zh/docs/getting-started/quickstart', label: '快速上手' },
-      { href: '/zh/docs/getting-started/authentication', label: '身份认证' },
-      { href: '/zh/docs/models', label: '模型目录与参数' },
-      { href: '/zh/docs/concepts/billing', label: '报价与计费' },
-      { href: '/zh/docs/production/error-codes', label: '错误码' },
-      { href: '/zh/docs/reference', label: 'API 参考' },
+      {
+        href: '/zh/docs/getting-started/quickstart',
+        label: '快速上手',
+        breadcrumb: ['文档', '入门'],
+        desc: '用一条命令生成第一张图片，再切换到生产环境异步 Job，或交给编程助手接入。',
+      },
+      {
+        href: '/zh/docs/getting-started/authentication',
+        label: '身份认证',
+        breadcrumb: ['文档', '入门'],
+        desc: '创建、轮换并安全使用网关 API Key（yir_sk_...）与账户 API Key（yir_ak_...）。',
+      },
+      {
+        href: '/zh/docs/models',
+        label: '模型目录与参数',
+        breadcrumb: ['文档', '模型'],
+        desc: '浏览全部图片、视频、音频与 3D 模型 ID、别名、输入模式及参数合同。',
+      },
+      {
+        href: '/zh/docs/concepts/billing',
+        label: '报价与计费',
+        breadcrumb: ['文档', '核心概念'],
+        desc: '提交前先报价，了解渠道实账计费、max_cost 费用封顶、钱包充值与赠送规则。',
+      },
+      {
+        href: '/zh/docs/production/error-codes',
+        label: '错误码',
+        breadcrumb: ['文档', '上线与排障'],
+        desc: '速查稳定错误码（如 YIR_RATE_LIMITED、YIR_INSUFFICIENT_BALANCE）、HTTP 状态码与处理动作。',
+      },
+      {
+        href: '/zh/docs/reference',
+        label: 'API 参考',
+        breadcrumb: ['API 参考'],
+        desc: 'Standard Async AIGC API 完整端点、请求字段、响应模型与 cURL / JS / Python 示例。',
+      },
     ]
   : [
-      { href: '/docs/getting-started/quickstart', label: 'Quickstart' },
-      { href: '/docs/getting-started/authentication', label: 'Authentication' },
-      { href: '/docs/models', label: 'Model catalog and parameters' },
-      { href: '/docs/concepts/billing', label: 'Quotes and billing' },
-      { href: '/docs/production/error-codes', label: 'Error codes' },
-      { href: '/docs/reference', label: 'API Reference' },
+      {
+        href: '/docs/getting-started/quickstart',
+        label: 'Quickstart',
+        breadcrumb: ['Docs', 'Get started'],
+        desc: 'Generate your first image in one request, then move to production async Jobs or coding agents.',
+      },
+      {
+        href: '/docs/getting-started/authentication',
+        label: 'Authentication',
+        breadcrumb: ['Docs', 'Get started'],
+        desc: 'Create, rotate, and safely pass Gateway API Keys (yir_sk_...) and Account Keys (yir_ak_...).',
+      },
+      {
+        href: '/docs/models',
+        label: 'Model catalog and parameters',
+        breadcrumb: ['Docs', 'Models'],
+        desc: 'Browse every image, video, audio, and 3D model ID, alias, input mode, and parameter contract.',
+      },
+      {
+        href: '/docs/concepts/billing',
+        label: 'Quotes and billing',
+        breadcrumb: ['Docs', 'Core concepts'],
+        desc: 'Quote requests up front, understand pass-through provider billing, max_cost caps, and wallet top-ups.',
+      },
+      {
+        href: '/docs/production/error-codes',
+        label: 'Error codes',
+        breadcrumb: ['Docs', 'Production'],
+        desc: 'Look up every stable Yir error code, HTTP status, retry guidance, and content rejection payload.',
+      },
+      {
+        href: '/docs/reference',
+        label: 'API Reference',
+        breadcrumb: ['API Reference'],
+        desc: 'Complete Standard Async AIGC API endpoints, request schemas, responses, and code samples.',
+      },
     ];
 
 const fallbackNoticeEn = 'No matches in English — showing Chinese results';
@@ -102,6 +162,14 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
           hidden
         >
         </div>
+        <p
+          aria-live="polite"
+          class="m-0 border-border border-b px-3 py-1.5 text-muted-foreground text-xs"
+          data-blume-search-fallback
+          hidden
+          role="status"
+        >
+        </p>
         <div
           aria-label={s.label}
           class="min-h-0 flex-1 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent overflow-y-auto p-2"
@@ -190,10 +258,13 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
     interface Selectable {
       el: HTMLElement;
       hit?: SearchHit;
+      popular?: PopularPage;
       url?: string;
     }
 
     interface PopularPage {
+      breadcrumb?: string[];
+      desc?: string;
       href: string;
       label: string;
     }
@@ -303,6 +374,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
       input!: HTMLInputElement;
       grid!: HTMLElement;
       filters!: HTMLElement;
+      fallbackBanner!: HTMLElement;
       results!: HTMLElement;
       message!: HTMLElement;
       preview!: HTMLElement;
@@ -311,11 +383,10 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
       selectedIndex = -1;
       activeSection: string | null = null;
       activePill: HTMLElement | undefined;
+      lastQuery = '';
       renderGeneration = 0;
       optionSeq = 0;
       previewOn = true;
-      loading = false;
-      loadFailed = false;
       composing = false;
       locale = 'en';
       allLocales = false;
@@ -366,6 +437,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         this.input = this.querySelector('[data-blume-search-input]')!;
         this.grid = this.querySelector('[data-blume-search-grid]')!;
         this.filters = this.querySelector('[data-blume-search-filters]')!;
+        this.fallbackBanner = this.querySelector('[data-blume-search-fallback]')!;
         this.results = this.querySelector('[data-blume-search-results]')!;
         this.message = this.querySelector('[data-blume-search-message]')!;
         this.preview = this.querySelector('[data-blume-search-preview]')!;
@@ -415,11 +487,11 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         });
         this.input.addEventListener('compositionend', () => {
           this.composing = false;
-          this.render();
+          this.onQueryInput();
         });
         this.input.addEventListener('input', () => {
           if (!this.composing) {
-            this.render();
+            this.onQueryInput();
           }
         });
         this.dialog.addEventListener('keydown', (event) => this.onKeydown(event));
@@ -448,7 +520,16 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         );
       }
 
-      async open() {
+      onQueryInput() {
+        const nextQuery = this.input.value.trim();
+        if (nextQuery !== this.lastQuery) {
+          this.lastQuery = nextQuery;
+          this.activeSection = null;
+        }
+        this.render();
+      }
+
+      open() {
         if (this.dialog.open) return;
         this.dialog.showModal();
         this.lockPageScroll();
@@ -456,21 +537,14 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         this.input.select();
         this.render();
 
-        this.loading = true;
-        this.loadFailed = false;
-        try {
-          if (this.allLocales) {
-            await ensureAllLocalesLoaded();
-          } else {
-            await ensureLocaleLoaded(this.locale);
-          }
-        } catch {
-          this.loadFailed = true;
-        } finally {
-          this.loading = false;
-        }
-        if (this.dialog.open) {
-          this.render();
+        // Warm the active locale index in the background when opened on empty input.
+        if (!this.input.value.trim()) {
+          const preload = this.allLocales
+            ? ensureAllLocalesLoaded()
+            : ensureLocaleLoaded(this.locale);
+          preload.catch(() => {
+            // Defer error reporting until the user actually types a query.
+          });
         }
       }
 
@@ -489,7 +563,12 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         } else if (event.key === 'ArrowUp') {
           event.preventDefault();
           this.move(-1);
-        } else if (event.key === 'Enter' && !event.isComposing) {
+        } else if (
+          event.key === 'Enter' &&
+          !event.isComposing &&
+          !this.composing &&
+          event.keyCode !== 229
+        ) {
           const item = this.selectables[this.selectedIndex];
           if (item) {
             event.preventDefault();
@@ -506,6 +585,11 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         this.message.hidden = !text;
       }
 
+      setFallbackNotice(text: string) {
+        this.fallbackBanner.textContent = text;
+        this.fallbackBanner.hidden = !text;
+      }
+
       async render() {
         const query = this.input.value.trim();
         this.renderGeneration += 1;
@@ -514,6 +598,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         this.selectedIndex = -1;
         this.results.replaceChildren();
         this.setMessage('');
+        this.setFallbackNotice('');
 
         if (!query) {
           this.renderFilters([]);
@@ -530,10 +615,6 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         if (!primaryReady) {
           this.renderFilters([]);
           this.clearPreview();
-          if (this.loadFailed) {
-            this.setMessage(this.errorMsg);
-            return;
-          }
           this.setMessage('…');
           try {
             if (needAll) {
@@ -543,7 +624,6 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
             }
           } catch {
             if (generation === this.renderGeneration) {
-              this.loadFailed = true;
               this.setMessage(this.errorMsg);
             }
             return;
@@ -562,8 +642,9 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
           version: versionFilter,
         });
 
-        // If scoped to one locale and 0 matches found, lazily load the other locale and fallback.
-        if (result.hits.length === 0 && localeFilter && !this.activeSection) {
+        // If the active locale has zero matches in the entire pool (even before section
+        // filtering), lazily load the other locale and search with any active section pill.
+        if (result.hits.length === 0 && result.sections.length === 0 && localeFilter) {
           const otherLocale = localeFilter === 'zh' ? 'en' : 'zh';
           if (!loadedLocales.has(otherLocale)) {
             this.setMessage('…');
@@ -578,7 +659,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
           result = searchIndex(sharedIndex, query, {
             allowLocaleFallback: true,
             locale: localeFilter,
-            section: undefined,
+            section: this.activeSection ?? undefined,
             version: versionFilter,
           });
         }
@@ -597,12 +678,9 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         this.renderFilters(result.sections);
 
         if (result.fallbackLocale) {
-          const notice = document.createElement('p');
-          notice.className =
-            'm-0 px-2.5 pt-2 pb-1 text-xs text-muted-foreground';
-          notice.textContent =
-            this.locale === 'zh' ? this.fallbackNoticeZh : this.fallbackNoticeEn;
-          this.results.appendChild(notice);
+          this.setFallbackNotice(
+            this.locale === 'zh' ? this.fallbackNoticeZh : this.fallbackNoticeEn,
+          );
         }
 
         if (result.hits.length > 0) {
@@ -623,7 +701,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         if (this.popular.length > 0) {
           const group = this.addGroup(this.popularMsg);
           for (const page of this.popular) {
-            const item = this.createLinkRow(page.href, page.label);
+            const item = this.createLinkRow(page);
             group.appendChild(item.el);
             this.selectables.push(item);
           }
@@ -685,10 +763,17 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         const excerpt = hit.excerpt
           ? `<span class="mt-0.5 line-clamp-2 text-muted-foreground text-xs">${hit.excerpt}</span>`
           : '';
+        const localeBadge =
+          hit.locale && hit.locale !== this.locale
+            ? `<span class="shrink-0 rounded border border-border bg-muted px-1 py-0.5 font-mono text-[0.625rem] leading-none text-muted-foreground">${hit.locale === 'zh' ? '中文' : 'EN'}</span>`
+            : '';
         el.innerHTML = `
           <span class="mt-0.5 shrink-0 text-muted-foreground">${FILE_ICON}</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-normal text-foreground text-sm">${hit.title}</span>
+            <span class="flex items-center gap-1.5">
+              <span class="truncate font-normal text-foreground text-sm" data-blume-search-result-title>${hit.title}</span>
+              ${localeBadge}
+            </span>
             ${excerpt}
           </span>`;
         const item: Selectable = { el, hit, url: hit.url };
@@ -696,16 +781,16 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         return item;
       }
 
-      createLinkRow(href: string, label: string): Selectable {
+      createLinkRow(page: PopularPage): Selectable {
         const el = document.createElement('a');
-        el.href = href;
+        el.href = page.href;
         el.className = ROW_CLASS;
         el.innerHTML = `
           <span class="mt-0.5 shrink-0 text-muted-foreground">${FILE_ICON}</span>
           <span class="min-w-0 flex-1">
-            <span class="block truncate font-normal text-foreground text-sm">${escapeHtml(label)}</span>
+            <span class="block truncate font-normal text-foreground text-sm" data-blume-search-result-title>${escapeHtml(page.label)}</span>
           </span>`;
-        const item: Selectable = { el, url: href };
+        const item: Selectable = { el, popular: page, url: page.href };
         this.bindRow(item);
         return item;
       }
@@ -719,7 +804,9 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
           this.selectIndex(this.selectables.indexOf(item));
         });
         item.el.addEventListener('click', (event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+            return;
+          }
           event.preventDefault();
           this.activate(item);
         });
@@ -774,7 +861,24 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
       updatePreview() {
         if (!this.previewOn) return;
         const item = this.selectables[this.selectedIndex];
-        if (!item?.hit) {
+        if (!item) {
+          this.clearPreview();
+          return;
+        }
+        if (item.popular) {
+          const crumb = item.popular.breadcrumb?.length
+            ? `<p class="m-0 mb-1.5 text-xs text-muted-foreground">${escapeHtml(item.popular.breadcrumb.join(' / '))}</p>`
+            : '';
+          const desc = item.popular.desc
+            ? `<p class="m-0 text-muted-foreground text-sm leading-relaxed">${escapeHtml(item.popular.desc)}</p>`
+            : '';
+          this.preview.innerHTML = `
+            ${crumb}
+            <h3 class="m-0 mb-3 font-medium text-foreground text-lg">${escapeHtml(item.popular.label)}</h3>
+            ${desc}`;
+          return;
+        }
+        if (!item.hit) {
           this.clearPreview();
           return;
         }
