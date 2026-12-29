@@ -62,7 +62,7 @@ search:
 多数模型用 `resolution`（如 `1K`、`2K`、`4K` 或 `1MP` 档位）配合 `aspect_ratio` 指定输出尺寸。
 
 - **自动画幅（`aspect_ratio: "auto"`）：** 许多模型支持自动画幅（部分仅限编辑模式，具体见各模型页）。在默认 `1:1` 的模型上，省略 `aspect_ratio` 仍输出 `1:1`，想跟随输入图需显式传 `"auto"`。部分模型对 `"auto"` 限定了档位（例如 GPT Image 2.6 Flare 与 Sunburst 仅在 `1K` 支持 `"auto"`，`2K`/`4K` 需明确画幅）。
-- **精确像素尺寸（`size`）：** 在 `GET /v1/models?include=parameters` 中声明了 `size` 的模型，支持固定 `values` 列表（如 Seedream 5.0 Pro、FLUX.2 Klein 4B）或连续的 `pixel_size` 区间（如 [Qwen Image 3.0 Pro](/zh/docs/models/alibaba/qwen-image-3-0-pro)，每边 512–2048 像素，面积不超过 225 万像素按 1K 计）。
+- **精确像素尺寸（`size`）：** 在 `GET /v1/models?include=parameters` 中声明了 `size` 的模型，支持固定 `values` 列表（如 Seedream 5.0 Pro、FLUX.2 Klein 4B）或介于 `min_side` 与 `max_side` 之间的连续 `pixel_size` 区间（如 [Qwen Image 3.0 Pro](/zh/docs/models/alibaba/qwen-image-3-0-pro)，每边 512–2048 像素，面积不超过 225 万像素按 1K 计）。
 
 原生 API、TypeScript 和 Go SDK 报价与提交使用相同的 `parameters`：`size` 只填像素宽高，选档位和画幅请用 `resolution` 与 `aspect_ratio`。指定 `size` 时可省略档位和画幅（若同时提供须与像素推导结果一致，冲突返回 `400 YIR_INVALID_REQUEST`）。`size=2K`、`size=3:4` 仅用于 [OpenAI 兼容接口](/zh/docs/integrations/openai-compatibility)。
 

@@ -152,4 +152,4 @@ curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
 
 ## Results
 
-A successful Job returns its audio in `result.files`, one file per track (two for Suno), each with its measured length in `duration_ms`. Most models deliver MP3 (`media_type: "audio/mpeg"`); MiniMax Music 3, HeyGen Voice 1, and HeyGen Voice 1 Turbo deliver WAV (`audio/wav`). Check `result.files[].media_type`, and copy the file to your own storage before the signed URL expires. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).
+A successful Job returns its audio in `result.files`, one file per track (two for Suno), each with its measured length in `duration_ms`. Most models deliver MP3 (`media_type: "audio/mpeg"`); MiniMax Music 3, Google Lyria 4, HeyGen Voice 1, and HeyGen Voice 1 Turbo deliver WAV (`audio/wav`), and Google Lyria 3.5 delivers MP3 or WAV depending on the channel. Check `result.files[].media_type`, and copy the file to your own storage before the signed URL expires. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).

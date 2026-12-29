@@ -162,7 +162,7 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 近期包含行为变化或迁移要点的版本（按发布时间倒序）：
 
 - **TypeScript 0.16.0 / Go 0.16.0。** 单条和批量报价接受 `max_cost` 并返回 `quote.fallback` 预估；可重试的 `422 YIR_NO_EXECUTABLE_ROUTE` 暴露 `retryAfterMs` / `RetryAfter`；`YirAPIError` 与 `YirJobError` 暴露 `docUrl` / `DocURL`；`end_user` 成为正式提交字段（Go 为 `SubmitRequest.EndUser`）；支持图片 `upscale` 输入（1–14 张图、不收提示词）与 `thinking_level`；Go 的 `AccountStandardV1Result.Availability` 由 `*map[string]any` 改为 `*AccountStandardV1ResultAvailability`。
-- **TypeScript 0.15.1 / Go 0.15.1。** 支持模型目录声明的连续像素区间（如 Qwen Image 3.0 Pro 的 `size: "900x1000"`），严格校验对档位与画幅标签忽略大小写。刷新本地 `yir-models` 快照前请先升级到此版本及以上。
+- **TypeScript 0.15.1 / Go 0.15.1。** 支持模型目录声明的连续 `pixel_size` 像素区间（如 Qwen Image 3.0 Pro 的 `size: "900x1000"`），严格校验对档位与画幅标签忽略大小写。刷新本地 `yir-models` 快照前请先升级到此版本及以上。
 - **TypeScript 0.15.0 / Go 0.15.0（演示模式不兼容）。** 取消未结束的演示 Job 返回 `demo_cancel_unsupported`（测试取消请使用 `cancel` 场景）；演示 Job ID 可能超过 64 字符。新增 `layer_decomposition` 图片输入与 `layer` 结果元数据，以及 URL 参考的 `duration_seconds`（`input_duration_source: "declared"`）。
 - **TypeScript 0.14.0 / Go 0.14.0（行为变化）。** 带键提交结果未知时抛出 `YirSubmissionUncertainError` / `*SubmissionUncertainError`（Go 中不解包，请用其中的幂等键重提）。对已结束的 Job 调用 `cancelJob` / `CancelJob` 直接返回该 Job，不再报 `409 YIR_JOB_NOT_CANCELLABLE`。新增 `isSubmissionNotAccepted` / `SubmissionNotAccepted`、`pollJob` / `PollJob` 与 `usdMicros` / `USDMicros`。
 - **TypeScript 0.13.0 / Go 0.13.0。** 新增 `quoteAudio` / `submitAudio`（`QuoteAudio` / `SubmitAudio`，覆盖音乐、音效和带 `voice` 的语音）、演示模式、`keyframe` 与主体参考，以及 `disposition: "exceeded"` 参数通知。

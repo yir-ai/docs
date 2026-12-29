@@ -7,10 +7,10 @@ seo:
   title: "Yir Console Guide: API Keys, Routing and Logs"
 search:
   boost: 2.3
-  keywords: ["dashboard", "playground", "logs", "alerts", "notifications", "api keys", "routing profiles", "spend limit", "ip allowlist"]
+  keywords: ["dashboard", "playground", "logs", "analytics", "alerts", "notifications", "api keys", "routing profiles", "spend limit", "ip allowlist", "referrals", "rebates"]
 ---
 
-[Yir Console](https://yir.ai/console) is where you manage keys and routing and inspect Jobs. The [Account API](/docs/account-api) exposes account analytics and settings; key management, payments and identity changes remain Console sign-in operations. Webhook endpoints are covered in [Webhooks](/docs/production/webhooks#endpoints-and-delivery-history).
+[Yir Console](https://yir.ai/console) is where you manage API Keys, Routing Profiles, Playground runs, Logs, Analytics, Billing, Referrals, and Alerts. The [Account API](/docs/account-api) exposes account analytics and settings; key management, payments and identity changes remain Console sign-in operations. Top-ups and auto top-up are covered in [Quotes and billing](/docs/concepts/billing#top-ups), and Webhook endpoints in [Webhooks](/docs/production/webhooks#endpoints-and-delivery-history).
 
 ## API Keys
 
@@ -69,7 +69,7 @@ Routing never selects credentials and cannot bypass authentication, balance, spe
 
 ## Playground
 
-[Console → Playground](https://yir.ai/console/playground) is a no-code way to try models. It calls the same Standard API your code uses, so what you see matches real integration behavior.
+[Console → Playground](https://yir.ai/console/playground) is a no-code way to try image and video models. It calls the same Standard API your code uses, so what you see matches real integration behavior. For audio and 3D models, use the REST API, an [SDK](/docs/integrations/sdk), the [Agent Skill](/docs/integrations/agent-skill), or the [MCP server](/docs/integrations/mcp).
 
 ### Before you generate
 
@@ -119,6 +119,14 @@ By default, details show the prompt length and the number of references. You can
 ### Retention
 
 Prompts are kept for as long as your account exists (Jobs created before October 13, 2026 kept them for 7 days). Inputs and results are kept for 7 days after the Job is created; summary logs for 90 days. Billing records are kept separately. Logs are not an asset library, so download any results you need. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).
+
+## Analytics [#analytics]
+
+[Console → Analytics](https://yir.ai/console/analytics) summarizes your Job counts, success rate, latency, settled charges, and like-for-like official price comparisons over a chosen time window. Group results by model, channel, API Key, or status. Content-rejected Jobs (`YIR_CONTENT_REJECTED`) are excluded from success and failure rates. The same metrics are available programmatically via `GET /analytics` on the [Account API](/docs/account-api).
+
+## Referrals [#referrals]
+
+Every account has a referral link on [Console → Referrals](https://yir.ai/console/rebates). When an invited user signs up through your link, you earn 10% of their credited top-up principal during their first 30 days, up to US$100 per invited user, usable as Yir balance credit. Approved partners additionally unlock payouts (after a 30-day holding period, US$20 minimum) and a 5% bonus for invited users during their first 30 days (up to US$100 per user; takes the higher of the invitee bonus and any single top-up bonus tier, without stacking). The page shows your terms, link, referral totals, and per-entry rebate ledger without exposing invited users' email addresses.
 
 ## Notifications [#alerts]
 

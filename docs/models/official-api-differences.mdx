@@ -82,7 +82,7 @@ Model: `google/gemini-omni-1.1-flash`. Set `duration` explicitly to a supported 
 | `google/nano-banana-3` | Web and image search, `thinking_level`, upscaling, object segmentation, dense perception | Available. | Set `thinking_level` or use `input.type: upscale` for upscaling. Request segmentation or dense perception through an editing prompt, one output at a time. Search is unavailable. |
 | `google/nano-banana-pro` | Google Search grounding | Available. | Not available (`web_search` is not offered for this model). |
 | `google/nano-banana-pro` | `aspect_ratio` | Vertex AI also lists `9:21`. | 14 ratios plus `auto`. Only fal supports `1:4`, `4:1`, `1:8` and `8:1`. |
-| `google/veo-3.1-generate-001`, `google/veo-3.1-fast-generate-001` | Last frame | Available. | `image` mode accepts a `first_frame` plus an optional `last_frame`, priced the same as first-frame video. First and last frames run on the official channel and APIMart, and for Fast also on KIE and fal; APIMart's Ext variant and KIE support them only at 8 seconds with audio (KIE at 720p). |
+| `google/veo-3.1-generate-001`, `google/veo-3.1-fast-generate-001` | Last frame | Available. | `image` mode accepts a `first_frame` plus an optional `last_frame`, priced the same as first-frame video. First and last frames run on the official channel and APIMart's official variant, and for Fast also on fal. |
 | `google/veo-3.1-generate-001` | Reference images | Available. | Not available. |
 | `google/veo-3.1-fast-generate-001` | Reference images | Up to 3 images, 8-second output. | Available in `reference` mode with 1–3 `reference_image` items. Output is fixed at 8 seconds. This mode runs only on fal. |
 | `google/veo-3.1-generate-001`, `google/veo-3.1-fast-generate-001` | Video extension | Available. | Not available. |
@@ -175,7 +175,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 
 #### MiniMax H3 Image Highspeed
 
-Model `minimax/minimax-h3-image-highspeed` edits one `reference_image` and returns a 4096 × 4096 JPEG. The default parameters are `resolution: "4K"` and `aspect_ratio: "1:1"`. MiniMax's own API also offers text-to-image, multiple references, and other canvas sizes and formats. [MiniMax image API](https://platform.minimax.io/docs/guides/image-generation)
+Model `minimax/minimax-h3-image-highspeed` supports text-to-image and editing with 1 to 16 `reference_image` items across `1K`, `2K`, and `4K` (defaults: `resolution: "4K"`, `aspect_ratio: "1:1"`). The PackyAPI and official (`minimax`) routes handle single-reference 4096 × 4096 JPEG edits only; other sizes and modes run on WaveSpeed, fal, and APIMart. Custom output formats and dimensions outside the contract's `size` list are not available. [MiniMax image API](https://platform.minimax.io/docs/guides/image-generation)
 
 #### MiniMax video and music models
 
@@ -183,7 +183,7 @@ Model `minimax/minimax-h3-image-highspeed` edits one `reference_image` and retur
 | --- | --- | --- | --- |
 | `minimax/hailuo-2.3`, `minimax/hailuo-2.3-fast` | `prompt_optimizer`, `fast_pretreatment` | Available. | Not available. `1080p` is available only with 6-second videos, as with MiniMax. |
 | `minimax/minimax-h3`, `minimax/minimax-h3-max` | `resolution`, `duration` | Required. | Optional with defaults: H3 `768P` and 6 s, H3 Max `480p` for text and image input and `768P` for reference input (MiniMax's H3 Max default is `768P`), and 5 s. |
-| `minimax/minimax-h3` | `resolution` | `768P` or `2K`. | Also `480p` and `1080p`, served by the Metaso channel only (no fallback channel). For 480p with fallback channels, use `minimax/minimax-h3-max` (fal and APIMart). |
+| `minimax/minimax-h3` | `resolution` | `768P` or `2K`. | Also `480p` and `1080p`, served by the Metaso and apireal channels. For 480p on fal and APIMart, use `minimax/minimax-h3-max`. |
 | `minimax/minimax-h3`, `minimax/minimax-h3-max` | `aspect_ratio` with a first frame | Any value is treated as `adaptive`. | Only `adaptive` is accepted. |
 | `minimax/minimax-h3-max` | `prompt_expansion_mode` | Available. | Not available. |
 | `minimax/minimax-h3-max` | Reference videos and audio | Available. | Up to 3 `reference_video` and 3 `reference_audio` references, 15 in total; audio needs an image or video. Reference videos run on the APIMart channel only and are priced by their measured seconds. |

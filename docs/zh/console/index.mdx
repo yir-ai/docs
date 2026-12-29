@@ -8,10 +8,10 @@ seo:
   description: "Yir Console 使用指南：创建和管理 API Key 与 Routing Profile，在调试台试用图片和视频模型并查看报价，在日志中查看 Job，及时处理余额与渠道告警。"
 search:
   boost: 2.3
-  keywords: ["控制台", "后台", "调试台", "playground", "日志", "告警", "通知", "消费限额", "月度上限", "额度", "IP 白名单", "轮换"]
+  keywords: ["控制台", "后台", "调试台", "playground", "日志", "分析", "用量分析", "返利", "邀请返佣", "告警", "通知", "消费限额", "月度上限", "额度", "IP 白名单", "轮换"]
 ---
 
-[Yir Console](https://yir.ai/zh/console) 用于管理 Key 与路由、查看 Job。[Account API](/zh/docs/account-api) 提供账户分析数据与设置接口；Key 管理、支付和身份变更仍需登录 Console。Webhook 端点见 [Webhook](/zh/docs/production/webhooks#endpoints-and-delivery-history)。
+[Yir Console](https://yir.ai/zh/console) 用于管理 API Key、Routing Profile、调试台、日志、用量分析、钱包充值、邀请返利与通知告警。[Account API](/zh/docs/account-api) 提供账户分析数据与设置接口；Key 管理、支付和身份变更仍需登录 Console。充值与自动充值见[报价与计费](/zh/docs/concepts/billing#充值)，Webhook 端点见 [Webhook](/zh/docs/production/webhooks#endpoints-and-delivery-history)。
 
 ## API Key [#api-keys]
 
@@ -70,7 +70,7 @@ Secret 可能泄露时，请立即轮换或吊销。IP 白名单能降低泄露�
 
 ## 调试台 [#playground]
 
-[Console → 调试台](https://yir.ai/zh/console/playground)让你无需写代码即可试用模型。它调用的就是你代码中使用的 Standard API，因此看到的行为与真实集成一致。
+[Console → 调试台](https://yir.ai/zh/console/playground)让你无需写代码即可试用图片和视频模型。它调用的就是你代码中使用的 Standard API，因此看到的行为与真实集成一致。音频与 3D 模型请通过 REST API、[SDK](/zh/docs/integrations/sdk)、[Agent Skill](/zh/docs/integrations/agent-skill) 或 [MCP 服务器](/zh/docs/integrations/mcp)调用。
 
 ### 生成之前
 
@@ -120,6 +120,14 @@ Job 被内容安全检测拒绝时（Yir 在提交前对提示词和参考图的
 ### 保留期
 
 提示词随账户长期保留（2026-10-13 前创建的 Job 只保留 7 天），输入和结果自 Job 创建起保留 7 天，摘要日志保留 90 天，计费记录单独保存。日志不是素材库，请下载需要的结果。见[结果与保留期](/zh/docs/concepts/task-lifecycle#结果与保留期)。
+
+## 用量分析 [#analytics]
+
+[Console → 分析](https://yir.ai/zh/console/analytics)按所选时间范围汇总任务数、成功率、耗时、实际收费以及同规格官方参考价对比，支持按模型、渠道、API Key 或状态分组查看。被内容安全拦截的任务（`YIR_CONTENT_REJECTED`）不计入成功率与失败率。同样的指标也可通过 [Account API](/zh/docs/account-api) 的 `GET /analytics` 以编程方式读取。
+
+## 邀请返利 [#referrals]
+
+每个账户在 [Console → 返利](https://yir.ai/zh/console/rebates)都有专属推广链接。好友通过你的链接注册后，在 30 天内的每笔到账充值本金可为你返利 10%，每位好友最高 US$100，用于抵扣 Yir 消费。通过审核的合作方还可满 30 天提现（单次最低 US$20），且其好友在注册后 30 天内每笔充值享 5% 赠送（每位最高 US$100，与大额充值赠送取高、不叠加）。返利页展示你的条款、推广链接、好友汇总与逐笔返利流水，不显示好友邮箱。
 
 ## 通知 [#alerts]
 

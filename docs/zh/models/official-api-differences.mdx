@@ -84,7 +84,7 @@ Yir 实际接受什么，始终以模型合同（`GET /v1/models/{creator}/{mode
 | `google/nano-banana-3` | 网页与图片搜索、`thinking_level`、超分、物体分割、稠密感知 | 支持。 | 可选 `thinking_level`，超分用 `input.type: upscale`。物体分割和稠密感知通过编辑提示词请求，每次一张。暂不支持搜索。 |
 | `google/nano-banana-pro` | Google 搜索 Grounding | 支持。 | 不可用（该模型不提供 `web_search`）。 |
 | `google/nano-banana-pro` | `aspect_ratio` | Vertex AI 另列出 `9:21`。 | 14 种比例加 `auto`。其中 `1:4`、`4:1`、`1:8` 和 `8:1` 仅 fal 支持。 |
-| `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 尾帧 | 支持。 | `image` 模式接受 `first_frame`，可选再加 `last_frame`，价格与首帧图生相同。首尾帧走官方渠道与 APIMart，Fast 还可走 KIE 与 fal；APIMart Ext 版与 KIE 只支持 8 秒有声（KIE 为 720p）。 |
+| `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 尾帧 | 支持。 | `image` 模式接受 `first_frame`，可选再加 `last_frame`，价格与首帧图生相同。首尾帧走官方渠道与 APIMart 官方版，Fast 还可走 fal。 |
 | `google/veo-3.1-generate-001` | 参考图 | 支持。 | 不可用。 |
 | `google/veo-3.1-fast-generate-001` | 参考图 | 最多 3 张，输出 8 秒。 | 支持：`reference` 模式接受 1–3 张 `reference_image`，输出固定 8 秒，只走 fal。 |
 | `google/veo-3.1-generate-001`、`google/veo-3.1-fast-generate-001` | 视频延长 | 支持。 | 不可用。 |
@@ -177,7 +177,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 
 #### MiniMax H3 Image Highspeed
 
-`minimax/minimax-h3-image-highspeed` 编辑一张 `reference_image`，返回 4096 × 4096 JPEG。默认参数为 `resolution: "4K"` 和 `aspect_ratio: "1:1"`。MiniMax 自有 API 还提供文生图、多图编辑和其他尺寸及格式。[MiniMax 图片 API](https://platform.minimax.io/docs/guides/image-generation)
+`minimax/minimax-h3-image-highspeed` 支持文生图与 1–16 张 `reference_image` 编辑，提供 `1K`、`2K`、`4K` 档位（默认 `resolution: "4K"`、`aspect_ratio: "1:1"`）。PackyAPI 与官方（`minimax`）路线仅承接单图 4096 × 4096 JPEG 编辑，其余尺寸与模式由 WaveSpeed、fal 与 APIMart 承接。暂不提供合同 `size` 列表之外的自定义尺寸或格式选项。[MiniMax 图片 API](https://platform.minimax.io/docs/guides/image-generation)
 
 #### MiniMax 视频与音乐模型
 
@@ -185,7 +185,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | --- | --- | --- | --- |
 | `minimax/hailuo-2.3`、`minimax/hailuo-2.3-fast` | `prompt_optimizer`、`fast_pretreatment` | 支持。 | 不可用。与 MiniMax 一致，`1080p` 只能配 6 秒。 |
 | `minimax/minimax-h3`、`minimax/minimax-h3-max` | `resolution`、`duration` | 必填。 | 可省略，有默认值：H3 为 `768P`、6 秒；H3 Max 文生与图生为 `480p`、参考生为 `768P`（MiniMax 的 H3 Max 默认 `768P`），5 秒。 |
-| `minimax/minimax-h3` | `resolution` | `768P` 或 `2K`。 | 另支持 `480p`、`1080p`，只由秘塔渠道承接（没有备用渠道）。需要有备用渠道的 480p 请用 `minimax/minimax-h3-max`（fal 与 APIMart）。 |
+| `minimax/minimax-h3` | `resolution` | `768P` 或 `2K`。 | 另支持 `480p`、`1080p`，由秘塔与 apireal 渠道承接。需要在 fal 与 APIMart 跑 480p 请用 `minimax/minimax-h3-max`。 |
 | `minimax/minimax-h3`、`minimax/minimax-h3-max` | 有首帧时的 `aspect_ratio` | 任何取值都按 `adaptive` 处理。 | 只接受 `adaptive`。 |
 | `minimax/minimax-h3-max` | `prompt_expansion_mode` | 支持。 | 不可用。 |
 | `minimax/minimax-h3-max` | 参考视频与音频 | 支持。 | 最多 3 个 `reference_video`、3 个 `reference_audio`，参考素材合计 15 个；音频须搭配图或视频。参考视频只走 APIMart 渠道，按实测秒数计价。 |

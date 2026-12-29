@@ -13,12 +13,10 @@ GPT Image 2.5 comes in two versions with separate model IDs:
 
 | Channel | Tiers served |
 | --- | --- |
-| Official (`openai`) | `low`, `medium`, `high`, `xhigh`, `max` |
-| APIMart standard version | `low`, `medium`, `high`, `xhigh`, `max` |
-| PackyAPI | `low`, `medium`, `high`, `xhigh`, `max` |
-| APIMart `ext` version, KIE, apireal | `low`, `medium` |
+| Official (`openai`), APIMart standard version, fal, PackyAPI, apireal | `low`, `medium`, `high`, `xhigh`, `max` |
+| APIMart `ext` version, KIE | `low`, `medium` |
 
-APIMart's `ext` version, KIE and apireal render at a fixed quality of at least `medium`. Requests for `high` or above run on the official channel, APIMart's standard version or PackyAPI, which send the tier upstream.
+APIMart's `ext` version and KIE render at a fixed quality of at least `medium`. Requests for `high` or above run on the official channel, APIMart's standard version, fal, PackyAPI or apireal, which send the tier upstream.
 
 ```json
 {
@@ -46,7 +44,7 @@ Requests use Yir's [common request shape](/docs/models/official-api-differences)
 
 ## Billing
 
-- Token-billed channels (official, APIMart's standard version and PackyAPI) return an output-only estimate: the price `kind` is `estimate` and `estimate.scope` is `output_only`. The estimate uses the requested tier, or `medium` when `quality` is omitted.
+- Token-billed channels (official, APIMart's standard version, fal, PackyAPI and apireal) return an output-only estimate: the price `kind` is `estimate` and `estimate.scope` is `output_only`. The estimate uses the requested tier, or `medium` when `quality` is omitted.
 - Reference images on token-billed channels are billed separately as image input tokens. OpenAI counts input image tokens roughly by 32×32-pixel patches, with a per-image cap; the quote does not include them, so editing with several large references can cost noticeably more than the quoted amount.
 - APIMart's `ext` version and KIE charge a fixed price per output image by resolution, with no extra charge for references.
 - The final charge is the sum of every channel-billed attempt's actual upstream cost × your discount, usually just the delivering attempt. See [quotes and billing](/docs/concepts/billing).
