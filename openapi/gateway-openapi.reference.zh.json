@@ -4059,6 +4059,11 @@
           "content_rejection": {
             "$ref": "#/components/schemas/ContentRejection"
           },
+          "suggested_voice": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9]{20}$",
+            "description": "ElevenLabs 找不到指定音色时，YIR_INPUT_REJECTED 可能附带替代音色 ID。新旧音色听感不同，请先试听，确认后再修改 parameters.voice。Yir 不会自动替换。"
+          },
           "doc_url": {
             "type": "string",
             "format": "uri",

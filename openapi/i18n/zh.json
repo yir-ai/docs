@@ -1,4 +1,5 @@
 {
+  "Optional ElevenLabs alternative voice ID on YIR_INPUT_REJECTED when the requested voice was not found. It sounds different. Preview it and confirm before changing parameters.voice. Yir never substitutes it automatically.": "ElevenLabs 找不到指定音色时，YIR_INPUT_REJECTED 可能附带替代音色 ID。新旧音色听感不同，请先试听，确认后再修改 parameters.voice。Yir 不会自动替换。",
   "Suno only. Optional nonblank title for custom lyrics or covers. Defaults to Untitled.": "仅 Suno 自备歌词或翻唱可用。标题可省略，填写时不能为空白，默认 Untitled。",
   "Lifecycle gates new jobs only. Published parameters remain valid for historical requests and idempotent replay. Retirement is exclusive at retired_at and does not cancel accepted jobs.": "生命周期仅限制新任务。已发布参数继续用于历史请求与幂等重放。从 retired_at 时刻起停止新受理，不取消已受理任务。",
   "All declared scope conditions must match. Omitted axes are unrestricted. Parameter sets contain normalized values, not prices. Operation uses the model declaration name, for example text_to_image.": "所有已声明的范围条件必须同时匹配，省略的维度不限制。参数集合包含归一化值，不是价格。operation 使用模型声明中的操作名，例如 text_to_image。",

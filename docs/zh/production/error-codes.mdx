@@ -212,6 +212,8 @@ Job 错误上的 `retryable: true` 表示**新的**请求可能成功，绝不�
 
 **处理方式：** 下载超时、连不上，或对方返回 HTTP 429、5xx 时 `retryable` 为 `true`（`action: retry_later`）：确认 URL 公开且持续可访问后再提交。其他下载失败（如 HTTP 403、404）不可重试。其余情况（`action: modify_input`）按 `message` 或 `provider_error.message` 修正输入或参数后提交新请求。模型页列出参考素材上限，另见[输入文件限制](/zh/docs/guides/input-files#限制)。
 
+如果 ElevenLabs 找不到指定音色，`error.suggested_voice` 可能会给出替代音色 ID。例如 George 不可用时，Yir 会推荐 Eldrin（`6WwXjDDEMyNmFG95zycZ`）。两者声音不同，请先试听，确认后再修改 `parameters.voice` 并重新提交。Yir 不会自动换音色。没有推荐时，请核对音色 ID 或另选音色。
+
 ### `YIR_CONTENT_REJECTED` [#yir_content_rejected]
 
 Job 被内容安全检测拒绝：Yir 在提交前对提示词和参考图的检测、渠道对提示词、参考图或生成结果的审核，或 Yir 对生成结果的检测（见[内容安全](/zh/docs/concepts/task-lifecycle#内容安全)）。渠道未计费的拒绝会先再试最多两个渠道，关闭 `fallback` 时有价格上限（见[内容拒绝](/zh/docs/concepts/routing#内容拒绝)），其余拒绝直接结束 Job。提交前被拦截，或渠道未对该尝试计费时不收费；渠道对该尝试计了费时（无论是拒绝提示词或参考图，还是生成后拒绝结果），按该上游实际费用 × 你的折扣收费，且不交付结果。Job 状态仍为 `failed`，Console 将其标为「内容拦截」，不计入成功率和失败率。
