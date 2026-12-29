@@ -27,6 +27,7 @@ const sharedFiles = [
   'llms.txt',
   'robots.txt',
   'sitemap.xml',
+  'third-party-notices.txt',
 ]
 
 await assertDirectory(englishRoot)
@@ -70,6 +71,7 @@ await rm(path.join(distRoot, '.well-known'), { force: true, recursive: true })
 
 await rewriteTextFiles(distRoot)
 await assertNoUnmountedAssetPaths(distRoot)
+await assertMountedSearchClient(distRoot)
 
 const allowedRootEntries = new Set([
   'docs',
@@ -145,6 +147,7 @@ function rewriteMountedPaths(content, chinese) {
     .replace(rootPath('llms-full.txt'), '/docs/llms-full.txt')
     .replace(rootPath('llms.txt'), '/docs/llms.txt')
     .replace(rootPath('sitemap.xml'), '/docs/sitemap.xml')
+    .replace(rootPath('third-party-notices.txt'), '/docs/third-party-notices.txt')
     .replaceAll('/.well-known/api-catalog', '/docs/api-catalog.json')
     .replace(rootPath('docs.md'), '/docs/index.md')
     .replace(rootPath('docs.mdx'), '/docs/index.mdx')
@@ -154,9 +157,10 @@ function rewriteMountedPaths(content, chinese) {
       /(^|["'(\s`>]|https:\/\/yir\.ai)\/(getting-started|integrations|guides|concepts|production|reference|support)(?=\/|["'#?`\s<])/gu,
       `$1${docsPrefix}/$2`,
     )
+    // Blume 2.3+ reads the base through deployBase() instead of inlining "/".
     .replace(
-      '(`/`,`blume-search.json`)',
-      '(`/docs/`,`blume-search.json`)',
+      /\((?:`\/`|["']\/["']|[A-Za-z_$][\w$]*\(\)),(["'`])blume-search\.json\1\)/gu,
+      '(`/docs/`,$1blume-search.json$1)',
     )
     // Vite's preload helper prefixes dependency lists with the "/" base, so a
     // bare "_astro/x.js" would preload from /_astro/ and 404 under the mount.
@@ -177,7 +181,23 @@ async function assertNoUnmountedAssetPaths(directory) {
       if (/(?<![\w/])\/_astro\/|(["'`])_astro\//u.test(content)) {
         throw new Error(`Asset path outside the docs mount in ${path.relative(distRoot, entryPath)}`)
       }
+      if (/(?<![\w/])\/third-party-notices\.txt/u.test(content)) {
+        throw new Error(`Third-party notices path outside the docs mount in ${path.relative(distRoot, entryPath)}`)
+      }
     }
+  }
+}
+
+async function assertMountedSearchClient(directory) {
+  const astroDir = path.join(directory, 'docs', '_astro')
+  const entries = await readdir(astroDir)
+  const searchClientFile = entries.find((entry) => /^search-client\..+\.js$/u.test(entry))
+  if (!searchClientFile) {
+    throw new Error('Built search client asset is missing under docs/_astro')
+  }
+  const content = await readFile(path.join(astroDir, searchClientFile), 'utf8')
+  if (!/\(`\/docs\/`,(["'`])blume-search\.json\1\)/u.test(content)) {
+    throw new Error(`Search client index URL was not mounted under /docs/: ${searchClientFile}`)
   }
 }
 

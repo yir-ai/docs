@@ -1,5 +1,5 @@
 ---
-import { GITHUB_MARK } from 'blume/components/github-mark.ts';
+import { GITHUB_MARK, GITHUB_VIEWBOX } from 'blume/components/github-mark.ts';
 import type { Navigation } from 'blume/core/types.ts';
 
 interface Props {
@@ -46,7 +46,7 @@ const links = isZh
         target="_blank"
         title="GitHub"
       >
-        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox={GITHUB_VIEWBOX} width="16">
           <Fragment set:html={GITHUB_MARK} />
         </svg>
       </a>

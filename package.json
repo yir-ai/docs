@@ -15,7 +15,7 @@
     "validate": "pnpm exec blume validate"
   },
   "devDependencies": {
-    "blume": "2.2.7"
+    "blume": "2.3.2"
   },
   "packageManager": "pnpm@10.26.1"
 }

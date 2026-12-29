@@ -206,6 +206,10 @@ test(
       path.join(blumeRoot, 'dist', 'docs', 'llms-full.txt'),
       'utf8',
     )
+    const thirdPartyNotices = await readFile(
+      path.join(blumeRoot, 'dist', 'docs', 'third-party-notices.txt'),
+      'utf8',
+    )
     const rootEntries = (
       await (await import('node:fs/promises')).readdir(
         path.join(blumeRoot, 'dist'),
@@ -336,6 +340,10 @@ test(
     ])
     assert.match(englishGuide, /\/docs\/_astro\//)
     assert.doesNotMatch(englishGuide, /(?<![A-Za-z0-9_-])\/_astro\//)
+    assert.match(englishGuide, /href="\/docs\/third-party-notices\.txt"/)
+    assert.doesNotMatch(englishGuide, /href="\/third-party-notices\.txt"/)
+    assert.match(thirdPartyNotices, /Lucide/)
+    assert.match(englishGuide, /class="yir-footer-icon"[^>]*>[\s\S]*?viewBox="0 0 98 96"/)
     assert.doesNotMatch(englishGuide, /docs\.yir\.ai/)
     assert.doesNotMatch(chineseGuide, /href="(?:https:\/\/yir\.ai)?\/docs\/zh\//)
     assert.match(englishGuide, /href="https:\/\/github\.com\/yir-ai\/docs\/edit\/main\/docs\/production\/checklist\.mdx"/)
