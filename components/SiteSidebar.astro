@@ -1,0 +1,39 @@
+---
+import type { UIStrings } from 'blume/core/i18n-ui.ts';
+import type { NavNode } from 'blume/core/types.ts';
+import NavTree from 'blume/components/layout/NavTree.astro';
+
+interface Props {
+  items: NavNode[];
+  currentRoute: string;
+  depth?: number;
+  idPrefix?: string;
+  root?: boolean;
+  strings?: UIStrings['nav'];
+  ids?: Map<NavNode, string>;
+  fragmentBase?: string;
+}
+
+const { items, currentRoute, ...rest } = Astro.props;
+
+const isReferenceRoute = (route: string) =>
+  route === '/docs/reference' ||
+  route.startsWith('/docs/reference/') ||
+  route === '/zh/docs/reference' ||
+  route.startsWith('/zh/docs/reference/');
+
+const isReferenceGroup = (node: NavNode) =>
+  node.kind === 'group' &&
+  ((node.path !== undefined && isReferenceRoute(node.path)) ||
+    (node.route !== undefined && isReferenceRoute(node.route)));
+
+// Because content lives under prefix "docs", Blume scopes the Docs tab via
+// sectionChildren("/docs") without pruning nested tab sections like
+// "/docs/reference". Hide the OpenAPI Reference group from the Docs sidebar so
+// the two header tabs stay cleanly separated.
+const scopedItems = isReferenceRoute(currentRoute)
+  ? items
+  : items.filter((node) => !isReferenceGroup(node));
+---
+
+<NavTree currentRoute={currentRoute} items={scopedItems} {...rest} />

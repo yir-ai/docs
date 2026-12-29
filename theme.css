@@ -74,8 +74,10 @@
 
 /* ── Browser surfaces & focus ── */
 :root[data-theme="dark"] {
+  color-scheme: dark;
   accent-color: var(--yir-ink);
   caret-color: var(--yir-ink);
+  scrollbar-color: var(--yir-scroll-thumb) var(--yir-page);
 }
 
 :root[data-theme="dark"] ::selection {
@@ -335,6 +337,13 @@ dialog[data-blume-search-dialog]::backdrop {
 
 dialog[data-blume-search-dialog] [data-blume-search-results] .bg-muted {
   background: var(--yir-control);
+}
+
+dialog[data-blume-search-dialog] mark {
+  background: rgb(246 243 236 / 0.18);
+  color: var(--yir-ink);
+  border-radius: 0.2rem;
+  padding: 0 0.125rem;
 }
 
 /* Mobile "On this page" disclosure card */
@@ -690,7 +699,7 @@ blume-tabs [data-blume-tablist] {
   font-size: 0.78125rem;
   font-weight: 500;
   text-align: start;
-  text-wrap: balance;
+  white-space: nowrap;
   padding: 0.625rem 0.875rem;
   border-bottom: 1px solid var(--yir-line-md);
 }
@@ -1133,6 +1142,13 @@ a[data-blume-card]:hover {
 @media (min-width: 48rem) {
   .yir-footer-inner {
     padding-inline: 1.5rem;
+  }
+}
+
+/* Keep right-side footer links clear of the bottom-right Crisp launcher. */
+@media (max-width: 102rem) {
+  .yir-footer-inner {
+    padding-inline-end: 5.5rem;
   }
 }
 
