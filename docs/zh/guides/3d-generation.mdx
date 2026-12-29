@@ -58,7 +58,7 @@ search:
 
 ## 报价、提交与获取结果
 
-用相同的请求体（去掉 `max_cost` 和 `webhook_url`）报价，并检查 `supply.available`：
+用相同的请求体报价（带上 `max_cost` 可[预览备用渠道](/zh/docs/concepts/routing#提交前检查备用渠道)；报价忽略 `webhook_url`），并检查 `supply.available`：
 
 ```bash
 curl https://gateway.yir.ai/v1/3d/quotes \

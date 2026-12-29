@@ -58,7 +58,7 @@ Some options change the price, such as the texture tier or PBR, depending on the
 
 ## Quote, submit and collect
 
-Quote the request with the same body (without `max_cost` and `webhook_url`) and check `supply.available`:
+Quote the request with the same body (include `max_cost` to [preview fallback](/docs/concepts/routing#check-fallback-before-submitting); quotes ignore `webhook_url`) and check `supply.available`:
 
 ```bash
 curl https://gateway.yir.ai/v1/3d/quotes \

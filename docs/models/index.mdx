@@ -25,6 +25,10 @@ curl https://gateway.yir.ai/v1/models \
 
 The compact response lists model IDs and localized labels. Add `?include=parameters` to expand every model's operations, input modes, reference rules, and parameters.
 
+To inspect historical public contracts—including retired models and aliases—for request translation or idempotent replay, pass `?view=history` alone (without `include`). The default list excludes retired models, and the history view does not authorize new Jobs.
+
+Contract responses (`GET /v1/models`, `?include=parameters`, and `?view=contract`) return an `ETag` (the quoted catalog `version`) and `Cache-Control: private, max-age=300`. Send `If-None-Match` with the ETag you hold to receive `304 Not Modified` while the catalog is unchanged, and refetch whenever a request fails with `YIR_INVALID_REQUEST` `details` naming a value your copy accepts.
+
 ## Read one model's contract
 
 ```bash
@@ -38,7 +42,7 @@ A contract describes, for each operation (`generate_image`, `generate_video`, `g
 - **Parameters** with type, whether required, allowed `values` or `minimum`/`maximum`, and `default`.
 - **Labels and descriptions** in English and Simplified Chinese, for building forms.
 
-Without `view=contract`, `GET /v1/models/{creator}/{model}` returns the model's market detail, including channel parameter rules (`channel_parameters`). The SDKs read it with `getModel` / `GetModel`; its prices are for display only, so quote before submitting.
+Without `view=contract`, `GET /v1/models/{creator}/{model}` returns the model's live market detail (not cached), including channel parameter rules (`channel_parameters`). The SDKs read it with `getModel` / `GetModel`; its prices are for display only, so quote before submitting.
 
 ## Model IDs and aliases
 

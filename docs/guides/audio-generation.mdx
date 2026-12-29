@@ -97,7 +97,7 @@ About one minute of clear single-speaker speech works best; only the first 3 min
 
 ## Quote, submit and collect
 
-Quote the request with the same body (without `max_cost` and `webhook_url`) and check `supply.available`:
+Quote the request with the same body (include `max_cost` to [preview fallback](/docs/concepts/routing#check-fallback-before-submitting); quotes ignore `webhook_url`) and check `supply.available`:
 
 ```bash
 curl https://gateway.yir.ai/v1/audio/quotes \
@@ -149,6 +149,8 @@ curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
   --header "Authorization: Bearer $YIR_API_KEY" > job.json
 curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
 ```
+
+Batch quotes (`POST /v1/quotes`) also accept audio items (`operation: "generate_music"`, `"generate_sound_effect"`, or `"generate_speech"`) with the same request body.
 
 ## Results
 

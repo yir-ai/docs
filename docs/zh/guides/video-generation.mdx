@@ -104,7 +104,8 @@ search:
 | `resolution` | 输出分辨率档位，如 `480p`、`720p`、`1080p` 或 `4K`。 |
 | `aspect_ratio` | 输出画幅，如 `16:9`、`9:16`、`1:1`，支持时可用 `adaptive` 或 `auto`。 |
 | `generate_audio` | 支持时随视频生成原生音频。 |
-| `task_type` | 控制 `reference` 素材的用途（`auto`、`reference`、`edit`、`extend`），见声明该参数的模型（如 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)、[HappyWan](/zh/docs/models/alibaba/happywan)、[Muse Video 2.0](/zh/docs/models/meta/muse-video-2-0) 与 [MAGI-2.5](/zh/docs/models/sand-ai/magi-2-5)）。`edit` 跟随原视频时长，`extend` 按 `duration` 续写新片段。 |
+| `dynamic_range` | `sdr`（默认）或 `hdr`，在声明支持 HDR 的模型、分辨率和渠道上输出 10 位 HEVC HDR 视频（如 [Kling 4.0](/zh/docs/models/klingai/kling-4-0) 与 [HappyWan Prime](/zh/docs/models/alibaba/happywan-prime)）。 |
+| `task_type` | 控制 `reference` 素材的用途（`auto`、`reference`、`edit`、`extend`），见声明该参数的模型（如 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)、[Seedance 2.6](/zh/docs/models/bytedance/seedance-2-6) / [2.6 Flash](/zh/docs/models/bytedance/seedance-2-6-flash)、[HappyWan](/zh/docs/models/alibaba/happywan)、[Muse Video 2.0](/zh/docs/models/meta/muse-video-2-0) 与 [MAGI-2.5](/zh/docs/models/sand-ai/magi-2-5)）。`edit` 跟随原视频时长，`extend` 按 `duration` 续写新片段。 |
 | `seed` | 可选整数随机种子（`0`–`2147483647`），见声明该参数的模型（如 Wan 3.0 与 Seedance 2.5/2.6）。固定种子有助于得到相近画面，但不保证完全一致。 |
 | `fps` | 可选原生帧率，仅在模型合同声明时支持（如 Google 官方渠道的 Veo 3.1 与 LTX 2.5）。 |
 | `return_last_frame` | 额外返回尾帧图片，仅在模型合同声明且渠道支持时可用。 |
@@ -116,7 +117,10 @@ search:
 
 除常规生成外，部分模型通过 `input.type: "reference"` 提供视频到视频的专项能力：
 
-- **参考视频编辑与续写：** 声明了 `task_type`（`edit` / `extend`）的模型可修改或续写 `reference_video`。例如 Seedance 2.5/2.6 Flash 编辑原片时传 `task_type: "edit"` 配合 `duration: "auto"` 和 `aspect_ratio: "auto"`，生成新片则用 `task_type: "reference"`；Yir 不支持 Seedance 草稿转正片（`resolution: "480p"` 按普通视频计费）。各模型的源视频时长范围见对应模型页。
+- **参考视频编辑与续写：** 声明了 `task_type`（`edit` / `extend`）的模型可修改或续写 `reference_video`。例如 Seedance 2.5、2.6 与 2.6 Flash 编辑原片时传 `task_type: "edit"` 配合 `duration: "auto"` 和 `aspect_ratio: "auto"`，生成新片则用 `task_type: "reference"`；Yir 不支持 Seedance 草稿转正片（`resolution: "480p"` 按普通视频计费）。各模型的源视频时长范围见对应模型页。
+- **主体参考：** 声明了主体分组的模型（如 [Kling 4.0](/zh/docs/models/klingai/kling-4-0)、[Kling 3.0 Omni](/zh/docs/models/klingai/kling-3-0-omni)、[Kling 3.0](/zh/docs/models/klingai/kling-3-0) 与 [SkyReels V4 Fast](/zh/docs/models/skywork-ai/skyreels-v4-fast)）支持给多份参考素材设置相同的 `references[].subject` 名称，并在提示词中以 `@<subject>` 引用该角色、视频主体或绑定音色。
+- **视频超分：** [Topaz Proteus](/zh/docs/models/topaz/proteus)、[Topaz Starlight Precise 2.6](/zh/docs/models/topaz/starlight-precise-2-6) 与 [ByteDance Video Upscaler](/zh/docs/models/bytedance/video-upscaler) 等超分模型在 `reference` 模式下传入一段 `reference_video`（无需提示词），输出时长、画幅与音轨跟随原片。
+- **数字人口播与对口型：** [HeyGen Avatar 6 Turbo](/zh/docs/models/heygen/heygen-avatar-6-turbo)、[HeyGen Avatar IV](/zh/docs/models/heygen/avatar-iv)、[OmniHuman 2.0](/zh/docs/models/bytedance/omnihuman-2-0) 与 [LongCat Avatar 1.6](/zh/docs/models/meituan/longcat-avatar-1-6) 等模型在 `reference` 模式下传入人像 `reference_image` 与驱动语音（`reference_audio` 或口播文案，视模型合同而定）。
 
 ### 幻术动作迁移与对象替换
 

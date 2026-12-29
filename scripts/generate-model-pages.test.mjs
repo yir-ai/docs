@@ -87,6 +87,18 @@ test('renders modes, per-role counts, ranges and a runnable example per mode', (
   assert.doesNotMatch(page, /"role": "last_frame"/)
   assert.match(page, /<include>\/models\/_notes\/acme\/video-1-5\.mdx<\/include>/)
   assert.match(renderPage(model, 'zh', null), /\| `duration` \| 时长：秒数。 \|/)
+
+  const layers = {
+    ...model,
+    operations: [{
+      operation: 'generate_image',
+      input_modes: ['layer_decomposition'],
+      input_constraints: { layer_decomposition: { min_references: 1, max_references: 1, allowed_reference_roles: ['reference_image'] } },
+      parameters: [],
+    }],
+  }
+  assert.match(renderPage(layers, 'en', null), /\| `layer_decomposition` Layer decomposition \| 1 \| `reference_image` \|/)
+  assert.match(renderPage(layers, 'zh', null), /\| `layer_decomposition` 图层拆分 \| 1 \| `reference_image` \|/)
 })
 
 test('hides ignored parameters from the table and the example request', () => {

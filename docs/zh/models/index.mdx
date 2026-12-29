@@ -25,6 +25,10 @@ curl https://gateway.yir.ai/v1/models \
 
 精简响应列出模型 ID 和多语言名称。加上 `?include=parameters` 可展开每个模型的操作、输入方式、参考规则和参数。
 
+如需查看包含已下架模型和历史别名的完整历史公开合同（供请求转换或幂等重放使用），请单独传入 `?view=history`（不与 `include` 合用）。默认列表不包含已下架模型，历史视图也不授予创建新任务的资格。
+
+合同响应（`GET /v1/models`、`?include=parameters` 与 `?view=contract`）均返回 `ETag`（加引号的目录 `version`）和 `Cache-Control: private, max-age=300`。在请求头中带上持有的 `If-None-Match`，目录未变时会返回 `304 Not Modified`；当请求因 `YIR_INVALID_REQUEST` 的 `details` 指向本地副本仍接受的参数或取值时，重新拉取即可。
+
 ## 读取单个模型的合同
 
 ```bash
@@ -38,7 +42,7 @@ curl "https://gateway.yir.ai/v1/models/bytedance/seedance-2.0?view=contract" \
 - **参数**：类型、是否必填、可选值 `values` 或 `minimum`/`maximum`，以及 `default`。
 - **名称与说明**：英文和简体中文，可直接用于构建表单。
 
-不带 `view=contract` 时，`GET /v1/models/{creator}/{model}` 返回模型的市场详情，包括渠道参数规则（`channel_parameters`）。SDK 用 `getModel` / `GetModel` 读取；其中价格仅供展示，提交前仍需报价。
+不带 `view=contract` 时，`GET /v1/models/{creator}/{model}` 返回模型的实时市场详情（不缓存），包括渠道参数规则（`channel_parameters`）。SDK 用 `getModel` / `GetModel` 读取；其中价格仅供展示，提交前仍需报价。
 
 ## 模型 ID 与别名
 

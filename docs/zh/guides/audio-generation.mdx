@@ -97,7 +97,7 @@ Suno v6 与 v6.1 系列可保留原曲旋律、按提示词风格重新演绎。
 
 ## 报价、提交与获取结果
 
-用相同的请求体（不含 `max_cost` 和 `webhook_url`）报价，并检查 `supply.available`：
+用相同的请求体报价（带上 `max_cost` 可[预览备用渠道](/zh/docs/concepts/routing#提交前检查备用渠道)；报价忽略 `webhook_url`），并检查 `supply.available`：
 
 ```bash
 curl https://gateway.yir.ai/v1/audio/quotes \
@@ -149,6 +149,8 @@ curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
   --header "Authorization: Bearer $YIR_API_KEY" > job.json
 curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
 ```
+
+批量报价（`POST /v1/quotes`）同样接受音频请求项（`operation` 为 `"generate_music"`、`"generate_sound_effect"` 或 `"generate_speech"`），请求体相同。
 
 ## 结果
 
