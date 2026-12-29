@@ -1,12 +1,14 @@
-Kling 4.5 Preview makes single clips of 3–45 seconds with native audio. It supports text to video, image to video from a first frame with an optional last frame, and video from 1 to 6 reference images. The preview does not take reference videos, subject groups or middle keyframes; use [Kling 4.0](/docs/models/klingai/kling-4-0) for those.
+## Overview and draft mode
+
+Kling 4.5 Preview makes single clips of 3–45 seconds with native audio. It supports text to video, image to video from a first frame with an optional last frame, and video from 1 to 9 reference images. The preview does not take reference videos, subject groups or middle keyframes; use [Kling 4.0](/docs/models/klingai/kling-4-0) for those.
 
 `480p` is Kling's draft resolution: a lower-cost way to check framing and pacing before a 1080p run. A draft cannot be converted to 1080p through Yir, and a separate 1080p Job generates a new video.
 
 ## Reference images
 
-Send `input.type: "reference"` with 1 to 6 `reference_image` files and point to them in the prompt as `@image_1`, `@image_2` and so on, in the order you list them. A prompt is required, up to 8,000 characters; each `@image_N` counts as 13. Reference images do not change the price per second.
+Send `input.type: "reference"` with 1 to 9 `reference_image` files and point to them in the prompt as `@image_1`, `@image_2` and so on, in the order you list them. A prompt is required; the limit is 8,000 characters on NanoAPI, 20,000 on KIE, and 52,000 on fal (each `@image_N` counts as 13 characters on NanoAPI). Reference images do not change the price per second.
 
-`aspect_ratio` defaults to `16:9`. With `auto` the model decides and does not follow the reference images, so set `9:16` for a vertical video.
+`aspect_ratio` defaults to `16:9`. With `auto` (supported on NanoAPI and fal; not on KIE), the model decides and does not follow the reference images, so set `9:16` for a vertical video.
 
 ## Defaults
 
@@ -20,11 +22,11 @@ A `first_frame` is required; `last_frame` is optional. Kling does not generate f
 
 ## Channel limits
 
-Yir serves this model through NanoAPI, fal and Higgsfield and only routes to channels that support the request:
+Yir serves this model through NanoAPI, fal, Higgsfield, KIE and APIMart, and only routes to channels that support the request:
 
-| Request | NanoAPI | fal | Higgsfield |
-| --- | --- | --- | --- |
-| Frame without a prompt | No | Yes | Yes |
-| Text to video with `aspect_ratio: "auto"` | No | Yes | No |
-| Text or frame prompt over 8,000 characters | No | Yes | Yes |
-| Reference images | Yes | No | No |
+| Request | NanoAPI | fal | Higgsfield | KIE | APIMart |
+| --- | --- | --- | --- | --- | --- |
+| Frame without a prompt | No | Yes | Yes | Yes | No |
+| Text to video with `aspect_ratio: "auto"` | No | Yes | No | Yes | No |
+| Text or frame prompt over 8,000 characters | No | Yes | Yes | Yes | Yes |
+| Reference images (1–9) | Yes | Yes | No | Yes (no `auto` ratio) | No |

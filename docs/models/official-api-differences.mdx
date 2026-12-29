@@ -78,7 +78,7 @@ Model: `google/gemini-omni-1.1-flash`. Set `duration` explicitly to a supported 
 | `google/nano-banana-3` | `background` | `imageConfig.background`: `auto` (default), `opaque` or `transparent`, on Google's API. | Same values for text-to-image and editing. Transparent backgrounds are available up to 4K. |
 | `google/nano-banana-3` | Mask editing | A binary mask (`BASE_IMAGE` + `MASK`): white areas change, black areas stay. | Add one `role: mask` after the reference images, matching the first image’s dimensions. KIE requires a PNG, automatic aspect ratio and background, at most 13 reference images and no video. |
 | `google/nano-banana-3` | Video input | Videos as input context. | Use one `role: reference_video` alone or with images. KIE accepts MP4, MOV or WebM up to 100 MB and 10 minutes at no extra charge. Other routes allow up to 15 MB. Video input tokens on metered routes may increase the final charge. |
-| `google/nano-banana-3` | SVG layering | A layered SVG from text-to-image or editing. | `output_format: svg` on text-to-image and editing, up to 14 reference images, 1K or 2K only; runs on fal, not the official route, and can't be combined with `background`, a mask or a reference video. fal's PNG preview is not returned. |
+| `google/nano-banana-3` | SVG layering | A layered SVG from text-to-image or editing. | `output_format: svg` on text-to-image and editing, up to 14 reference images, 1K or 2K only; runs on fal and APIMart Ext (`ext-svg`), not the official route, and can't be combined with `background`, a mask or a reference video. Upstream PNG previews are not returned. |
 | `google/nano-banana-3` | Web and image search, `thinking_level`, upscaling, object segmentation, dense perception | Available. | Set `thinking_level` or use `input.type: upscale` for upscaling. Request segmentation or dense perception through an editing prompt, one output at a time. Search is unavailable. |
 | `google/nano-banana-pro` | Google Search grounding | Available. | Not available (`web_search` is not offered for this model). |
 | `google/nano-banana-pro` | `aspect_ratio` | Vertex AI also lists `9:21`. | 14 ratios plus `auto`. Only fal supports `1:4`, `4:1`, `1:8` and `8:1`. |
@@ -96,7 +96,7 @@ Yir's Seedance defaults differ from ByteDance's: when omitted, `resolution` is `
 
 Seedance 2.5, 2.5 Flash and 2.6 accept an optional integer `seed` from 0 to 2147483647. APIMart supports it for text, image and reference input. On fal, use reference input. Omit the seed for a random result. A fixed seed does not guarantee identical output.
 
-Seedance 2.5 adds native `4K` on APIMart and KIE. Text and reference generation accept every listed aspect ratio, and image generation follows the first frame. See [the model notes](/docs/models/bytedance/seedance-2-5#native-4k) for playback and billing details.
+Seedance 2.5 adds native `4K` on APIMart, KIE and NanoAPI. Text and reference generation accept every listed aspect ratio, and image generation follows the first frame. See [the model notes](/docs/models/bytedance/seedance-2-5#native-4k) for playback and billing details.
 
 | Model | Parameter or feature | ByteDance API | Yir |
 | --- | --- | --- | --- |

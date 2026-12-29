@@ -1,3 +1,3 @@
 ## 各渠道的提示词长度
 
-提示词去除首尾空白后，KIE 和 fal 最多接受 4096 个 Unicode 字符，APIMart 最多接受 8000 个。`reference` 模式的现有渠道最多接受 8000 字符；4097–8000 字符可以匹配 APIMart，不能匹配 fal。请用完整请求报价确认可用渠道。Yir 不自动截断提示词。
+提示词去除首尾空白后的上限依渠道和输入模式而异：APIMart 在 `text` 和 `reference` 模式接受最多 8,000 个 Unicode 字符，在 `image` 模式为 4,096 个；KIE（`text`、`image`）与 fal（`reference`）接受最多 4,096 个；EvoLink（`text`、`reference`）接受最多 4,000 个。请用完整请求报价确认可用渠道。Yir 不自动截断提示词。

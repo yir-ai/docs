@@ -2,10 +2,10 @@
 
 音效使用音频接口（`POST /v1/audio/quotes` 与 `POST /v1/audio/generations`），操作为 `generate_sound_effect`。在 `input.prompt` 中描述声音（最多 450 个字符）。不接收 `input.lyrics`、`instrumental` 或 `lyrics_optimizer`。
 
-## 时长与输出
+## 时长、选项与输出
 
-`duration` 为 `1` 到 `22` 的整数秒（默认 `5`）。每个 Job 在 `result.files` 中返回一个 MP3 文件（`media_type: "audio/mpeg"`），`duration_ms` 为实测时长。
+`duration` 支持 `0.5` 到 `22` 秒，最多三位小数（默认 `5`）。设 `loop: true` 可生成无缝循环音效（默认 `false`），`prompt_influence`（`0` 到 `1`，默认 `0.3`）控制与提示词的贴合程度。每个 Job 在 `result.files` 中返回一个 MP3 文件（`media_type: "audio/mpeg"`），`duration_ms` 为实测时长。
 
 ## 价格
 
-按输出秒数计价。当前各渠道实时价格请以报价和[模型市场](https://yir.ai/zh/models)为准；最终费用按渠道实际计费金额结算。
+按输出秒数计价；WaveSpeed 报价时向上取整到整秒，生成仍按原始小数时长执行。当前各渠道实时价格请以报价和[模型市场](https://yir.ai/zh/models)为准；最终费用按渠道实际计费金额结算。

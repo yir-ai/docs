@@ -1,3 +1,3 @@
 ## Prompt length by channel
 
-KIE and fal accept up to 4,096 Unicode characters after trimming; APIMart accepts up to 8,000. In `reference` mode, the available channels accept at most 8,000 characters, and prompts from 4,097 to 8,000 characters can use APIMart but not fal. Quote the exact request to check eligible channels. Yir does not truncate prompts.
+After trimming whitespace, prompt limits vary by channel and input mode: APIMart accepts up to 8,000 Unicode characters in `text` and `reference` modes and 4,096 in `image` mode; KIE (`text` and `image`) and fal (`reference`) accept up to 4,096; EvoLink (`text` and `reference`) accepts up to 4,000. Quote the exact request to check eligible channels. Yir does not truncate prompts.

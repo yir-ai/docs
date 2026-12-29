@@ -15,4 +15,4 @@ Sending `input.lyrics`, or neither switch, is rejected with `400 YIR_INVALID_REQ
 
 ## Price
 
-Served through fal and billed per output minute, rounded up to whole minutes. A 60-second request is quoted at two minutes because fal often returns an MP3 slightly over 60 seconds and bills it as two minutes. Check the quote and [Model Market](https://yir.ai/models) for current prices; final settlement uses the amount the channel actually billed.
+Served through fal and billed per output minute, rounded up to whole minutes. Whole-minute requests (such as 60 or 120 seconds) are quoted one minute higher because fal often returns an MP3 slightly over the requested minute and bills the next minute. Check the quote and [Model Market](https://yir.ai/models) for current prices; final settlement uses the amount the channel actually billed.

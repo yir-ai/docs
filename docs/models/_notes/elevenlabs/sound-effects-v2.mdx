@@ -2,10 +2,10 @@
 
 Sound effects use the audio endpoints (`POST /v1/audio/quotes` and `POST /v1/audio/generations`) with operation `generate_sound_effect`. Describe the sound in `input.prompt` (up to 450 characters). There is no `input.lyrics`, `instrumental` or `lyrics_optimizer`.
 
-## Length and output
+## Length, options and output
 
-`duration` is a whole number of seconds from `1` to `22` (default `5`). Each Job returns one MP3 file (`media_type: "audio/mpeg"`) in `result.files`, with its measured length in `duration_ms`.
+`duration` accepts `0.5` to `22` seconds with up to three decimal places (default `5`). Set `loop: true` for a seamless loop (default `false`), and `prompt_influence` (`0` to `1`, default `0.3`) to control how closely the audio follows the prompt. Each Job returns one MP3 file (`media_type: "audio/mpeg"`) in `result.files`, with its measured length in `duration_ms`.
 
 ## Price
 
-Priced per output second. Check the quote and [Model Market](https://yir.ai/models) for current channel prices; final settlement uses the amount the channel actually billed.
+Priced per output second; WaveSpeed rounds fractional durations up to whole seconds for quoting while still generating the requested length. Check the quote and [Model Market](https://yir.ai/models) for current channel prices; final settlement uses the amount the channel actually billed.

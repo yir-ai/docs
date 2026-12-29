@@ -1,19 +1,19 @@
-### 3K output through KIE
+## 3K and 4K output
 
-For text-to-image or image editing, set `parameters.resolution` to `"3K"`. Select KIE with `routing.only: ["kie"]`. Choose one of the eight supported aspect ratios, or omit `parameters.aspect_ratio` to use Yir's 1:1 default. At 16:9, KIE outputs 3840 × 2160. The quote includes each reference image, and the final charge follows KIE's reported task cost.
+For text-to-image or image editing, `parameters.resolution: "3K"` and `"4K"` both map to the model's highest pixel tier (about 8 MP, such as 2880 × 2880 at `1:1` and 3840 × 2160 at `16:9`). KIE, fal and APIMart all serve `3K` and `4K`; APIMart and fal accept all 10 fixed ratios, while KIE accepts 8 ratios (excluding `2:1` and `1:2`). Neither tier accepts `aspect_ratio: "auto"`, and omitting `aspect_ratio` uses Yir's `1:1` default. Quotes include reference images where billed, and final charges follow the channel's reported task cost.
 
-### Prompt length by channel
+## Prompt length by channel
 
-For text-to-image and image editing, pass 3–5000 Unicode characters in `input.prompt`. Yir counts the text after trimming leading and trailing whitespace. APIMart and fal accept 3–5000 characters through Yir. KIE requires 5–5000 characters.
+For text-to-image and image editing, pass 3–5000 Unicode characters in `input.prompt`. Yir counts the text after trimming leading and trailing whitespace. KIE requires 5–5000 characters; the other channels (APIMart, fal, apireal and ByteDance official) accept 3–5000 characters through Yir.
 
 A quote outside the allowed range returns HTTP 400 with `YIR_INVALID_REQUEST`. Read `error.details[].field` for `input.prompt` and `expected` for the valid range. This also applies when `routing.only` selects KIE and the prompt is 3–4 characters long.
 
 On fal, the base price depends on output resolution. Image editing adds a charge for each reference image, including the first. Quote the exact request to see the current amount.
 
-### Layer decomposition
+## Layer decomposition
 
 Send exactly one reference image to the image generation endpoint with `input.type: "layer_decomposition"`. The prompt is optional. Use `parameters.resolution` for the output tier and `parameters.max_images` to cap the total file count, including the base. The default is 30.
 
 Read the files from `result.files`. The base has `layer.z_index: 0`. Composite the PNG layers in ascending `z_index`, resizing each layer to its `bounding_box.absolute` on the base canvas. The four values are `[left, top, right, bottom]`. You can use `bounding_box.normalized` for a canvas of another size. Coordinates are optional because the channel can omit them.
 
-APIMart and KIE both support this input mode. The quote estimates the full requested cap plus one input image. The final charge follows the channel's reported task cost.
+APIMart, KIE and fal support this input mode. The quote estimates the full requested cap plus one input image. The final charge follows the channel's reported task cost.
