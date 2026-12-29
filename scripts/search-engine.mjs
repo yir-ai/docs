@@ -23,14 +23,17 @@ const EN_STOP_WORDS = new Set([
 ])
 
 const ZH_QUESTION_WORDS = new Set([
-  '怎么', '如何', '什么', '为什么', '哪些', '哪里', '怎样', '请问', '怎么办', '怎么用',
-  '怎么配', '怎么装', '怎么算', '怎么充', '怎么传', '怎么查', '怎么看', '吗', '呢', '吧',
-  '的', '了', '正在', '已经', '可以', '能够', '应该', '需要', '想要', '一下', '一个',
-  '这个', '那个', '是否', '有没有', '把', '给', '和', '与', '或',
-  '设置', '配置', '使用', '查看', '获取', '开启', '启用',
+  '怎么', '如何', '什么', '为什么', '哪些', '哪里', '怎样', '请问', '怎么办', '什么是',
+  '是什么', '有什么', '有哪些', '怎么查看', '怎么使用', '怎么设置', '怎么配置', '怎么获取',
+  '怎么开启', '怎么启用', '怎么用', '怎么配', '怎么装', '怎么算', '怎么充', '怎么传',
+  '怎么查', '怎么看', '吗', '呢', '吧', '的', '正在', '已经', '可以', '能够', '应该',
+  '需要', '想要', '一下', '一个', '这个', '那个', '是否', '有没有', '或者', '以及',
+  '还是', '并且', '了解', '设置', '配置', '使用', '查看', '获取', '开启', '启用',
 ])
 
-const ZH_QUESTION_STRIP_RE = /(?:请问|为什么|怎么办|怎么查看|怎么使用|怎么设置|怎么配置|怎么获取|怎么开启|怎么启用|怎么用|怎么配|怎么装|怎么算|怎么充|怎么传|怎么查|怎么看|怎么|如何|怎样|什么|哪些|哪里|正在|已经|可以|能够|应该|需要|想要|一下|一个|这个|那个|是否|有没有|设置|配置|使用|查看|获取|开启|启用|吗|呢|吧|的|了|把|给|和|与|或)/gu
+// Only strip unambiguous multi-char question phrases, clauses, and guarded "的" (not single-char
+// words like 了/和/与/或/把/给 that break normal compounds such as 了解, 饱和度, 或者).
+const ZH_QUESTION_STRIP_RE = /(?:请问|为什么|怎么办|什么是|是什么|有什么|有哪些|怎么查看|怎么使用|怎么设置|怎么配置|怎么获取|怎么开启|怎么启用|怎么用|怎么配|怎么装|怎么算|怎么充|怎么传|怎么查|怎么看|怎么|如何|怎样|什么|哪些|哪里|正在|已经|可以|能够|应该|需要|想要|一下|一个|这个|那个|是否|有没有|或者|以及|还是|并且|了解|设置|配置|使用|查看|获取|开启|启用|(?<![目标])的(?!确)|(?:吗|呢|吧)(?=$))/gu
 
 const MAX_QUERY_LENGTH = 160
 const MAX_QUERY_ATOMS = 12
@@ -245,6 +248,117 @@ export function appendDocuments(index, documents) {
     index.entries.push(buildEntry(doc, index.entries.length))
   }
   return index
+}
+
+export function normalizeLocaleCode(locale) {
+  return locale === 'zh' ? 'zh' : 'en'
+}
+
+/**
+ * Manages lazy per-locale search index fetching with deduplicated combined-index
+ * fallback when a split file returns 404 or omits a locale.
+ */
+export function createLocaleIndexLoader({
+  index,
+  fetchJson,
+  urlFor,
+  isDev = false,
+  unavailableTtlMs = 30_000,
+  now = () => Date.now(),
+}) {
+  const loadedLocales = new Set()
+  const unavailableLocales = new Map()
+  const inflight = new Map()
+
+  const recordDocs = (docs) => {
+    const present = new Set()
+    for (const doc of docs) {
+      present.add(normalizeLocaleCode(doc?.locale))
+    }
+    if (docs.length > 0) {
+      appendDocuments(index, docs)
+    }
+    for (const code of present) {
+      loadedLocales.add(code)
+      unavailableLocales.delete(code)
+    }
+    return present
+  }
+
+  const isUnavailableActive = (code) => {
+    const ts = unavailableLocales.get(code)
+    if (ts === undefined) return false
+    if (now() - ts < unavailableTtlMs) return true
+    unavailableLocales.delete(code)
+    return false
+  }
+
+  const loadCombined = async (requestedCode) => {
+    let task = inflight.get('all')
+    if (!task) {
+      task = (async () => {
+        try {
+          const docs = await fetchJson(urlFor('all'))
+          if (!Array.isArray(docs) || docs.length === 0) {
+            throw new Error('Combined search index is empty')
+          }
+          recordDocs(docs)
+        } finally {
+          inflight.delete('all')
+        }
+      })()
+      inflight.set('all', task)
+    }
+    await task
+    if (requestedCode && !loadedLocales.has(requestedCode)) {
+      unavailableLocales.set(requestedCode, now())
+    }
+  }
+
+  const ensureLocale = (locale) => {
+    const code = normalizeLocaleCode(locale)
+    if (loadedLocales.has(code) || isUnavailableActive(code)) {
+      return Promise.resolve()
+    }
+    if (isDev) {
+      return loadCombined(code)
+    }
+    const existing = inflight.get(code)
+    if (existing) return existing
+
+    const task = (async () => {
+      try {
+        try {
+          const docs = await fetchJson(urlFor(code))
+          const present = Array.isArray(docs) ? recordDocs(docs) : new Set()
+          if (present.has(code)) return
+        } catch {
+          // Split file 404 / network error: fall back to deduplicated combined index.
+        }
+        await loadCombined(code)
+      } finally {
+        inflight.delete(code)
+      }
+    })()
+
+    inflight.set(code, task)
+    return task
+  }
+
+  return {
+    isLoaded: (locale) => loadedLocales.has(normalizeLocaleCode(locale)),
+    isReady: (locale) => {
+      const code = normalizeLocaleCode(locale)
+      return loadedLocales.has(code) || isUnavailableActive(code)
+    },
+    ensureLocale,
+    ensureAll: async () => {
+      await Promise.all([ensureLocale('en'), ensureLocale('zh')])
+    },
+    resetUnavailable: () => {
+      unavailableLocales.clear()
+    },
+  }
 }
 
 export function parseQuery(rawQuery) {

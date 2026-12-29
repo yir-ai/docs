@@ -236,8 +236,8 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
   <script>
     import { navigate } from 'astro:transitions/client';
     import {
-      appendDocuments,
       buildSearchIndex,
+      createLocaleIndexLoader,
       escapeHtml,
       highlightText,
       matchSnippet,
@@ -299,9 +299,6 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
     };
 
     const sharedIndex = buildSearchIndex([]);
-    const loadedLocales = new Set<string>();
-    const inflight = new Map<string, Promise<void>>();
-    let fullLoaded = false;
 
     const indexUrlFor = (locale: string | 'all'): string => {
       if (import.meta.env.DEV) {
@@ -325,49 +322,12 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
       return data;
     };
 
-    const ensureLocaleLoaded = (locale: string): Promise<void> => {
-      const code = locale === 'zh' ? 'zh' : 'en';
-      if (fullLoaded || loadedLocales.has(code)) {
-        return Promise.resolve();
-      }
-      const key = import.meta.env.DEV ? 'all' : code;
-      const existing = inflight.get(key);
-      if (existing) return existing;
-
-      const task = (async () => {
-        try {
-          if (import.meta.env.DEV) {
-            const docs = await fetchJson(indexUrlFor('all'));
-            appendDocuments(sharedIndex, docs);
-            fullLoaded = true;
-            loadedLocales.add('en');
-            loadedLocales.add('zh');
-            return;
-          }
-          try {
-            const docs = await fetchJson(indexUrlFor(code));
-            appendDocuments(sharedIndex, docs);
-            loadedLocales.add(code);
-          } catch {
-            // Fall back to the combined index if a split file is unavailable.
-            const docs = await fetchJson(indexUrlFor('all'));
-            appendDocuments(sharedIndex, docs);
-            fullLoaded = true;
-            loadedLocales.add('en');
-            loadedLocales.add('zh');
-          }
-        } finally {
-          inflight.delete(key);
-        }
-      })();
-
-      inflight.set(key, task);
-      return task;
-    };
-
-    const ensureAllLocalesLoaded = async (): Promise<void> => {
-      await Promise.all([ensureLocaleLoaded('en'), ensureLocaleLoaded('zh')]);
-    };
+    const indexLoader = createLocaleIndexLoader({
+      index: sharedIndex,
+      fetchJson,
+      urlFor: indexUrlFor,
+      isDev: Boolean(import.meta.env.DEV),
+    });
 
     class YirBlumeSearch extends HTMLElement {
       dialog!: HTMLDialogElement;
@@ -429,7 +389,11 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
           this.getAttribute('data-i18n-fallback-en') || this.fallbackNoticeEn;
         this.fallbackNoticeZh =
           this.getAttribute('data-i18n-fallback-zh') || this.fallbackNoticeZh;
-        this.locale = this.getAttribute('data-locale') || 'en';
+        const rawLocale = this.getAttribute('data-locale');
+        this.locale =
+          rawLocale === 'zh' || (!rawLocale && location.pathname.startsWith('/zh/'))
+            ? 'zh'
+            : 'en';
         this.versioned = this.hasAttribute('data-versioned');
         this.version = this.getAttribute('data-version') ?? '';
 
@@ -531,6 +495,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
 
       open() {
         if (this.dialog.open) return;
+        indexLoader.resetUnavailable();
         this.dialog.showModal();
         this.lockPageScroll();
         this.input.focus();
@@ -540,8 +505,8 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         // Warm the active locale index in the background when opened on empty input.
         if (!this.input.value.trim()) {
           const preload = this.allLocales
-            ? ensureAllLocalesLoaded()
-            : ensureLocaleLoaded(this.locale);
+            ? indexLoader.ensureAll()
+            : indexLoader.ensureLocale(this.locale);
           preload.catch(() => {
             // Defer error reporting until the user actually types a query.
           });
@@ -557,14 +522,16 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
       }
 
       onKeydown(event: KeyboardEvent) {
-        if (event.key === 'ArrowDown') {
+        const inInput = event.target === this.input;
+        if (event.key === 'ArrowDown' && inInput) {
           event.preventDefault();
           this.move(1);
-        } else if (event.key === 'ArrowUp') {
+        } else if (event.key === 'ArrowUp' && inInput) {
           event.preventDefault();
           this.move(-1);
         } else if (
           event.key === 'Enter' &&
+          inInput &&
           !event.isComposing &&
           !this.composing &&
           event.keyCode !== 229
@@ -609,8 +576,8 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
 
         const needAll = this.allLocales;
         const primaryReady = needAll
-          ? loadedLocales.has('en') && loadedLocales.has('zh')
-          : loadedLocales.has(this.locale);
+          ? indexLoader.isReady('en') && indexLoader.isReady('zh')
+          : indexLoader.isReady(this.locale);
 
         if (!primaryReady) {
           this.renderFilters([]);
@@ -618,9 +585,9 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
           this.setMessage('…');
           try {
             if (needAll) {
-              await ensureAllLocalesLoaded();
+              await indexLoader.ensureAll();
             } else {
-              await ensureLocaleLoaded(this.locale);
+              await indexLoader.ensureLocale(this.locale);
             }
           } catch {
             if (generation === this.renderGeneration) {
@@ -646,10 +613,10 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         // filtering), lazily load the other locale and search with any active section pill.
         if (result.hits.length === 0 && result.sections.length === 0 && localeFilter) {
           const otherLocale = localeFilter === 'zh' ? 'en' : 'zh';
-          if (!loadedLocales.has(otherLocale)) {
+          if (!indexLoader.isReady(otherLocale)) {
             this.setMessage('…');
             try {
-              await ensureLocaleLoaded(otherLocale);
+              await indexLoader.ensureLocale(otherLocale);
             } catch {
               // Ignore fallback fetch error; show empty state below.
             }
@@ -803,6 +770,9 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         item.el.addEventListener('mouseenter', () => {
           this.selectIndex(this.selectables.indexOf(item));
         });
+        item.el.addEventListener('focus', () => {
+          this.selectIndex(this.selectables.indexOf(item), false);
+        });
         item.el.addEventListener('click', (event) => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
@@ -823,7 +793,7 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         this.activePill?.scrollIntoView({ block: 'nearest' });
       }
 
-      selectIndex(index: number) {
+      selectIndex(index: number, scroll = true) {
         if (index < 0 || index >= this.selectables.length) return;
         const current = this.selectables[this.selectedIndex];
         if (current) {
@@ -837,7 +807,9 @@ const kbd = 'rounded border border-border bg-muted px-1 py-0.5 font-mono';
         next.el.classList.add(...ROW_ON);
         next.el.setAttribute('aria-selected', 'true');
         this.input.setAttribute('aria-activedescendant', next.el.id);
-        next.el.scrollIntoView({ block: 'nearest' });
+        if (scroll) {
+          next.el.scrollIntoView({ block: 'nearest' });
+        }
         this.updatePreview();
       }
 

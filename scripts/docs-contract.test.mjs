@@ -378,6 +378,7 @@ test(
       ['zh', '控制台', '/zh/docs/console'],
       ['zh', '鉴权', '/zh/docs/getting-started/authentication'],
       ['zh', '怎么计费', '/zh/docs/concepts/billing'],
+      ['zh', '了解计费', '/zh/docs/concepts/billing'],
       ['zh', '价格', '/zh/docs/concepts/billing'],
       ['zh', '限流', '/zh/docs/production/error-codes'],
       ['zh', '429', '/zh/docs/production/error-codes'],

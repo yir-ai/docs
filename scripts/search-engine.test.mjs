@@ -4,6 +4,7 @@ import test from 'node:test'
 import {
   appendDocuments,
   buildSearchIndex,
+  createLocaleIndexLoader,
   highlightText,
   matchSnippet,
   normalizeText,
@@ -241,7 +242,7 @@ test('ranks API Reference endpoints above higher-boost prose pages', () => {
   )
 })
 
-test('splits Chinese natural language clauses and caps oversized pasted queries', () => {
+test('splits Chinese natural language clauses without breaking compound words and caps oversized pasted queries', () => {
   const q1 = parseQuery('怎么取消正在运行的任务')
   assert.deepEqual(q1.atoms.map((a) => a.raw), ['取消', '运行', '任务'])
   const q2 = parseQuery('如何设置最高费用')
@@ -250,6 +251,18 @@ test('splits Chinese natural language clauses and caps oversized pasted queries'
   assert.deepEqual(q3.atoms.map((a) => a.raw), ['余额'])
   const q4 = parseQuery('设置')
   assert.deepEqual(q4.atoms.map((a) => a.raw), ['设置'])
+
+  // Guard normal Chinese compounds against single-char particle stripping regressions.
+  assert.deepEqual(parseQuery('什么是饱和度').atoms.map((a) => a.raw), ['饱和度'])
+  assert.deepEqual(parseQuery('饱和度是什么').atoms.map((a) => a.raw), ['饱和度'])
+  assert.deepEqual(parseQuery('了解计费').atoms.map((a) => a.raw), ['计费'])
+  assert.deepEqual(parseQuery('图片或者视频').atoms.map((a) => a.raw), ['图片', '视频'])
+  assert.deepEqual(parseQuery('柔和光线').atoms.map((a) => a.raw), ['柔和光线'])
+  assert.deepEqual(parseQuery('目的地址').atoms.map((a) => a.raw), ['目的地址'])
+  assert.deepEqual(parseQuery('报价与计费').atoms.map((a) => a.raw), ['报价与计费'])
+  assert.deepEqual(parseQuery('参与回调').atoms.map((a) => a.raw), ['参与回调'])
+  assert.deepEqual(parseQuery('支持视频吗').atoms.map((a) => a.raw), ['支持视频'])
+
   const huge = parseQuery('error '.repeat(500) + 'YIR_RATE_LIMITED')
   assert.ok(huge.atoms.length <= 12)
 })
@@ -282,4 +295,91 @@ test('preserves section filtering during cross-locale fallback', () => {
   assert.equal(fallbackFiltered.fallbackLocale, 'zh')
   assert.equal(fallbackFiltered.hits.length, 2)
   assert.ok(fallbackFiltered.hits.every((h) => h.section === 'Alibaba'))
+})
+
+test('createLocaleIndexLoader deduplicates 404 fallback, tracks missing locales without permanent lock, and retries after failures', async () => {
+  const enDocs = sampleDocs.filter((d) => d.locale === 'en')
+  const zhDocs = sampleDocs.filter((d) => d.locale === 'zh')
+  const urlFor = (loc) => (loc === 'all' ? '/docs/blume-search.json' : `/docs/blume-search-${loc}.json`)
+
+  // 1) Split files 404 concurrently -> combined index fetched only once and both locales marked loaded.
+  {
+    const index = buildSearchIndex([])
+    const calls = []
+    const loader = createLocaleIndexLoader({
+      index,
+      urlFor,
+      fetchJson: async (url) => {
+        calls.push(url)
+        if (url !== '/docs/blume-search.json') throw new Error('HTTP 404')
+        await new Promise((r) => setTimeout(r, 15))
+        return [...enDocs, ...zhDocs]
+      },
+    })
+    await loader.ensureAll()
+    assert.equal(calls.filter((u) => u === '/docs/blume-search.json').length, 1)
+    assert.equal(loader.isLoaded('en'), true)
+    assert.equal(loader.isLoaded('zh'), true)
+  }
+
+  // 2) Split zh 404 and combined index lacks zh -> zh is NOT marked loaded, cools down briefly,
+  //    then retries after TTL or resetUnavailable() once zh becomes available.
+  {
+    const index = buildSearchIndex([])
+    const calls = []
+    let clock = 1000
+    let zhAvailable = false
+    const loader = createLocaleIndexLoader({
+      index,
+      urlFor,
+      unavailableTtlMs: 30_000,
+      now: () => clock,
+      fetchJson: async (url) => {
+        calls.push(url)
+        if (url === '/docs/blume-search-zh.json') {
+          if (!zhAvailable) throw new Error('HTTP 404')
+          return zhDocs
+        }
+        if (url === '/docs/blume-search.json') return enDocs
+        return enDocs
+      },
+    })
+
+    await loader.ensureLocale('zh')
+    assert.equal(loader.isLoaded('en'), true)
+    assert.equal(loader.isLoaded('zh'), false)
+    assert.equal(loader.isReady('zh'), true)
+
+    // Subsequent keystrokes within TTL must not hammer 404 + combined index again.
+    const callsAfterFirst = calls.length
+    await loader.ensureLocale('zh')
+    assert.equal(calls.length, callsAfterFirst)
+
+    // Reopening dialog or TTL expiry clears cooldown and loads zh once it is back.
+    zhAvailable = true
+    loader.resetUnavailable()
+    assert.equal(loader.isReady('zh'), false)
+    await loader.ensureLocale('zh')
+    assert.equal(loader.isLoaded('zh'), true)
+    assert.equal(searchIndex(index, '怎么计费', { locale: 'zh' }).hits[0]?.url, '/zh/docs/concepts/billing')
+  }
+
+  // 3) Transient total failure does not cache failure; next attempt succeeds.
+  {
+    const index = buildSearchIndex([])
+    let online = false
+    const loader = createLocaleIndexLoader({
+      index,
+      urlFor,
+      fetchJson: async (url) => {
+        if (!online) throw new Error('network down')
+        return url.endsWith('-zh.json') ? zhDocs : enDocs
+      },
+    })
+    await assert.rejects(() => loader.ensureLocale('zh'))
+    assert.equal(loader.isReady('zh'), false)
+    online = true
+    await loader.ensureLocale('zh')
+    assert.equal(loader.isLoaded('zh'), true)
+  }
 })
