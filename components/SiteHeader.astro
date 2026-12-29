@@ -1,10 +1,236 @@
 ---
-import Header from 'blume/components/layout/Header.astro';
+import { EN_UI } from 'blume/core/i18n-ui.ts';
+import type { UIStrings } from 'blume/core/i18n-ui.ts';
+import type {
+  LocaleSwitchOption,
+  Navigation,
+  NavSelector as NavSelectorConfig,
+} from 'blume/core/types.ts';
+import Icon from 'blume/components/Icon.astro';
+import { withMountedBase } from 'blume/components/islands/base-path.ts';
+import LanguageSwitcher from 'blume/components/layout/LanguageSwitcher.astro';
+import Logo from 'blume/components/layout/Logo.astro';
+import { currentTabForRoute } from 'blume/components/layout/nav-utils.ts';
+import NavSelector from 'blume/components/layout/NavSelector.astro';
+import NavTabMenu from 'blume/components/layout/NavTabMenu.astro';
+import Search from 'blume/components/layout/Search.astro';
+
+interface Props {
+  site: { title: string };
+  logo?: {
+    svg?: string;
+    light?: string;
+    dark?: string;
+    alt: string;
+    href: string;
+    text?: string;
+  } | null;
+  navigation: Navigation;
+  route: string;
+  searchEnabled: boolean;
+  locale?: string;
+  assistantEnabled?: boolean;
+  assistantStrings?: UIStrings['assistant'];
+  hasSidebar?: boolean;
+  hasDrawer?: boolean;
+  searchStrings?: UIStrings['search'];
+  switcherStrings?: UIStrings['languageSwitcher'];
+  navStrings?: UIStrings['nav'];
+  localeSwitch?: LocaleSwitchOption[];
+  versionSelector?: NavSelectorConfig | null;
+  searchLocale?: string;
+  searchVersion?: string | null;
+}
+
+const {
+  site,
+  logo,
+  navigation,
+  route,
+  searchEnabled,
+  locale,
+  assistantEnabled = false,
+  hasSidebar = true,
+  hasDrawer = true,
+  searchStrings,
+  switcherStrings,
+  navStrings,
+  localeSwitch,
+  versionSelector,
+  searchLocale,
+  searchVersion = null,
+} = Astro.props;
+
+const n = { ...EN_UI.nav, ...navStrings };
+const isZh = locale === 'zh' || route.startsWith('/zh/');
+const docsHome = isZh ? '/zh/docs' : '/docs';
+
+const showNavToggle = hasDrawer && (hasSidebar || navigation.tabs.length > 0);
+const activeTab = currentTabForRoute(navigation.tabs, route, navigation.root);
+
+// Keep Console in navigation.tabs so mobile drawer includes it automatically,
+// while rendering it as a calm right-side action button on desktop.
+const isConsoleTab = (tab: (typeof navigation.tabs)[number]) =>
+  tab.path === '/console' || tab.path === '/zh/console' || tab.href === '/console' || tab.href === '/zh/console';
+
+const centerTabs = navigation.tabs.filter((tab) => !isConsoleTab(tab));
+const consoleTab = navigation.tabs.find(isConsoleTab);
+const consoleHref = consoleTab ? withMountedBase(consoleTab.href ?? consoleTab.path) : (isZh ? '/zh/console' : '/console');
+const consoleLabel = consoleTab?.label ?? (isZh ? '控制台' : 'Console');
+
+const searchPlaceholder = isZh ? '搜索文档…' : 'Search docs…';
+const searchAriaLabel = searchStrings?.button ?? (isZh ? '搜索文档' : 'Search documentation');
+
+const iconButton =
+  'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--yir-surface)] hover:text-foreground';
+
+const switcherClass = showNavToggle ? 'hidden shrink-0 lg:block' : 'shrink-0';
 
 // yir.ai 与 Docs 通过 Cookie `yir_locale` 共享语言偏好（Cookie 不区分端口，本地也能互通）：
 // 与主站一致，只在英文文档首页按偏好跳到中文首页；语言切换时写回。
 const preferenceSync = `(()=>{const cookie=(n)=>{const m=document.cookie.match(new RegExp("(?:^|;\\\\s*)"+n+"=([^;]*)"));return m?m[1]:null;};const write=(n,v)=>{document.cookie=n+"="+v+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");};if(cookie("yir_locale")==="zh"&&location.pathname.replace(/\\/$/,"")==="/docs"){location.replace("/zh/docs"+location.search+location.hash);return;}if(window.__yirPreferenceSync)return;window.__yirPreferenceSync=true;document.addEventListener("click",(e)=>{const l=e.target.closest("a[hreflang]");if(l&&(l.hreflang==="en"||l.hreflang==="zh")){write("yir_locale",l.hreflang);}});})();`;
+
+// Blume's header click handler (drawer toggle, banner dismiss, resize reset)
+// plus desktop command-bar search trigger wiring and platform shortcut label.
+const headerScript = `(()=>{const dr=()=>{const h=document.querySelector("[data-blume-header]");if(h){document.documentElement.style.setProperty("--blume-drawer-top",h.getBoundingClientRect().bottom+"px");}};const save=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};const syncKbd=()=>{const isApple=/mac|iphone|ipad|ipod/iu.test(navigator.platform||"");document.querySelectorAll("[data-yir-search-kbd]").forEach((el)=>{el.textContent=isApple?"⌘K":"Ctrl K";});};syncKbd();if(window.__yirHeaderInit)return;window.__yirHeaderInit=true;document.addEventListener("astro:after-swap",syncKbd);document.addEventListener("click",(e)=>{const s=e.target.closest("[data-yir-search-trigger]");if(s){const host=s.closest("[data-blume-header]")?.querySelector("blume-search");if(host&&typeof host.open==="function"){host.open();}else{host?.querySelector("[data-blume-search-open]")?.click();}return;}const n=e.target.closest("[data-blume-nav-toggle]");if(n){const d=document.documentElement;const open=d.toggleAttribute("data-blume-nav-open");if(open){dr();}}const b=e.target.closest("[data-blume-banner-dismiss]");if(b){document.documentElement.setAttribute("data-blume-banner-hidden","");requestAnimationFrame(dr);const bar=b.closest("[data-blume-banner]");const k=bar&&bar.getAttribute("data-banner-key");if(k){save("blume-banner:"+k,"1");}}});addEventListener("resize",()=>{const d=document.documentElement;if(!d.hasAttribute("data-blume-nav-open"))return;if(matchMedia("(min-width:64rem)").matches){d.removeAttribute("data-blume-nav-open");}else{dr();}});})();`;
 ---
 
 <script is:inline set:html={preferenceSync} />
-<Header {...Astro.props} />
+
+<header class="yir-header sticky top-0 z-40" data-blume-header>
+  <div class="yir-header-inner">
+    <div class="flex min-w-0 items-center gap-2 sm:gap-2.5 lg:col-start-1">
+      {
+        showNavToggle && (
+          <button
+            aria-controls="blume-nav-drawer"
+            aria-expanded="false"
+            aria-label={n.toggleNavigation}
+            class={`${iconButton} lg:hidden`}
+            data-blume-nav-toggle
+            type="button"
+          >
+            <Icon name="menu" size={19} />
+          </button>
+        )
+      }
+      <Logo locale={locale} logo={logo} site={site} />
+      <span aria-hidden="true" class="yir-brand-sep"></span>
+      <a class="yir-brand-docs" href={docsHome}>Docs</a>
+      {
+        navigation.selectors.length > 0 && (
+          <div class:list={['flex items-center gap-1.5', switcherClass]}>
+            {navigation.selectors.map((selector) => (
+              <NavSelector route={route} selector={selector} />
+            ))}
+          </div>
+        )
+      }
+    </div>
+
+    {
+      centerTabs.length > 0 && (
+        <nav aria-label={n.sections} class="yir-header-tabs hidden md:flex lg:col-start-2">
+          {centerTabs.map((tab) =>
+            tab.items && tab.items.length > 0 ? (
+              <NavTabMenu
+                active={tab === activeTab}
+                route={route}
+                tab={tab}
+                variant="bar"
+              />
+            ) : (
+              <a
+                aria-current={tab === activeTab ? 'page' : undefined}
+                class="yir-header-tab"
+                href={withMountedBase(tab.href ?? tab.path)}
+              >
+                {tab.label}
+              </a>
+            )
+          )}
+        </nav>
+      )
+    }
+
+    <div class="flex-1 lg:hidden"></div>
+
+    <div class="flex shrink-0 items-center gap-2 lg:col-start-3 lg:justify-self-end">
+      {
+        searchEnabled && (
+          <div class="yir-search-host flex items-center">
+            <button
+              aria-keyshortcuts="Meta+K Control+K"
+              aria-label={searchAriaLabel}
+              class="yir-search-trigger hidden md:inline-flex"
+              data-yir-search-trigger
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                class="shrink-0"
+                fill="none"
+                height="14"
+                stroke="currentColor"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+                width="14"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <span class="truncate">{searchPlaceholder}</span>
+              <kbd class="yir-search-kbd" data-yir-search-kbd dir="ltr">Ctrl K</kbd>
+            </button>
+            <Search
+              assistantEnabled={assistantEnabled}
+              locale={searchLocale}
+              navigation={navigation}
+              strings={searchStrings}
+              version={searchVersion}
+            />
+          </div>
+        )
+      }
+      {
+        versionSelector && (
+          <div class={switcherClass}>
+            <NavSelector align="end" route={route} selector={versionSelector} />
+          </div>
+        )
+      }
+      {
+        localeSwitch && localeSwitch.length > 1 && (
+          <div class={switcherClass}>
+            <LanguageSwitcher
+              label={switcherStrings?.label ?? 'Language'}
+              options={localeSwitch}
+              untranslatedLabel={switcherStrings?.untranslated ?? 'Not translated'}
+            />
+          </div>
+        )
+      }
+      <a class="yir-console-btn hidden sm:inline-flex" href={consoleHref}>
+        <span>{consoleLabel}</span>
+        <svg
+          aria-hidden="true"
+          fill="none"
+          height="13"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+          viewBox="0 0 24 24"
+          width="13"
+        >
+          <path d="M7 17 17 7" />
+          <path d="M7 7h10v10" />
+        </svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<script is:inline set:html={headerScript} />

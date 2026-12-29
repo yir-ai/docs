@@ -1,0 +1,55 @@
+---
+import { GITHUB_MARK } from 'blume/components/github-mark.ts';
+import type { Navigation } from 'blume/core/types.ts';
+
+interface Props {
+  locale?: string;
+  navigation?: Navigation;
+}
+
+const { locale, navigation } = Astro.props;
+const isZh = locale === 'zh';
+const repoUrl = navigation?.repoUrl ?? 'https://github.com/yir-ai/docs';
+
+const links = isZh
+  ? [
+      { label: 'Yir 官网', href: '/zh' },
+      { label: '模型市场', href: '/zh/models' },
+      { label: '控制台', href: '/zh/console' },
+      { label: 'llms.txt', href: '/docs/llms.txt' },
+    ]
+  : [
+      { label: 'yir.ai', href: '/' },
+      { label: 'Model Market', href: '/models' },
+      { label: 'Console', href: '/console' },
+      { label: 'llms.txt', href: '/docs/llms.txt' },
+    ];
+---
+
+<footer class="yir-footer" data-blume-footer>
+  <div class="yir-footer-inner">
+    <ul class="m-0 flex list-none flex-wrap items-center gap-x-5 gap-y-2 p-0 text-sm">
+      {links.map((item) => (
+        <li>
+          <a class="yir-footer-link" href={item.href}>{item.label}</a>
+        </li>
+      ))}
+    </ul>
+
+    <div class="flex items-center gap-3 text-sm">
+      <span class="yir-footer-copy">© Yir</span>
+      <a
+        aria-label={isZh ? 'GitHub 仓库' : 'GitHub repository'}
+        class="yir-footer-icon"
+        href={repoUrl}
+        rel="noopener noreferrer"
+        target="_blank"
+        title="GitHub"
+      >
+        <svg aria-hidden="true" fill="currentColor" height="16" viewBox="0 0 16 16" width="16">
+          <Fragment set:html={GITHUB_MARK} />
+        </svg>
+      </a>
+    </div>
+  </div>
+</footer>

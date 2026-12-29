@@ -1,4 +1,6 @@
 ---
+import ModelCatalogEnhance from './ModelCatalogEnhance.astro';
+
 interface Props {
   page: { title: string; route: string };
 }
@@ -12,12 +14,82 @@ issue.search = new URLSearchParams({
   page: `https://yir.ai${page.route}`,
   language: chinese ? 'zh' : 'en',
 }).toString();
+
+const label = chinese ? '报告文档错误' : 'Report a documentation error';
+const promptText = chinese ? '发现内容错误或遗漏？' : 'Spot an error or gap on this page?';
+const isModelsCatalog =
+  page.route === '/docs/models' || page.route === '/zh/docs/models';
+
+// On pages that have a right-rail page-actions block, mirror the report link
+// right below "Edit on GitHub" so every page action sits in one unified list.
+// Pages without a right rail (e.g. OpenAPI Reference) keep the quiet footer bar.
+const railSyncScript = `(()=>{
+  const sync=()=>{
+    const footer=document.querySelector('[data-yir-report-footer]');
+    const source=footer?.querySelector('[data-report-error]');
+    const actions=document.querySelector('[data-blume-page-actions]');
+    if(!footer||!source) return;
+    if(!actions){
+      footer.removeAttribute('data-yir-in-rail');
+      return;
+    }
+    if(!actions.querySelector('[data-yir-rail-report]')){
+      const a=document.createElement('a');
+      a.href=source.getAttribute('href')||'#';
+      a.target='_blank';
+      a.rel='noopener noreferrer';
+      a.className='flex w-full items-center gap-2.5 py-1.5 text-start text-muted-foreground text-sm transition-colors hover:text-foreground';
+      a.setAttribute('data-yir-rail-report','');
+      a.innerHTML='<svg aria-hidden="true" class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span>'+(source.dataset.label||source.textContent?.trim()||'')+'</span>';
+      const firstAction=actions.firstElementChild;
+      if(firstAction&&firstAction.tagName==='A'){
+        firstAction.after(a);
+      }else{
+        actions.prepend(a);
+      }
+    }
+    footer.setAttribute('data-yir-in-rail','');
+  };
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',sync,{once:true});
+  }else{
+    sync();
+  }
+  if(!window.__yirReportRailBound){
+    window.__yirReportRailBound=true;
+    document.addEventListener('astro:after-swap',sync);
+  }
+})();`;
 ---
 
-<div class="mx-auto mb-4 flex max-w-content justify-end">
-  <a href={issue.href} target="_blank" rel="noopener noreferrer"
-    class="text-muted-foreground text-sm underline underline-offset-4 hover:text-foreground"
-    data-report-error>
-    {chinese ? '报告文档错误 ↗' : 'Report a documentation error ↗'}
+<div class="yir-report-footer mx-auto max-w-content" data-yir-report-footer>
+  <span class="yir-report-prompt">{promptText}</span>
+  <a
+    class="yir-report-link"
+    data-label={label}
+    data-report-error
+    href={issue.href}
+    rel="noopener noreferrer"
+    target="_blank"
+  >
+    <span>{label}</span>
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="13"
+      stroke="currentColor"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+      viewBox="0 0 24 24"
+      width="13"
+    >
+      <path d="M7 17 17 7" />
+      <path d="M7 7h10v10" />
+    </svg>
   </a>
 </div>
+
+<script is:inline set:html={railSyncScript} />
+
+{isModelsCatalog && <ModelCatalogEnhance locale={chinese ? 'zh' : 'en'} />}

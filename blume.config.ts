@@ -127,6 +127,11 @@ export default defineConfig({
     mode: "dark",
     toggle: false,
     radius: "lg",
+    fonts: {
+      body: "inter",
+      display: "inter",
+      mono: "jetbrains-mono",
+    },
   },
   navigation: {
     repo: true,

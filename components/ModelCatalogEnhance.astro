@@ -1,0 +1,297 @@
+---
+import creatorMarks from '../scripts/creator-marks.json';
+
+interface Props {
+  locale: 'en' | 'zh';
+}
+
+const { locale } = Astro.props;
+const isZh = locale === 'zh';
+
+const config = {
+  locale,
+  marks: creatorMarks,
+  labels: isZh
+    ? {
+        all: '全部',
+        image: '图片',
+        video: '视频',
+        audio: '音频',
+        threeD: '3D',
+        searchPlaceholder: '筛选模型名或 ID…',
+        searchAria: '筛选模型列表',
+        copyAria: '复制模型 ID',
+        copied: '已复制',
+        copyHint: '点击复制',
+        empty: '未找到匹配的模型',
+        reset: '重置筛选',
+        tableRegion: '全部模型列表',
+        showing: '{n} 个模型',
+      }
+    : {
+        all: 'All',
+        image: 'Image',
+        video: 'Video',
+        audio: 'Audio',
+        threeD: '3D',
+        searchPlaceholder: 'Filter by name or ID…',
+        searchAria: 'Filter models',
+        copyAria: 'Copy model ID',
+        copied: 'Copied',
+        copyHint: 'Click to copy',
+        empty: 'No matching models found',
+        reset: 'Reset filter',
+        tableRegion: 'All models',
+        showing: '{n} models',
+      },
+};
+
+const serialized = JSON.stringify(config).replaceAll('<', '\\u003c');
+
+const script = `(()=>{
+  const COPY_SVG='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const CHECK_SVG='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const SEARCH_SVG='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+
+  const classify=(raw)=>{
+    const v=raw.trim().toLowerCase();
+    if(v==='图片'||v==='image') return 'image';
+    if(v==='视频'||v==='video') return 'video';
+    if(v==='3d') return 'threeD';
+    if(v==='语音'||v==='音乐'||v==='音效'||v==='音频'||v==='speech'||v==='music'||v==='sound effect'||v==='audio') return 'audio';
+    return 'other';
+  };
+
+  const copyText=async(text)=>{
+    try{
+      if(navigator.clipboard&&window.isSecureContext){
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    }catch{}
+    try{
+      const ta=document.createElement('textarea');
+      ta.value=text;
+      ta.style.position='fixed';
+      ta.style.opacity='0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok=document.execCommand('copy');
+      ta.remove();
+      return ok;
+    }catch{return false;}
+  };
+
+  const enhance=()=>{
+    const dataEl=document.getElementById('yir-model-catalog-data');
+    if(!dataEl) return;
+    let cfg;
+    try{cfg=JSON.parse(dataEl.textContent||'{}');}catch{return;}
+    const article=document.querySelector('#blume-content article');
+    if(!article) return;
+    const wrap=article.querySelector('.blume-table-scroll');
+    if(!wrap||wrap.dataset.yirCatalogEnhanced==='1') return;
+    const table=wrap.querySelector('table');
+    const tbody=table?.querySelector('tbody');
+    if(!table||!tbody) return;
+
+    wrap.dataset.yirCatalogEnhanced='1';
+    wrap.classList.add('yir-catalog-wrap');
+    wrap.setAttribute('role','region');
+    wrap.setAttribute('aria-label',cfg.labels.tableRegion);
+
+    const rows=Array.from(tbody.querySelectorAll('tr'));
+    if(!rows.length) return;
+
+    const counts={all:0,image:0,video:0,audio:0,threeD:0};
+    const entries=[];
+
+    for(const tr of rows){
+      const cells=tr.querySelectorAll('td');
+      if(cells.length<3) continue;
+      const [nameTd,idTd,typeTd]=cells;
+      const link=nameTd.querySelector('a');
+      const codeEl=idTd.querySelector('code');
+      const idText=(codeEl?.textContent||idTd.textContent||'').trim();
+      const nameText=(link?.textContent||nameTd.textContent||'').trim();
+      const typeText=(typeTd.textContent||'').trim();
+      const cat=classify(typeText);
+      const creator=idText.split('/')[0]||'';
+
+      counts.all+=1;
+      if(cat in counts) counts[cat]+=1;
+
+      if(link&&!link.querySelector('.yir-maker-mark')){
+        link.classList.add('yir-catalog-model-link');
+        const paths=cfg.marks?.[creator];
+        if(Array.isArray(paths)&&paths.length>0){
+          const mark=document.createElement('span');
+          mark.className='yir-maker-mark';
+          mark.setAttribute('aria-hidden','true');
+          mark.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd">'+paths.map((d)=>'<path d="'+d+'"/>').join('')+'</svg>';
+          link.prepend(mark);
+        }
+      }
+
+      if(codeEl&&idText&&!idTd.querySelector('.yir-id-copy-btn')){
+        const btn=document.createElement('button');
+        btn.type='button';
+        btn.className='yir-id-copy-btn';
+        btn.dataset.copyId=idText;
+        btn.setAttribute('aria-label',cfg.labels.copyAria+': '+idText);
+        btn.title=cfg.labels.copyHint;
+        const txt=document.createElement('code');
+        txt.textContent=idText;
+        const ico=document.createElement('span');
+        ico.className='yir-id-copy-ico';
+        ico.innerHTML=COPY_SVG;
+        btn.append(txt,ico);
+        let timer;
+        btn.addEventListener('click',async()=>{
+          const ok=await copyText(idText);
+          if(!ok) return;
+          clearTimeout(timer);
+          btn.classList.add('is-copied');
+          ico.innerHTML=CHECK_SVG;
+          btn.setAttribute('aria-label',cfg.labels.copied+': '+idText);
+          if(live) live.textContent=cfg.labels.copied+' '+idText;
+          timer=setTimeout(()=>{
+            btn.classList.remove('is-copied');
+            ico.innerHTML=COPY_SVG;
+            btn.setAttribute('aria-label',cfg.labels.copyAria+': '+idText);
+          },1200);
+        });
+        codeEl.replaceWith(btn);
+      }
+
+      if(typeText&&!typeTd.querySelector('.yir-type-pill')){
+        typeTd.textContent='';
+        const pill=document.createElement('span');
+        pill.className='yir-type-pill';
+        pill.textContent=typeText;
+        typeTd.append(pill);
+      }
+
+      entries.push({
+        tr,
+        cat,
+        hay:(nameText+' '+idText+' '+typeText+' '+creator).toLowerCase(),
+      });
+    }
+
+    const toolbar=document.createElement('div');
+    toolbar.className='yir-catalog-toolbar not-prose';
+
+    const track=document.createElement('div');
+    track.className='yir-catalog-filters';
+    track.setAttribute('role','group');
+    track.setAttribute('aria-label',cfg.labels.searchAria);
+
+    const filterOrder=[
+      ['all',cfg.labels.all],
+      ['image',cfg.labels.image],
+      ['video',cfg.labels.video],
+      ['audio',cfg.labels.audio],
+      ['threeD',cfg.labels.threeD],
+    ];
+
+    let activeCat='all';
+    const buttons=[];
+
+    for(const [key,label] of filterOrder){
+      if(key!=='all'&&!counts[key]) continue;
+      const b=document.createElement('button');
+      b.type='button';
+      b.className='yir-catalog-pill'+(key==='all'?' is-active':'');
+      b.setAttribute('aria-pressed',String(key==='all'));
+      b.dataset.cat=key;
+      b.innerHTML='<span>'+label+'</span><span class="yir-catalog-cnt">'+counts[key]+'</span>';
+      b.addEventListener('click',()=>{
+        activeCat=key;
+        for(const item of buttons){
+          const on=item.dataset.cat===key;
+          item.classList.toggle('is-active',on);
+          item.setAttribute('aria-pressed',String(on));
+        }
+        apply();
+      });
+      buttons.push(b);
+      track.append(b);
+    }
+
+    const searchWrap=document.createElement('label');
+    searchWrap.className='yir-catalog-search';
+    searchWrap.innerHTML=SEARCH_SVG;
+    const input=document.createElement('input');
+    input.type='search';
+    input.className='yir-catalog-input';
+    input.placeholder=cfg.labels.searchPlaceholder;
+    input.setAttribute('aria-label',cfg.labels.searchAria);
+    searchWrap.append(input);
+
+    const live=document.createElement('span');
+    live.className='sr-only';
+    live.setAttribute('aria-live','polite');
+
+    toolbar.append(track,searchWrap,live);
+    wrap.before(toolbar);
+
+    const emptyRow=document.createElement('tr');
+    emptyRow.className='yir-catalog-empty';
+    emptyRow.hidden=true;
+    const emptyTd=document.createElement('td');
+    emptyTd.colSpan=3;
+    const emptyBox=document.createElement('div');
+    emptyBox.className='yir-catalog-empty-inner';
+    const emptyMsg=document.createElement('span');
+    emptyMsg.textContent=cfg.labels.empty;
+    const resetBtn=document.createElement('button');
+    resetBtn.type='button';
+    resetBtn.className='yir-catalog-reset';
+    resetBtn.textContent=cfg.labels.reset;
+    resetBtn.addEventListener('click',()=>{
+      activeCat='all';
+      input.value='';
+      for(const item of buttons){
+        const on=item.dataset.cat==='all';
+        item.classList.toggle('is-active',on);
+        item.setAttribute('aria-pressed',String(on));
+      }
+      apply();
+      input.focus();
+    });
+    emptyBox.append(emptyMsg,resetBtn);
+    emptyTd.append(emptyBox);
+    emptyRow.append(emptyTd);
+    tbody.append(emptyRow);
+
+    const apply=()=>{
+      const q=input.value.trim().toLowerCase();
+      let visible=0;
+      for(const item of entries){
+        const ok=(activeCat==='all'||item.cat===activeCat)&&(!q||item.hay.includes(q));
+        item.tr.hidden=!ok;
+        if(ok) visible+=1;
+      }
+      emptyRow.hidden=visible>0;
+      live.textContent=cfg.labels.showing.replace('{n}',String(visible));
+    };
+
+    input.addEventListener('input',apply);
+  };
+
+  enhance();
+  if(!window.__yirCatalogEnhanceBound){
+    window.__yirCatalogEnhanceBound=true;
+    document.addEventListener('astro:after-swap',enhance);
+  }
+})();`;
+---
+
+<script
+  id="yir-model-catalog-data"
+  is:inline
+  set:html={serialized}
+  type="application/json"
+/>
+<script is:inline set:html={script} />

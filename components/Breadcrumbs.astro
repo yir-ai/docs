@@ -1,0 +1,51 @@
+---
+import { EN_UI } from 'blume/core/i18n-ui.ts';
+import type { UIStrings } from 'blume/core/i18n-ui.ts';
+import { withMountedBase } from 'blume/components/islands/base-path.ts';
+import type { Crumb } from 'blume/components/layout/nav-utils.ts';
+
+interface Props {
+  crumbs: Crumb[];
+  strings?: UIStrings['nav'];
+  wide?: boolean;
+  centered?: boolean;
+}
+
+const { crumbs, strings, wide = false, centered = false } = Astro.props;
+const n = { ...EN_UI.nav, ...strings };
+const trail = crumbs.length > 1 ? crumbs.slice(0, -1) : [];
+---
+
+{
+  trail.length > 0 && (
+    <nav
+      aria-label={n.breadcrumb}
+      class:list={[
+        'yir-breadcrumbs',
+        wide
+          ? 'max-w-none'
+          : ['mx-auto', centered ? 'max-w-[54rem]' : 'max-w-content'],
+      ]}
+    >
+      <ol class="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">
+        {trail.map((crumb, index) => (
+          <li class="inline-flex items-center gap-1.5">
+            {index > 0 && (
+              <span aria-hidden="true" class="yir-breadcrumb-sep">/</span>
+            )}
+            {crumb.route ? (
+              <a
+                class="yir-breadcrumb-link"
+                href={withMountedBase(crumb.route)}
+              >
+                {crumb.label}
+              </a>
+            ) : (
+              <span class="yir-breadcrumb-text">{crumb.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}

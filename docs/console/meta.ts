@@ -4,5 +4,5 @@ export default defineMeta({
   title: "Console",
   icon: "layout-dashboard",
   order: 7,
-  pages: ["index"],
+  pages: ["index", "account-api"],
 });
