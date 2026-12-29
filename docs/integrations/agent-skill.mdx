@@ -1,9 +1,9 @@
 ---
 title: Agent Skill
-description: Install the official Yir Agent Skill so Claude Code, Codex, and other coding agents can generate images and videos directly.
+description: Install the official Yir Agent Skill so Claude Code, Codex, and other coding agents can generate images, videos, audio, and 3D models, and inspect account analytics.
 ---
 
-The official `yir` skill lets coding agents such as Claude Code and Codex generate images, edit local images, and generate videos through Yir. It lists models and prices, quotes a request, submits the Job, waits for the result, and saves the files locally. The skill is open source in [yir-ai/skills](https://github.com/yir-ai/skills).
+The official `yir` skill lets coding agents such as Claude Code and Codex generate and edit images, generate videos, create music, sound effects, and speech, build 3D models (`.glb`), and inspect or update your Yir account settings. It lists models and prices, quotes a request, submits the Job, waits for the result, and saves the files locally. The skill is open source in [yir-ai/skills](https://github.com/yir-ai/skills).
 
 It needs Node.js 18 or later; the bundled script has no dependencies.
 
@@ -56,6 +56,7 @@ Ask your agent in plain language:
 
 - "Generate a 16:9 hero image of a lighthouse at dusk with Yir."
 - "Make a 5-second video from ./first-frame.png with Yir."
+- "Generate a 15-second instrumental intro or a 3D glb chair with Yir."
 
 You can also run the script directly from where you installed it (shown here for Claude Code):
 
@@ -65,6 +66,10 @@ node ~/.claude/skills/yir/scripts/yir.mjs image -m openai/gpt-image-2 --prompt "
 
 # Text to video
 node ~/.claude/skills/yir/scripts/yir.mjs video -m bytedance/seedance-2.0-mini --prompt "waves at night" -p duration=5
+
+# Audio (music, sound effects, speech) and 3D
+node ~/.claude/skills/yir/scripts/yir.mjs audio -m elevenlabs/sound-effects-v2 --prompt "a heavy wooden door creaking open" -p duration=2
+node ~/.claude/skills/yir/scripts/yir.mjs 3d -m tripo/tripo-h3.1 --prompt "a weathered wooden armchair"
 ```
 
 Pass `--max-cost 0.14` to `quote` to preview that cap. Check `fallback.available`, `fallback.reason` and `fallback.minimum_budget` before approving a Job. Use the same approved cap for generation. An absent preview means unknown.
@@ -100,3 +105,18 @@ node ~/.claude/skills/yir/scripts/yir.mjs batch plan.json --max-total 2.00 --out
 ```
 
 Before each submit the skill checks what earlier jobs actually charged against `--max-total`. Running the same command again resumes the batch: finished jobs are skipped and submitted jobs are not created twice. The plan format is in the skill's [SKILL.md](https://github.com/yir-ai/skills/blob/main/skills/yir/SKILL.md).
+
+## Account analytics and settings
+
+The skill also bundles `account.mjs` for the [Account API](/docs/account-api). Set a separate Account Key (`YIR_ACCOUNT_API_KEY`, `yir_ak_…`) in your environment:
+
+```sh
+# Read analytics grouped by model
+node ~/.claude/skills/yir/scripts/account.mjs analytics get --query '{"group_by":"model"}'
+
+# List recent failed Jobs or routing profiles
+node ~/.claude/skills/yir/scripts/account.mjs logs list --query '{"status":"failed","page_limit":20}'
+node ~/.claude/skills/yir/scripts/account.mjs routing list
+```
+
+Read-only Account Keys can query analytics, logs, routing profiles, webhooks, and alert settings. Settings updates require an Account Key with write permission and an explicit `--write` flag, and should only run after your confirmation. Key management, payments, and identity changes remain Console operations.

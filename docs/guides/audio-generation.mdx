@@ -1,0 +1,152 @@
+---
+title: Audio generation
+description: Generate songs, instrumentals, sound effects, and text-to-speech with the Yir Standard API.
+---
+
+Submit audio Jobs (music, sound effects, and text-to-speech) to `POST /v1/audio/generations` and quote them with `POST /v1/audio/quotes`. The legacy names `/v1/music/generations` and `/v1/music/quotes` remain permanently available with identical behavior. Audio Jobs follow the same [lifecycle](/docs/concepts/task-lifecycle), [billing](/docs/concepts/billing), [routing](/docs/concepts/routing), and [Webhooks](/docs/production/webhooks) as images and videos.
+
+## Request fields
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `model` | Yes | A music, sound-effect, or text-to-speech model such as `minimax/music-2.6`. See [models and parameters](/docs/models). |
+| `input` | Yes | `{ "type": "text", "prompt": ..., "lyrics": ... }`. `prompt` describes style, mood, sound, or speech text; `lyrics` uses lines separated by `\n`. Select models also accept `input.type: "reference"` with one `reference_audio` (Suno for [covers](#cover-an-uploaded-song), HeyGen Voice 1 for [voice matching](#read-in-the-voice-of-a-recording)). |
+| `parameters` | No | Only what the model's contract declares: e.g. `instrumental` and `lyrics_optimizer` (music), `duration` / `loop` / `prompt_influence` (sound effects), `voice` (speech), Suno `title` / weights, and `n` (`1`, or `2` for Suno). |
+| `max_cost` | No | Optional cap on the Job's charge in USD. See [billing](/docs/concepts/billing#set-a-spending-limit). |
+| `routing` | No | See [routing](/docs/concepts/routing). |
+| `webhook_url` | No | HTTPS URL that receives the terminal Job. |
+
+## Music
+
+Vocal music needs `lyrics`. Set `lyrics_optimizer: true` and omit `lyrics` to have the model write them from the prompt, or set `instrumental: true` and omit both for a track without vocals. Other combinations fail with `400 YIR_INVALID_REQUEST`.
+
+| Model family | Lyrics | Length | Tracks per Job |
+| --- | --- | --- | --- |
+| [MiniMax Music 2.6](/docs/models/minimax/music-2-6) | Own lyrics, auto lyrics, or instrumental | Model decides | 1 |
+| [MiniMax Music 3](/docs/models/minimax/music-3) | Own lyrics required | Ends with the lyrics, up to 300 s | 1 |
+| [Google Lyria 3.5](/docs/models/google/lyria-3-5) and [Lyria 4](/docs/models/google/lyria-4) | Own lyrics, auto lyrics, or instrumental | Model decides (up to ~3 min / ~5 min) | 1 |
+| [ElevenLabs Music v2](/docs/models/elevenlabs/music-v2) and [v2.5](/docs/models/elevenlabs/music-v2-5) | Auto lyrics or instrumental; no own lyrics | `duration`: 30–300 s, default 60 | 1 |
+| [Suno v6 / v6.1](/docs/models/suno/suno-v6) family | Own lyrics, auto lyrics, or instrumental | Model decides | 2 |
+| [Suno Speech](/docs/models/suno/suno-speech) (narration) | Own lyrics or auto lyrics; no instrumental | Model decides | 2 |
+
+Suno has no official API; Yir accesses Suno models unofficially through third-party channels. Suno v6 and v6.1 also accept optional `title` (1–80 chars, only when supplying `lyrics` or a cover source) and `style_weight` / `audio_weight` (0–1, up to two decimal places; see each [Suno model page](/docs/models/suno/suno-v6) for channel support).
+
+### Cover an uploaded song
+
+Suno v6 and v6.1 models can remake an uploaded song in a new style while preserving its melody. Send `input.type: "reference"` with one `reference_audio` (`file_id` from the [Files API](/docs/guides/input-files) or a public HTTPS `url`, up to 8 minutes), and follow the same lyrics rules above (`lyrics`, `lyrics_optimizer: true`, or `instrumental: true`). A cover returns two tracks at the same price as basic generation.
+
+```json
+{
+  "model": "suno/suno-v6",
+  "input": {
+    "type": "reference",
+    "prompt": "Acoustic folk, fingerpicked guitar and a soft female vocal",
+    "references": [{ "role": "reference_audio", "file_id": "file_..." }]
+  },
+  "parameters": { "lyrics_optimizer": true }
+}
+```
+
+## Sound effects
+
+[ElevenLabs Sound Effects v2](/docs/models/elevenlabs/sound-effects-v2) and [v3](/docs/models/elevenlabs/sound-effects-v3) accept up to 450 characters in `input.prompt`. Omit `lyrics`, `instrumental`, and `lyrics_optimizer`.
+
+- `duration`: defaults to `5` seconds, up to three decimal places (`0.5–22` s on v2, `0.5–30` s on v3). WaveSpeed rounds up to whole seconds for quoting while still generating the requested fractional duration.
+- `loop`: `true` for a seamless loop (default `false`).
+- `prompt_influence`: `0` to `1` (default `0.3`); higher values follow the prompt more closely.
+
+```json
+{
+  "model": "elevenlabs/sound-effects-v2",
+  "input": { "type": "text", "prompt": "A heavy wooden door creaking open in an empty stone hall" },
+  "parameters": { "duration": 1.5, "loop": true, "prompt_influence": 0.6 }
+}
+```
+
+## Text-to-speech
+
+[MiniMax Speech 2.8 HD](/docs/models/minimax/speech-2-8-hd) (up to 10,000 characters), [ElevenLabs v3 / v4 / v4 Turbo](/docs/models/elevenlabs/eleven-v3) (up to 5,000 characters), and [HeyGen Voice 1 / Voice 1 Turbo](/docs/models/heygen/heygen-voice-1) (up to 5,000 characters) read `input.prompt` aloud. `parameters` take only `n` (`1`) and optional `voice` (a preset voice ID from the model contract; omitting it uses the model default, and the choice of voice does not change the price). Lyrics, `instrumental`, `lyrics_optimizer`, and `duration` are rejected. Speech is priced per prompt character (spaces, punctuation, and audio tags included), and quotes report `operation: "generate_speech"`.
+
+```json
+{
+  "model": "minimax/speech-2.8-hd",
+  "input": { "type": "text", "prompt": "Good morning. The city is still waking up." },
+  "parameters": { "voice": "English_expressive_narrator" }
+}
+```
+
+### Read in the voice of a recording
+
+[HeyGen Voice 1](/docs/models/heygen/heygen-voice-1) and [Voice 1 Turbo](/docs/models/heygen/heygen-voice-1-turbo) can match the voice from a recording you provide. Send `input.type: "reference"` with one `reference_audio` (`file_id` or public HTTPS `url`, MP3 or WAV) and omit `voice`. Pricing matches preset voices.
+
+```json
+{
+  "model": "heygen/heygen-voice-1",
+  "input": {
+    "type": "reference",
+    "prompt": "Good morning. The city is still waking up.",
+    "references": [{ "role": "reference_audio", "file_id": "file_..." }]
+  }
+}
+```
+
+About one minute of clear single-speaker speech works best; only the first 3 minutes are used. Yir does not store the voice or return a voice ID, so include the recording with each request. Use only voices you have the right to use.
+
+## Quote, submit and collect
+
+Quote the request with the same body (without `max_cost` and `webhook_url`) and check `supply.available`:
+
+```bash
+curl https://gateway.yir.ai/v1/audio/quotes \
+  --header "Authorization: Bearer $YIR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "minimax/music-2.6",
+    "input": {
+      "type": "text",
+      "prompt": "Warm indie folk, acoustic guitar and soft vocals, a quiet morning walk",
+      "lyrics": "[Verse]\nMorning light on an empty street\n[Chorus]\nWalk with me, slow and sweet"
+    }
+  }'
+```
+
+Submit it with an `Idempotency-Key`:
+
+```bash
+curl https://gateway.yir.ai/v1/audio/generations \
+  --header "Authorization: Bearer $YIR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --header "Idempotency-Key: audio-$(date +%s)" \
+  --data '{
+    "model": "minimax/music-2.6",
+    "input": {
+      "type": "text",
+      "prompt": "Warm indie folk, acoustic guitar and soft vocals, a quiet morning walk",
+      "lyrics": "[Verse]\nMorning light on an empty street\n[Chorus]\nWalk with me, slow and sweet"
+    }
+  }' | tee job.json
+
+export YIR_JOB_ID="$(jq -r '.id' job.json)"
+```
+
+Poll until the Job reaches a terminal state, then download the track:
+
+```bash
+while true; do
+  status="$(curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status \
+    --header "Authorization: Bearer $YIR_API_KEY" | jq -r '.status')"
+  echo "status: $status"
+  case "$status" in
+    succeeded|failed|cancelled) break ;;
+    *) sleep 5 ;;
+  esac
+done
+
+curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
+  --header "Authorization: Bearer $YIR_API_KEY" > job.json
+curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
+```
+
+## Results
+
+A successful Job returns its audio in `result.files`, one file per track (two for Suno), each with its measured length in `duration_ms`. Most models deliver MP3 (`media_type: "audio/mpeg"`); MiniMax Music 3, HeyGen Voice 1, and HeyGen Voice 1 Turbo deliver WAV (`audio/wav`). Check `result.files[].media_type`, and copy the file to your own storage before the signed URL expires. See [results and retention](/docs/concepts/task-lifecycle#results-and-retention).

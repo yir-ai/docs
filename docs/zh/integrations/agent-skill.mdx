@@ -1,11 +1,11 @@
 ---
 title: Agent Skill
-description: 安装 Yir 官方 Agent Skill，让 Claude Code、Codex 等编程 Agent 直接生成图片和视频。
+description: 安装 Yir 官方 Agent Skill，让 Claude Code、Codex 等编程 Agent 直接生成图片、视频、音频和 3D 模型，并查询账户分析数据。
 seo:
-  description: "安装 Yir 官方 Agent Skill，让 Claude Code、Codex 等编程 Agent 直接调用 GPT Image、Nano Banana、Seedance 等模型生成图片、视频和音频，批量产出页面素材并自动下载结果。"
+  description: "安装 Yir 官方 Agent Skill，让 Claude Code、Codex 等编程 Agent 直接调用 GPT Image、Nano Banana、Seedance 等模型生成图片、视频、音频与 3D 模型，批量产出素材并查询账户数据。"
 ---
 
-官方 `yir` Skill 让 Claude Code、Codex 等编程 Agent 通过 Yir 生成图片、编辑本地图片和生成视频。它会列出模型和价格、报价、提交 Job、等待结果并把文件保存到本地。Skill 开源在 [yir-ai/skills](https://github.com/yir-ai/skills)。
+官方 `yir` Skill 让 Claude Code、Codex 等编程 Agent 通过 Yir 生成与编辑图片、生成视频、创作音乐/音效/语音、生成 3D 模型（`.glb`），并查询或修改你的账户设置。它会列出模型和价格、报价、提交 Job、等待结果并把文件保存到本地。Skill 开源在 [yir-ai/skills](https://github.com/yir-ai/skills)。
 
 需要 Node.js 18 或更高版本，自带脚本无其他依赖。
 
@@ -58,6 +58,7 @@ Job 费用从 Yir 钱包扣除。
 
 - “用 Yir 生成一张 16:9 的黄昏灯塔主图。”
 - “用 Yir 把 ./first-frame.png 做成 5 秒视频。”
+- “用 Yir 做一段 15 秒纯音乐片头，或生成一个木椅 3D glb 模型。”
 
 也可以从安装目录直接运行脚本（以下以 Claude Code 为例）：
 
@@ -67,6 +68,10 @@ node ~/.claude/skills/yir/scripts/yir.mjs image -m openai/gpt-image-2 --prompt "
 
 # 文生视频
 node ~/.claude/skills/yir/scripts/yir.mjs video -m bytedance/seedance-2.0-mini --prompt "waves at night" -p duration=5
+
+# 音频（音乐、音效、语音）与 3D
+node ~/.claude/skills/yir/scripts/yir.mjs audio -m elevenlabs/sound-effects-v2 --prompt "a heavy wooden door creaking open" -p duration=2
+node ~/.claude/skills/yir/scripts/yir.mjs 3d -m tripo/tripo-h3.1 --prompt "a weathered wooden armchair"
 ```
 
 给 `quote` 加上 `--max-cost 0.14` 可预估该上限下是否有备用渠道。确认前检查 `fallback.available`、`fallback.reason` 和 `fallback.minimum_budget`，生成时使用已同意的上限。缺少预估表示未知。
@@ -102,3 +107,18 @@ node ~/.claude/skills/yir/scripts/yir.mjs batch plan.json --max-total 2.00 --out
 ```
 
 每次提交前，Skill 会用已完成任务的实际扣费核对 `--max-total`。再次运行同一命令会接着跑：已完成的任务跳过，已提交的任务不会重复创建。计划文件格式见 Skill 的 [SKILL.md](https://github.com/yir-ai/skills/blob/main/skills/yir/SKILL.md)。
+
+## 查询账户分析与设置
+
+Skill 还内置了用于 [Account API](/zh/docs/account-api) 的 `account.mjs`。在环境中设置独立的账户 Key（`YIR_ACCOUNT_API_KEY`，`yir_ak_…`）：
+
+```sh
+# 按模型汇总查询用量与成功率
+node ~/.claude/skills/yir/scripts/account.mjs analytics get --query '{"group_by":"model"}'
+
+# 查看近期失败的 Job 或路由配置
+node ~/.claude/skills/yir/scripts/account.mjs logs list --query '{"status":"failed","page_limit":20}'
+node ~/.claude/skills/yir/scripts/account.mjs routing list
+```
+
+只读账户 Key 可查询分析数据、日志、路由配置、Webhook 和告警设置；修改设置需要有写权限的账户 Key 并显式传入 `--write`，且应先征得你的确认。Key 管理、支付和身份修改仍需登录 Console。

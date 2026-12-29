@@ -1,22 +1,22 @@
 ---
 title: 图片生成
-description: 使用 Yir Standard API 从文本或参考图生成图片：选择模型与参数、传入参考图、报价、提交并等待结果。
+description: 使用 Yir Standard API 从文本或参考图生成和编辑图片：选择模型与参数、传入参考图、报价、提交并等待结果。
 ---
 
-图片 Job 提交到 `POST /v1/images/generations`。所有图片模型使用相同的请求结构，每个模型的合同决定可用的参数值和参考图数量。
+图片 Job 提交到 `POST /v1/images/generations`。所有图片模型使用相同的请求结构，每个模型的合同决定支持的输入方式、参数取值和参考图数量。
 
 ## 请求字段
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `model` | 是 | 模型 ID，例如 `openai/gpt-image-2`。见[模型与参数](/zh/docs/models)。 |
-| `input` | 是 | `{ "type": "text", "prompt": ... }` 或 `{ "type": "image", "prompt": ..., "references": [...] }`；Seedream 5.5 与 Nano Banana 3 另支持 `layer_decomposition`，Nano Banana 3 还支持 `upscale`（1–14 张图、不收提示词，见模型页）。提示词长度上限因模型而异，见各模型页。 |
-| `parameters` | 是 | 模型参数，例如 `resolution`、`aspect_ratio`、`quality` 和 `n`。 |
+| `model` | 是 | 规范模型 ID，例如 `openai/gpt-image-2`。见[模型与参数](/zh/docs/models)。 |
+| `input` | 是 | `{ "type": "text", "prompt": ... }` 或 `{ "type": "image", "prompt": ..., "references": [...] }`；部分模型另支持 `layer_decomposition` 或 `upscale`（不收提示词，见对应模型页）。提示词长度上限因模型而异。 |
+| `parameters` | 是 | 模型合同声明的参数，例如 `resolution`、`aspect_ratio`、`size`、`quality`、`background`、`output_format` 和 `n`。 |
 | `max_cost` | 否 | 可选，整个 Job 的美元费用上限；估价超过它的渠道会被跳过，见[计费](/zh/docs/concepts/billing#设置支出上限)。 |
-| `routing` | 否 | 渠道偏好、白名单、版本与切换，见[路由](/zh/docs/concepts/routing)。 |
+| `routing` | 否 | 渠道偏好、白名单、版本、真实性、加速与切换，见[路由](/zh/docs/concepts/routing)。 |
 | `webhook_url` | 否 | 接收终态 Job 的 HTTPS 地址，见 [Webhook](/zh/docs/production/webhooks)。 |
 
-多数模型每个请求产出一张图片（`n` 为 `1`）；[Midjourney V8.2](/zh/docs/models/midjourney/midjourney-v8-2) 和 [Midjourney V9](/zh/docs/models/midjourney/midjourney-v9) 固定返回四张（`n` 为 `4`）。各模型页列出允许的 `n`。需要更多图片时，请提交多个 Job，每个 Job 使用独立的幂等键。
+多数图片模型每次请求产出一张图片（`n` 为 `1`）；[Midjourney V8.2](/zh/docs/models/midjourney/midjourney-v8-2) 和 [Midjourney V9](/zh/docs/models/midjourney/midjourney-v9) 固定返回四张图（`n` 为 `4`）。各模型页列出允许的 `n`。需要更多图片时，请提交多个 Job，每个 Job 使用独立的幂等键。
 
 ## 文生图
 
@@ -52,38 +52,48 @@ description: 使用 Yir Standard API 从文本或参考图生成图片：选择�
 
 请把示例文件 ID 替换为你自己的 ready 文件。参考图数量上限由模型合同决定，许多模型支持多张。
 
-合同列出 `mask` 角色的模型（Nano Banana 3）编辑时还可以带一张掩码：与第一张参考图同尺寸的黑白 PNG，放在参考图之后，写作 `{ "role": "mask", ... }`。白色区域按提示词重画，黑色区域原样保留。
+合同列出 `mask` 角色的模型（如 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)）编辑时还可在参考图之后附一张掩码 `{ "role": "mask", ... }`：与第一张参考图同尺寸的黑白 PNG，白色区域按提示词重画，黑色区域原样保留。
 
-## 自动画幅和背景
+## 画幅与精确尺寸
 
-Gemini 2.5 Flash Image、Gemini 3.1 Flash Lite Image、Qwen Image 2.1 和 Seedream 5.5 编辑图片时可传 `aspect_ratio: "auto"`。省略时仍默认 `1:1`。Qwen 取最接近首张参考图的可用比例，其他模型可能自行调整构图。Seedream 仅在 1K、1.5K、2K 支持自动画幅。
+多数模型用 `resolution`（如 `1K`、`2K`、`4K` 或 `1MP` 档位）配合 `aspect_ratio` 指定输出尺寸。
 
-Nano Banana 3 文生图与编辑可用 `output_format` 指定 `png`（1K、2K、4K）、`jpeg` 或 `webp`（后两者另支持 8K）。WebP 可走 fal 和 KIE。透明背景最高 4K，用 `png`、KIE 的 `webp` 或省略格式。省略时沿用渠道默认行为。超分和图层拆分不接收此参数。
+- **自动画幅（`aspect_ratio: "auto"`）：** 许多模型支持自动画幅（部分仅限编辑模式，具体见各模型页）。在默认 `1:1` 的模型上，省略 `aspect_ratio` 仍输出 `1:1`，想跟随输入图需显式传 `"auto"`。部分模型对 `"auto"` 限定了档位（例如 GPT Image 2.6 Flare 与 Sunburst 仅在 `1K` 支持 `"auto"`，`2K`/`4K` 需明确画幅）。
+- **精确像素尺寸（`size`）：** 在 `GET /v1/models?include=parameters` 中声明了 `size` 的模型，支持固定 `values` 列表（如 Seedream 5.0 Pro、FLUX.2 Klein 4B）或连续的 `pixel_size` 区间（如 [Qwen Image 3.0 Pro](/zh/docs/models/alibaba/qwen-image-3-0-pro)，每边 512–2048 像素，面积不超过 225 万像素按 1K 计）。
 
-GPT Image 2.6 Flare 和 Sunburst 的静态图在 2K、4K 需明确画幅，例如 `{"resolution":"4K","aspect_ratio":"16:9"}`。自动画幅 `auto` 仅用于 1K。
+原生 API、TypeScript 和 Go SDK 报价与提交使用相同的 `parameters`：`size` 只填像素宽高，选档位和画幅请用 `resolution` 与 `aspect_ratio`。指定 `size` 时可省略档位和画幅（若同时提供须与像素推导结果一致，冲突返回 `400 YIR_INVALID_REQUEST`）。`size=2K`、`size=3:4` 仅用于 [OpenAI 兼容接口](/zh/docs/integrations/openai-compatibility)。
 
-GPT Image 2.6 Flare、Sunburst 和 Seedream 5.5 文生图与编辑均可传 `background`。透明背景用 `transparent`，不透明背景用 `opaque`，按默认行为生成用 `auto`。需要透明 PNG 时省略 `output_format`。生成 SVG 或拆分图层时请省略 `background`。
-
-## 精确图片尺寸
-
-在 `GET /v1/models?include=parameters` 中查看 `size` 参数。有 `values` 列表时，只接受列出的尺寸。有 `pixel_size` 时，宽高分别在 `min_side` 和 `max_side` 之间取整数，含边界。总面积超过 `max_1k_pixels` 时按 2K 计。
-
-原生 API、TypeScript 和 Go SDK 报价与提交使用相同的 `parameters`。`size` 只填目录支持的像素宽高。要选档位或画幅，请用 `resolution` 和 `aspect_ratio`。`size=2K`、`size=3:4` 是 [OpenAI 兼容接口](/zh/docs/integrations/openai-compatibility)的简写。
-
-以 `alibaba/qwen-image-3.0-pro` 为例，指定像素后可省略档位和画幅。若同时指定，须与像素推导结果一致。`aspect_ratio=auto` 保留指定的像素尺寸。
+以 `alibaba/qwen-image-3.0-pro` 为例：
 
 | 目标 | 参数 |
-|---|---|
-| 文生图或编辑后精确输出 900×1000 | `{"size":"900x1000"}` |
-| 跟随单张已上传的 `reference_image`，使用就绪的 `file_id` | `{"aspect_ratio":"auto"}` |
-| 在 2K 档内按原图比例适配 | `{"aspect_ratio":"auto","resolution":"2K"}` |
+| --- | --- |
+| 文生图或编辑精确输出 900×1000 | `{"size":"900x1000"}` |
+| 跟随单张已上传的 `reference_image`（`file_id`） | `{"aspect_ratio":"auto"}` |
+| 在 2K 档内按该上传图比例适配 | `{"aspect_ratio":"auto","resolution":"2K"}` |
 | 指定方图 | `{"aspect_ratio":"1:1"}` |
 
-宽高各为 512–2048 像素，面积不超过 225 万像素按 1K 计。`auto` 在所选档位（默认 1K）内保留原图显示尺寸，超出时等比缩放并按像素取整，比例无法适配时返回错误。URL 或多图请指定尺寸或画幅。省略尺寸与画幅时，原生 API 仍默认 1:1。报价会回显解析后的尺寸、比例和档位，路由只选择能交付该尺寸的渠道。
+单张上传图传 `auto` 时，Yir 在所选档位内保留原图显示尺寸，超出时等比缩放到整像素；URL 或多张参考图请显式指定 `size` 或 `aspect_ratio`。报价会回显解析后的尺寸并确认是否有渠道可交付。
 
-## 图层拆分
+## 背景、格式与模型特有选项
 
-Seedream 5.5 可以把一张图拆成底图和若干独立的 PNG 图层。把 `input.type` 设为 `layer_decomposition`，并且只传一张 `reference_image`；提示词可省略。`parameters.max_images` 限制文件总数（含底图）。
+其他参数按所选模型的合同（`GET /v1/models/{creator}/{model}?view=contract`）严格校验，不支持的值返回 `400 YIR_INVALID_REQUEST`。常见可选能力包括：
+
+| 参数 | 用途 | 说明 |
+| --- | --- | --- |
+| `background` | `auto`、`opaque` 或 `transparent` 透明背景 | 支持的模型包括 [GPT Image 2.6 Flare](/zh/docs/models/openai/gpt-image-2-6-flare)、[Seedream 5.5](/zh/docs/models/bytedance/seedream-5-5)、[Nano Banana 3](/zh/docs/models/google/nano-banana-3) 和 [Ideogram 4.6](/zh/docs/models/ideogram/ideogram-4-6)。生成 SVG 或图层拆分时请省略。 |
+| `output_format` | 指定输出格式（`png`、`jpeg`、`webp`、`gif`、`svg`） | 具体支持因模型而异：例如 [Nano Banana 3](/zh/docs/models/google/nano-banana-3) 支持常见位图格式与分层 SVG；[GPT Image 2.6](/zh/docs/models/openai/gpt-image-2-6-flare) 支持动态 `gif` 与矢量 `svg`。 |
+| `quality` | 画质或思考档位 | 对 GPT Image 系列，它是最低画质档位，只走承接该档位的渠道（不接受 `auto`）。见 [GPT Image 2](/zh/docs/models/openai/gpt-image-2#画质) 与 [GPT Image 2.5](/zh/docs/models/openai/gpt-image-2-5-flare#画质)。 |
+| `web_search`、`image_search` | 联网搜索增强 | 见 [Nano Banana 2](/zh/docs/models/google/nano-banana-2)；`image_search` 须同时传 `web_search: true`。 |
+| `thinking_level` | 调整推理强度 | 见 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)。 |
+
+各模型的精确取值、组合限制与渠道差异请查阅[模型目录](/zh/docs/models)中对应的模型页。
+
+## 图层拆分与超分
+
+部分图片模型在 `text` 和 `image` 之外提供专用 `input.type`：
+
+- **图层拆分（`layer_decomposition`）：** 把单张 `reference_image` 拆成底图和若干独立 PNG 图层，通过 `parameters.max_images` 控制总文件数。`result.files` 中每个文件带 `layer` 元数据（`z_index` 0 为底图，按 `z_index` 升序合成到各自 `bounding_box`）。支持模型包括 [Seedream 5.5](/zh/docs/models/bytedance/seedream-5-5#图层拆分) 与 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)。
+- **超分（`upscale`）：** 接收 1–14 张 `reference_image`（不收提示词），逐张放大返回。见 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)。
 
 ```json
 {
@@ -98,25 +108,11 @@ Seedream 5.5 可以把一张图拆成底图和若干独立的 PNG 图层。把 `
 }
 ```
 
-`result.files` 中每个文件都带 `layer` 元数据：底图的 `z_index` 为 0，按 `z_index` 升序把各图层合成到其 `bounding_box` 位置。坐标与计费细节见 [Seedream 5.5](/zh/docs/models/bytedance/seedream-5-5#图层拆分)。
-
-## 模型特有参数
-
-参数会按所选模型校验，不被接受的值返回 `400 YIR_INVALID_REQUEST`。值得注意的参数：
-
-| 参数 | 模型 | 说明 |
-| --- | --- | --- |
-| `quality` | GPT Image 等 | 对 GPT Image 是最低画质档位，只走承接该档位的渠道；不接受 `auto`。见 [GPT Image 2](/zh/docs/models/openai/gpt-image-2#画质) 与 [GPT Image 2.5](/zh/docs/models/openai/gpt-image-2-5-flare#画质)。 |
-| `web_search` | Nano Banana 2 | 默认 `false`，需要支持搜索的渠道，请以报价确认。 |
-| `image_search` | Nano Banana 2 | 需要同时设置 `web_search: true`。 |
-
-任意模型的完整参数可通过 `GET /v1/models/{creator}/{model}?view=contract` 查询。
-
 ## 提交与获取结果
 
 1. 可选。将相同请求发到 `POST /v1/images/quotes`，可带 `max_cost` [预估备用渠道](/zh/docs/concepts/routing#提交前检查备用渠道)。报价忽略 `webhook_url`。
 2. 携带必填的 `Idempotency-Key` Header 提交到 `POST /v1/images/generations`。
-3. 轮询 `GET /v1/jobs/{id}/status`，或等待 Webhook。
+3. 轮询 `GET /v1/jobs/{id}/status`（或用 `?wait=20` 长轮询），或等待 Webhook。
 4. 读取 `GET /v1/jobs/{id}`，下载 `result.files[].url`。每个文件带有 `media_type`，已知时还有 `width` 和 `height`。
 
 [快速上手](/zh/docs/getting-started/quickstart)用 cURL 演示了完整步骤。

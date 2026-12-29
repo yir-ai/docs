@@ -17,7 +17,7 @@ Send the same body you would submit to a quote endpoint:
 | One 3D request | `POST /v1/3d/quotes` |
 | Up to 20 image, video, audio or 3D requests | `POST /v1/quotes` |
 
-A quote validates the model, input and parameters without creating a Job, moving funds or locking prices. Set `max_cost` to a decimal USD string with up to six decimal places to preview fallback. The first-channel estimate and `supply` stay unchanged. A quote ignores `webhook_url`, malformed caps and caps sent with legacy `billing_mode: "actual"` and reports them in `parameter_notices`. If a cap is ignored, the preview is omitted. Submitting an invalid cap still fails.
+A quote validates the model, input and parameters without creating a Job, moving funds or locking prices. Set `max_cost` to a decimal USD string with up to six decimal places to preview fallback. The first-channel estimate and `supply` stay unchanged. A quote ignores `webhook_url` and malformed caps (reporting them in `parameter_notices`, in which case the fallback preview is omitted). Submitting an invalid cap still fails.
 
 ```json
 {
@@ -44,8 +44,6 @@ The values above are illustrative. Amounts are USD decimal strings; use decimal 
 | `price_difference_percent` | Optional comparison with `official`. Negative means this channel is below the official price. |
 | `supply.available` | `false` with `issues: ["no_matching_supply"]` when no channel can run this request right now. |
 | `fallback` | Optional [fallback preview](/docs/concepts/routing#check-fallback-before-submitting) with the effective policy, availability, an explanation when blocked, and the estimated minimum budget when known. |
-
-Earlier versions also returned `max`, `single_attempt_upper_bound`, `has_verifiable_upper_bound`, and `supply.requires_max_cost`. These fields have been removed; use `primary` instead of `max`.
 
 Each price has one of three kinds:
 
@@ -106,7 +104,7 @@ Read the Job's `billing` object for charges. Results may already be available wh
 | `billing.max_cost` | The cap that applied, if you set one. It is not the charge. |
 | `billing.official_comparison` | Optional comparison with the complete official price frozen at admission for this request. |
 
-`billing.savings` is no longer returned; use `official_comparison`. Costs from attempts the channel never billed, and from provider results that arrive after Yir has already closed a Job, are absorbed by Yir.
+Costs from attempts the channel never billed, and from provider results that arrive after Yir has already closed a Job, are absorbed by Yir.
 
 ## Top-ups
 
@@ -125,6 +123,14 @@ For example, a US$500 top-up adds US$515. Your first top-up can be at most US$10
 
 The bonus is credited with the top-up and does not expire. It is used after the top-up that earned it, and cannot be refunded or withdrawn. If a top-up is refunded, the same share of its bonus is taken back; bonus credit you have already spent is not reclaimed.
 
+### Auto top-up [#auto-top-up]
+
+Eligible accounts with an established payment history (at least 14 days old, US$100+ paid, and no disputes) can enable **auto top-up** on [Console → Billing](https://yir.ai/console/billing).
+
+- **Setup does not charge immediately.** Enabling auto top-up saves a card or Link payment method in Stripe; a charge happens only when available balance drops below your threshold.
+- **Bounds and limits.** You set the trigger threshold, the per-charge amount (at least US$100, so auto top-ups carry no service fee and qualify for active top-up bonus tiers), and a monthly cap. Yir charges at most 3 times in any 24-hour window.
+- **Stops on failure.** Any failed charge, authentication challenge, refund, or dispute disables auto top-up automatically and emails you. Yir never retries a failed automatic charge on its own. You can disable or change limits anytime on the Billing page.
+
 ## Account and key limits
 
 - **Balance.** A Job is rejected with `402 YIR_INSUFFICIENT_BALANCE` when your available balance does not cover the first channel's estimate plus the estimates of your other running and queued Jobs, or while your balance is negative. Top up in Console. You can set a low-balance email alert on the Billing page.
@@ -136,8 +142,12 @@ If you resell generation to your users, keep your retail prices and refund rules
 
 Result delivery does not wait for billing. If billing is `pending`, keep polling `GET /v1/jobs/{id}` or process the independent `job.billing_settled` webhook. Zero and empty `compute_charges` do not prove settlement. Missing or unknown status is unconfirmed.
 
-New requests omit `billing_mode`. For retries with an existing idempotency key, preserve the original request body including legacy fields; removing `billing_mode` changes request identity. An unestimated route with `max_cost` fails with `400 YIR_INVALID_REQUEST`; an estimated price exceeding the cap returns `422 YIR_BUDGET_EXCEEDED`.
-
-`gateway_fee` (currently zero and waived), `supply_type` (`managed`) and `billed_by` (`yir`) remain in v1 responses for compatibility. New integrations do not need them. `amount_basis: yir_price_rule` is a legacy identifier for actual upstream cost with the applicable channel factor and user discount; it does not mean the quote determines the charge.
-
 Use `GET /v1/balance` (SDK: `getBalance` in TypeScript, `GetBalance` in Go) to read `available_amount`, `held_amount` and `total_amount` as USD decimal strings. Available and total balances may be negative after settlement. This snapshot is not a spending authorization or a prerequisite to submit a Job.
+
+## Legacy fields
+
+New integrations do not need these fields, which remain or were removed for v1 compatibility:
+
+- **Removed fields:** Quotes no longer return `max`, `single_attempt_upper_bound`, `has_verifiable_upper_bound`, or `supply.requires_max_cost` (use `primary` instead of `max`). Jobs no longer return `billing.savings` (use `billing.official_comparison`).
+- **Legacy `billing_mode`:** Omit `billing_mode` on new requests. When retrying an existing idempotency key, keep the original body unchanged—removing `billing_mode` changes request identity. Sending `max_cost` with `billing_mode: "actual"` on a quote is ignored with a `parameter_notices` entry; an unestimated route with `max_cost` fails submission with `400 YIR_INVALID_REQUEST`.
+- **Compatibility response fields:** `gateway_fee` (currently zero and waived), `supply_type` (`managed`), `billed_by` (`yir`), and `amount_basis: "yir_price_rule"` remain in v1 responses for older clients. `yir_price_rule` is a legacy identifier for actual upstream cost × channel factor × user discount, not quote-based billing.

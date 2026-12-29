@@ -30,6 +30,7 @@ seo:
 | `resolution` | Resolution: Output resolution. | `native` | `native` | No |
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3` | `1:1` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
+
 The authoritative contract is `GET /v1/models/reve/reve-2.1?view=contract`. A valid parameter does not mean every channel can run it, so [quote](/docs/concepts/billing#get-a-quote) the complete request. Prices and channels are listed in [Model Market](https://yir.ai/models).
 
 <include>/models/_notes/reve/reve-2-1.mdx</include>

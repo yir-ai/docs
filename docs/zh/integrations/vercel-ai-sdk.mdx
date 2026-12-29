@@ -76,7 +76,7 @@ Yir 特有选项放在 `providerOptions.yir` 中，未知字段会被拒绝。
 | --- | --- |
 | 图片 `size`、视频 `resolution` | `parameters.size`，精确像素，不近似换档 |
 | `aspectRatio` | `parameters.aspect_ratio` |
-| `n` | `parameters.n`（必须为 `1`） |
+| `n` | `parameters.n`（须符合模型合同，多数模型为 `1`） |
 | 视频 `duration`、`generateAudio` | `parameters.duration`、`parameters.generate_audio` |
 | `webhookUrl`（视频） | `webhook_url` |
 | 提示词中的图片、`frameImages` | 图片参考、首帧与尾帧角色 |
@@ -93,11 +93,11 @@ AI SDK 字段和 `providerOptions.yir.parameters` 为同一参数指定不同值
 
 图片和视频调用都接受 `Idempotency-Key`，视频轮询也兼容该请求头。`providerOptions.yir.idempotencyKey` 优先；否则复用请求头（包括 AI SDK 的视频重试键）或生成一个键。提交和内联文件上传共享这次调用的身份；跨调用、跨进程恢复时请持久化业务幂等键。
 
-可选视频 `fps` 需要 Gateway 已部署 FPS 支持。首批仅 `google/veo-3.1-generate-001` 的 Google 官方渠道声明原生 `24` FPS。不支持的值或渠道会被拒绝，不补帧或转码；省略 FPS 保留旧行为。
+可选视频 `fps` 仅在模型与渠道合同声明支持时可用（例如 `google/veo-3.1-generate-001` 的 Google 官方渠道、`bytedance/seedance-1.0-pro-fast`，以及 `lightricks/ltx-2.5-pro` / `ltx-2.5-fast`）。不支持的值或渠道会被拒绝，不补帧或转码；省略 `fps` 沿用渠道默认值。
 
 `generateVideo({ webhook })` 支持标准回调工厂，地址映射为 `webhook_url`。接收端验签、确认对应 Job 的终态通知并 resolve `received` 后，适配器回读原 Job 获取结果，不把回调正文直接当作生成结果。未传该选项时保持轮询。
 
-首帧视频输入仅在模型输入合同声明 `prompt_optional` 且存在匹配渠道时可省略文字，首批为 Veo 3.1 官方渠道。纯文本生成、图片生成和其他输入模式仍须文字。省略或空白按无文字处理，不自动编造提示词；需要部署对应 Gateway 更新。
+在模型输入合同声明 `prompt_optional` 且存在匹配渠道的输入模式下（例如 `google/veo-3.1-generate-001` 官方渠道的首帧图生视频，或 Genjutsu 视频换物/动作迁移模型），可以省略提示词。省略或空白按无文字处理，不自动编造提示词。
 
 ## 注意事项
 

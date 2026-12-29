@@ -1,24 +1,41 @@
 ---
 title: Providers and managed supply
-description: How Yir supplies generation through managed provider accounts, and what that means for your credentials.
+description: How Yir supplies generation through official and third-party provider channels, how catalog visibility differs from live availability, and what that means for your credentials.
 ---
 
-A **provider** (or channel) is an upstream platform that runs a model: the model maker's own API, or a certified third-party supplier. Yir only lists channels and models that it has integrated and verified.
+A **provider** (or **channel**) is an upstream platform that executes a model: either the model maker's own official API or an integrated third-party supplier. Yir only publishes channels and models that it has integrated and verified.
+
+## Official and third-party channels
+
+Most popular models on Yir are served by multiple channels competing on price, latency, supported options, and delivery fidelity:
+
+- **Official channels** are the model maker's own APIs (such as `openai`, `google`, `alibaba`, `bytedance`, `bfl`, `klingai`, `minimax`). You can refer to the current model's official channel with the `official` alias in `routing.only` or `routing.variants`.
+- **Third-party channels** (such as `fal`, `kie`, `apimart`, `wavespeed`, `nanoapi`, and others) often offer lower prices or extra capacity, and provide failover redundancy when another channel is down.
+
+Channels are evaluated neutrally. Yir tests channel outputs for upscaling or alteration and exposes each route's [fidelity grade](/docs/concepts/routing#fidelity), as well as per-spec pricing in [Model Market](https://yir.ai/models), so you can choose the trade-off that fits your product.
 
 ## Managed supply
 
-Yir Cloud runs every Job on provider accounts that Yir manages and pays for. You fund one Yir wallet; Yir handles provider accounts, capacity, and billing, and passes each channel's actual bill through to you at your discount; attempts the channel never billed cost nothing (see [quotes and billing](/docs/concepts/billing)).
+Yir Cloud runs every Job on provider accounts that Yir manages and funds. You maintain one Yir wallet; Yir handles provider accounts, capacity, failover, and upstream reconciliation, and passes each channel's actual bill through to you after your discount. Attempts the channel never billed cost nothing. See [quotes and billing](/docs/concepts/billing).
 
-A channel being listed for a model does not guarantee it can run your request right now. Execution depends on the parameters it supports, its current availability, and your `max_cost`, if set. A quote tells you whether any channel can currently serve a specific request.
+### Catalog listing vs. live availability
+
+A channel appearing on a model page does not guarantee it can run every request right now. Execution depends on:
+
+- whether that channel (or channel variant) supports your exact input mode, resolution, aspect ratio, or optional parameters;
+- current upstream health, capacity, and rate limits;
+- your `routing` rules (`only`, `variants`, `fidelity`, Routing Profile exclusions) and `max_cost`, when set.
+
+Always call a [quote endpoint](/docs/concepts/billing#get-a-quote) to confirm live `supply.available` and estimated cost for an exact request.
 
 ## Your credentials
 
-- Requests use your Yir API Key only.
-- Yir does not accept your own provider keys (BYOK), custom base URLs, custom providers, or model mappings.
-- Provider credentials stay on Yir's servers and never appear in responses, logs, or Webhooks.
+- Authenticate with your Yir API Key only (`Authorization: Bearer <YIR_API_KEY>`).
+- Yir does not accept your own provider keys (BYOK), custom base URLs, custom providers, or custom model mappings.
+- Upstream provider credentials, account details, and internal routing scores stay on Yir's servers and never appear in API responses, logs, or Webhooks.
 
 ## Choosing channels
 
-Use the `routing` object to prefer lower prices, restrict a request to specific channels, or pick a channel variant. See [routing and fallback](/docs/concepts/routing).
+Use the request `routing` object or a Console [Routing Profile](/docs/console#routing-profiles) to prefer lower cost or faster execution, filter by `fidelity`, restrict a request to specific channels, or pick a channel variant. See [routing and fallback](/docs/concepts/routing).
 
-A channel can offer several versions of a model that differ in price and in the parameters they serve, so the same request may not be possible on every version. See [variants can serve different requests](/docs/concepts/routing#variants-can-serve-different-requests).
+A single channel can also expose several versions (**variants**) of the same model with different prices and parameter support. See [variants can serve different requests](/docs/concepts/routing#variants-can-serve-different-requests).

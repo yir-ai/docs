@@ -154,44 +154,16 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 - **Job ID** 是不透明字符串，按返回值保存，不要解析。
 - **演示模式。** `demo: true`（TypeScript，或设置 `YIR_DEMO=1`）/ `ClientOptions.Demo`（Go）会免费校验并报价，但从不真正提交；返回的 `demo_` Job 在本地回放固定样例结果。仍需 API Key 和网络，不模拟准入、幂等重放、主动取消、Webhook 或结算。场景说明见 SDK README。
 
-## 升级
+## 近期版本
 
-**TypeScript 0.3.0 / Go 0.4.0。** 等待改为退避轮询（5 秒、10 秒、20 秒），不再每 2 秒查询一次；如需固定间隔，设置 `pollIntervalMs` / `WaitOptions.PollInterval`。新增 `constructWebhookEvent` / `ConstructWebhookEvent`，调用签名不变。
+近期包含行为变化或迁移要点的版本（按发布时间倒序）：
 
-**TypeScript 0.3.1 / Go 0.4.1。** `constructWebhookEvent` / `ConstructWebhookEvent` 同样拒绝 `getJob` / `GetJob` 不接受的 Job ID（须匹配 `^[1-9][0-9]*$`）；`pollDelayMs` / `PollDelay` 的 `poll` 参数为刚完成那次查询的 0 基序号。调用签名不变。
+- **TypeScript 0.16.0 / Go 0.16.0。** 单条和批量报价接受 `max_cost` 并返回 `quote.fallback` 预估；可重试的 `422 YIR_NO_EXECUTABLE_ROUTE` 暴露 `retryAfterMs` / `RetryAfter`；`YirAPIError` 与 `YirJobError` 暴露 `docUrl` / `DocURL`；`end_user` 成为正式提交字段（Go 为 `SubmitRequest.EndUser`）；支持图片 `upscale` 输入（1–14 张图、不收提示词）与 `thinking_level`；Go 的 `AccountStandardV1Result.Availability` 由 `*map[string]any` 改为 `*AccountStandardV1ResultAvailability`。
+- **TypeScript 0.15.1 / Go 0.15.1。** 支持模型目录声明的连续像素区间（如 Qwen Image 3.0 Pro 的 `size: "900x1000"`），严格校验对档位与画幅标签忽略大小写。刷新本地 `yir-models` 快照前请先升级到此版本及以上。
+- **TypeScript 0.15.0 / Go 0.15.0（演示模式不兼容）。** 取消未结束的演示 Job 返回 `demo_cancel_unsupported`（测试取消请使用 `cancel` 场景）；演示 Job ID 可能超过 64 字符。新增 `layer_decomposition` 图片输入与 `layer` 结果元数据，以及 URL 参考的 `duration_seconds`（`input_duration_source: "declared"`）。
+- **TypeScript 0.14.0 / Go 0.14.0（行为变化）。** 带键提交结果未知时抛出 `YirSubmissionUncertainError` / `*SubmissionUncertainError`（Go 中不解包，请用其中的幂等键重提）。对已结束的 Job 调用 `cancelJob` / `CancelJob` 直接返回该 Job，不再报 `409 YIR_JOB_NOT_CANCELLABLE`。新增 `isSubmissionNotAccepted` / `SubmissionNotAccepted`、`pollJob` / `PollJob` 与 `usdMicros` / `USDMicros`。
+- **TypeScript 0.13.0 / Go 0.13.0。** 新增 `quoteAudio` / `submitAudio`（`QuoteAudio` / `SubmitAudio`，覆盖音乐、音效和带 `voice` 的语音）、演示模式、`keyframe` 与主体参考，以及 `disposition: "exceeded"` 参数通知。
 
-**TypeScript 0.3.2 / Go 0.4.2。** TypeScript 按 Unicode 码点计算 20,000 字符的提示词上限，含 emoji 的提示词不再被提前拒绝。Go 的 `Quote.Validate` 会拒绝 `supply` 与价格不一致的报价，与 TypeScript 一致。调用签名不变。
-
-**TypeScript 0.4.0 / Go 0.5.0（URL 参考不兼容）。** 每个媒体参考都必须使用 `file_id`，当时外部参考 URL 会被拒绝（Gateway 现已重新接受公开 HTTPS `url` 参考，见[输入文件](/zh/docs/guides/input-files#公开-url)）。请先通过 [Files API](/zh/docs/guides/input-files) 上传原始字节。上传辅助函数会等待文件变为 `ready`（默认超时五分钟），可用 `waitForFileReady` / `WaitForFileReady` 按已保存的文件 ID 继续等待。Vercel AI SDK 适配器只接受字节，URL 输入需先在应用中下载。报价校验也接受服务端授权的无上限供应。
-
-**TypeScript 0.4.1 / Go 0.5.1。** 与上一版兼容。Go 的 `Job` 新增 `FinalProvider`、`URLs`、`Usage`，`JobBilling` 新增费用明细，与 TypeScript 一致。新增错误码常量（`YIR_ERROR_CODES` / `ErrCode*`），User-Agent 会报告 SDK 版本。TypeScript 的 `cancelJob` 支持中断信号，返回的不是所请求的 Job 时会拒绝。内置模型合同与当前服务端一致：新增 `alibaba/qwen-image-2.1`，Gemini Omni 接受 `duration`，`wan-2.6` 最多 5 个参考，移除 `kie/gemini-omni-video` 别名。只影响基于内置目录的校验。
-
-**TypeScript 0.5.0 / Go 0.6.0。** `getModel` / `GetModel` 读取模型的市场详情；`getFileContentURL` / `GetFileContentURL` 返回 ready 文件的短期签名 URL，且不跟随跳转，API Key 不会发给存储端。请求该 URL 时不要带 Gateway 凭据。TypeScript 中自行实现 `YirClient` 或 `YirFileClient` 的代码需要补上新方法，自定义传输需要支持 `redirect: "manual"` 才能使用 `getFileContentURL`；使用 `createNodeYirClient` 的调用方无需改动。
-
-**TypeScript 0.6.0 / Go 0.7.0（不兼容）。** `ComputeCharge` 只描述由 Yir 计费的托管供应，`amount` 不再为空（Go 的 `Amount` 从 `*string` 改为 `string`）。未传模型目录时，本地校验只检查协议骨架，模型规则交给 Gateway；比 SDK 新的字段和枚举值原样通过，类型放宽为 `(string & {})`，穷举的 `switch` 需要 default 分支。
-
-**TypeScript 0.7.0 / Go 0.8.0（不兼容）。** 等待默认长轮询（`statusWaitSeconds` / `WaitOptions.StatusWait`，20 秒）。比 SDK 新的 Job 与文件状态按进行中处理。验签通过但不是终态 Job 的 Webhook 报告 `unsupported_event`，请返回 2xx 确认。模型目录只作用于其描述的模型。TypeScript 默认把每个 Gateway 请求限制在 30 秒（`timeoutMs`），没有错误码的错误体使用 `http_error`。
-
-**TypeScript 0.8.0 / Go 0.9.0。** 兼容。`result.content_safety` 说明交付结果是否通过 NSFW 检测，`routing.preference` 新增 `speed`；`balanced` 是 `cost` 的弃用别名。
-
-**TypeScript 0.9.0 / Go 0.10.0。** 未单独发布，随下一版一起发布。报价删除已废弃的 `max`、`single_attempt_upper_bound`、`has_verifiable_upper_bound` 与 `supply.requires_max_cost`（Gateway 仍为旧版 SDK 返回），删除 `billing.savings`，模型合同不再带 `policy`，`RoutingPreference` 不再列出 `balanced`，TypeScript 删除 `DEFAULT_POLL_INTERVAL_MS`。
-
-**TypeScript 0.10.0 / Go 0.11.0（不兼容）。** 从 TypeScript 0.8 / Go 0.9 升级请先看上一条。移除内置模型目录：用 `getModelContracts` / `GetModelContracts` 获取并据此校验（`validateGeneration(operation, request, catalog)` / `ValidateGenerationWithCatalog`）；TypeScript 删除 `@yir-ai/sdk/model-contracts` 入口。Job ID 是不透明字符串。字段级的 `YIR_INVALID_REQUEST` 错误带 `details`。TypeScript 的参考素材除 `file_id` 外也接受 `url`。未配置目录时，报价可能把别名回显为 `creator/model` 形式的规范 ID。Gateway 现在要求 `parameters`，拒绝顶层旧参数与 `input.image`，`resolution`、`aspect_ratio` 只接受合同写法，公开别名也已精简，建议使用规范 ID。Veo 3.0 与 Gemini Omni 预览版已下架。
-
-**TypeScript 0.10.1 / Go 0.11.1。** 兼容。`Quote.parameters`（TypeScript 类型 `QuoteParameters`）只回显模型合同声明的参数，图片报价和没有该参数的视频模型不再出现 `duration`、`generate_audio`；`Job.parameters` 自创建起携带同样的回显。模型合同参数只有没有默认值时才 `required`，本地校验不变。模型合同接口返回 `ETag` 与 `Cache-Control: private, max-age=300`，并对 `If-None-Match` 回 304。
-
-**TypeScript 0.11.0 / Go 0.12.0（不兼容）。** 报价与提交不再按传入的目录拒绝请求，非法参数由 Gateway 以带 `details` 的 `YIR_INVALID_REQUEST` 返回；需要本地严格校验时调用 `validateGeneration(operation, request, catalog)`。Vercel 适配器透传 `seed`、视频 `fps` 与像素 `size`，不再丢弃。另新增：保持幂等键的自动重试、`getBalance`、Account API 客户端、`provider_error`、`YIR_INPUT_REJECTED`、`billing.status`，以及按模型合同描述参数控件与参考图上限的函数（见 [SaaS 模板](/zh/docs/integrations/saas-templates)）。Go 中提交失败返回携带 `IdempotencyKey` 的 `*SubmissionError`，需用 `errors.As` 取得 `*APIError`。Go 0.12.0 同时包含 TypeScript 0.12.0 的音乐与推广码新增项，以及 `Routing.Fidelity`、`Routing.Accelerate`。
-
-**TypeScript 0.12.0。** 新增 `quoteMusic` / `submitMusic` 与 `quoteBatch` 的 `generate_music` 项、`JobResultFile.duration_ms`、`referralCode` 客户端选项，Account API 类型新增路由配置 `excluded_model_providers`。自行实现 `YirClient` 的代码需要补上新方法。音乐报价不回显 `resolution`、`aspect_ratio`，因此 `QuoteParameters` 中这两项在类型上变为可选。
-
-**TypeScript 0.13.0 / Go 0.13.0。** `quoteAudio` / `submitAudio` / `QuoteAudio` / `SubmitAudio` 覆盖音乐、音效和文字转语音（`quoteMusic` / `submitMusic` 保留为别名），并支持 `voice` 参数。新增演示模式、`keyframe` 参考角色、混合主体、主体声音与视频主体的主体参考，以及参数提示处置 `exceeded`。TypeScript 中自行实现 `YirClient` 的代码需要补上新方法；`Quote.operation` 取值放宽，穷举的 `switch` 需要 default 分支。
-
-**TypeScript 0.14.0 / Go 0.14.0（行为变化）。** 带键提交在某次尝试结果未知后失败时，抛出 `YirSubmissionUncertainError` / `*SubmissionUncertainError`，不再直接返回最后一次的错误；Go 中它不解包，`errors.As(err, &apiErr)` 取不到最后一次尝试的错误。请用其中的幂等键重新提交。对已成功或已失败的 Job 调用 `cancelJob` / `CancelJob` 会返回该 Job，不再返回 `409 YIR_JOB_NOT_CANCELLABLE`。新增 `isSubmissionNotAccepted` / `SubmissionNotAccepted`、`pollJob` / `PollJob` 与 `usdMicros` / `USDMicros`（Go 另有 `JobBilling.TotalChargedMicros`）。
-
-**TypeScript 0.15.0 / Go 0.15.0（演示模式不兼容）。** 取消未结束的演示 Job 现在返回 `demo_cancel_unsupported`，不再假装成功；如需测试已取消的 Job，请使用 `cancel` 场景。真实 Job 的取消不变。新的演示 Job ID 可能超过 64 个字符，请勿截断。新增 Seedream 5.5 图层分解所需的图片 `layer_decomposition` 输入与结果 `layer` 元数据；URL 参考可声明 `duration_seconds`，报价据此估算（`input_duration_source: "declared"`），实际 Job 仍按实测时长计费。
-
-完整发布说明见 [TypeScript](https://github.com/yir-ai/sdk/blob/main/typescript/CHANGELOG.md) 与 [Go](https://github.com/yir-ai/sdk/blob/main/go/CHANGELOG.md) 更新日志。
-
-**从 0.1.0 升级。** TypeScript 0.2 与 Go 0.2 移除了内置模型清单和客户端价格表，等待改为轮询状态接口（`onPoll` / `OnPoll` 现在接收状态摘要）。Go 0.3.0 把幂等键参数改为可变参数。升级前请阅读[迁移指南](https://github.com/yir-ai/sdk/blob/main/typescript/docs/parameter-contracts.md)。
+更早版本（0.1–0.12，包括 TypeScript 0.10 / Go 0.11 移除内置模型目录、TypeScript 0.7 / Go 0.8 默认启用长轮询）请查看完整的 [TypeScript](https://github.com/yir-ai/sdk/blob/main/typescript/CHANGELOG.md) 与 [Go](https://github.com/yir-ai/sdk/blob/main/go/CHANGELOG.md) 更新日志，以及[参数合同迁移指南](https://github.com/yir-ai/sdk/blob/main/typescript/docs/parameter-contracts.md)。
 
 Python 没有官方 SDK，可直接调用 REST；[Webhook 指南](/zh/docs/production/webhooks)提供了 Python 签名校验示例。

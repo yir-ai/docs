@@ -31,4 +31,5 @@ seo:
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. | `1:1`, `2:3`, `3:2` | `1:1` | No |
 | `quality` | Quality: Image generation quality tier. | `low`, `medium`, `high` | Not set | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
+
 The authoritative contract is `GET /v1/models/openai/gpt-image-1.5?view=contract`. A valid parameter does not mean every channel can run it, so [quote](/docs/concepts/billing#get-a-quote) the complete request. Prices and channels are listed in [Model Market](https://yir.ai/models).

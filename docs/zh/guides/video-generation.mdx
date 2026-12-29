@@ -3,10 +3,10 @@ title: 视频生成
 description: 使用 Yir Standard API 从文本、首尾帧，或图片、视频、音频混合参考生成视频，并了解时长、分辨率与参考限制。
 seo:
   title: "视频生成 API 指南：文生视频、首尾帧与多参考"
-  description: "用 Yir Standard API 生成视频：文生视频、图生视频、首尾帧，以及图片、视频、音频混合参考；说明各模型的时长、分辨率、画幅与参考素材限制，附请求示例。"
+  description: "用 Yir Standard API 生成视频：文生视频、图生视频、首尾帧，以及图片、视频、音频混合参考；说明常用参数、参考报价与专项工作流，附请求示例。"
 ---
 
-视频 Job 提交到 `POST /v1/videos/generations`。视频遵循与图片相同的[生命周期](/zh/docs/concepts/task-lifecycle)、[计费](/zh/docs/concepts/billing)和[路由](/zh/docs/concepts/routing)规则，但通常需要数分钟而不是数秒，因此 [Webhook](/zh/docs/production/webhooks) 往往比轮询更合适。
+视频 Job 提交到 `POST /v1/videos/generations`。视频遵循与图片相同的[生命周期](/zh/docs/concepts/task-lifecycle)、[计费](/zh/docs/concepts/billing)和[路由](/zh/docs/concepts/routing)规则，但通常耗时数分钟，因此 [Webhook](/zh/docs/production/webhooks) 或[长轮询](/zh/docs/concepts/task-lifecycle#长轮询)往往比高频轮询更合适。
 
 ## 输入方式
 
@@ -14,85 +14,11 @@ seo:
 | --- | --- | --- |
 | `text` | 文生视频 | 无 |
 | `image` | 从首帧开始生成，可选经过有序关键帧并指定尾帧 | `first_frame`、`keyframe`、`last_frame` |
-| `reference` | 用多种素材引导视频 | `reference_image`、`reference_video`、`reference_audio` |
+| `reference` | 用多种素材引导、编辑或续写视频 | `reference_image`、`reference_video`、`reference_audio` |
 
 每个图片、视频或音频参考用 `role` 加上 `file_id`（先通过 [Files API](/zh/docs/guides/input-files) 上传并等到 `ready`）或由 Yir 在提交时下载的公开 HTTPS `url` 引用。URL 限制见[输入文件](/zh/docs/guides/input-files#公开-url)。
 
-模型支持哪些输入方式、角色和数量由其合同决定。例如 Seedance 2.0 在 `image` 模式下接受一个 `first_frame` 和可选的 `last_frame`；在 `reference` 模式下最多接受 9 张图片、3 段视频和 3 段音频（至少一张图片或一段视频）。Kling 4.0 在 `image` 模式下还接受最多 8 个 `keyframe`，按在 `references` 中出现的先后顺序排列。HappyWan 还可以只传一个 `last_frame`，视频收在那张画面上。
-
-## 幻术动作迁移与对象替换
-
-调用 `POST /v1/videos/generations`，将 `input.type` 设为 `"reference"`。Yir 根据 `model` 选择动作迁移、标准对象替换或 Genjutsu Light 对象替换。
-
-| 模式 | Yir 模型 ID | 参考图的用途 | 源 MP4 时长 | 输出分辨率 |
-| --- | --- | --- | --- | --- |
-| 动作迁移 | [`higgsfield/genjutsu-1.0-motion-transfer`](/zh/docs/models/higgsfield/genjutsu/motion-transfer) | 提供目标人物的照片，让其复现源视频里的动作 | 1–30 秒 | `480p`、`720p`、`1080p` |
-| 对象替换 | [`higgsfield/genjutsu-1.0-object-swap`](/zh/docs/models/higgsfield/genjutsu/object-swap) | 提供替换物的图片，用它替换源视频中指定的对象 | 4–30 秒 | `480p`、`720p`、`1080p` |
-| Genjutsu Light 对象替换 | [`higgsfield/genjutsu-light-1.0-object-swap`](/zh/docs/models/higgsfield/genjutsu-light/object-swap) | 提供替换物的图片，用它替换源视频中指定的对象 | 4–30 秒 | `720p`、`1080p` |
-
-三种模式都需要恰好一段 `reference_video` 和 1–10 张 `reference_image`，默认分辨率为 `720p`。提示词可省略。动作迁移和标准对象替换经 Higgsfield 最多接受 10000 个字符、8 张参考图，支持 720p 和 1080p。经 NanoAPI 最多接受 5000 个字符、10 张参考图，还支持 480p。Genjutsu Light 的提示词上限为 5000 个字符。若所用 SDK 要求提示词，可参考下面的写法。需要有金额的报价时，先用 [Files API](/zh/docs/guides/input-files) 上传源 MP4，再传已就绪的 `file_id`。
-
-<Tabs>
-<Tab title="动作迁移">
-
-```json
-{
-  "model": "higgsfield/genjutsu-1.0-motion-transfer",
-  "input": {
-    "type": "reference",
-    "prompt": "让参考照片里的人复现源视频中的舞蹈动作。",
-    "references": [
-      { "role": "reference_video", "file_id": "file_22222222-2222-4222-8222-222222222222" },
-      { "role": "reference_image", "file_id": "file_66666666-6666-4666-8666-666666666666" }
-    ]
-  },
-  "parameters": { "resolution": "720p" }
-}
-```
-
-</Tab>
-<Tab title="对象替换">
-
-```json
-{
-  "model": "higgsfield/genjutsu-1.0-object-swap",
-  "input": {
-    "type": "reference",
-    "prompt": "把 @video_1 里的红色马克杯换成 @image_1 里的蓝色马克杯。",
-    "references": [
-      { "role": "reference_video", "file_id": "file_22222222-2222-4222-8222-222222222222" },
-      { "role": "reference_image", "file_id": "file_66666666-6666-4666-8666-666666666666" }
-    ]
-  },
-  "parameters": { "resolution": "720p" }
-}
-```
-
-</Tab>
-</Tabs>
-
-在对象替换的提示词里，`@video_1` 指源视频，`@image_1`、`@image_2` 等按图片在 `references` 中的顺序对应替换图。用 Genjutsu Light 时把示例中的 `model` 换为 `higgsfield/genjutsu-light-1.0-object-swap`。请把示例文件 ID 换成你自己的已就绪文件。
-
-## 常用参数
-
-| 参数 | 说明 |
-| --- | --- |
-| `duration` | 输出时长（秒），需在模型范围内；支持的参考视频编辑可用 `"auto"`。Quote 和 Job 保留 `"auto"`；URL 报价可在供给可用时保持金额未知。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)。 |
-| `seed` | Seedance 2.5 文生、首帧和参考模式可传 `seed`（0–2147483647 的整数）。固定种子有助于生成相似结果，无法保证完全复现。 |
-| `task_type` | 仅 Seedance 2.5 与 HappyWan 的 `reference` 模式：`auto`（默认）、`reference`、`edit` 或 `extend`。`edit` 修改参考视频，时长跟随原视频；`extend` 续写参考视频，`duration` 为新增部分的秒数。HappyWan 编辑或续写的是第一段参考视频，`extend` 只返回新增部分。见 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5) 与 [HappyWan](/zh/docs/models/alibaba/happywan)。 |
-| `resolution` | 例如 `480p`、`720p`、`1080p`。 |
-| `aspect_ratio` | 例如 `16:9`、`9:16`、`1:1`，支持时可用 `adaptive`。 |
-| `generate_audio` | 支持时随视频生成原生音频。 |
-| `return_last_frame` | 仅 Seedance 2.0、2.5 Flash、2.6 与 2.6 Flash：额外返回最后一帧图片，需要支持该选项的渠道。 |
-| `n` | 固定为 `1`。 |
-
-模型的具体取值可通过 `GET /v1/models/{creator}/{model}?view=contract` 查询。
-
-## Seedance 编辑与草稿
-
-Seedance 2.5 和 2.6 的 Flash 版本可能根据提示词判定为视频编辑。要编辑原片，请传一段 4–30 秒的参考视频，设置 `task_type: "edit"`，将 `duration` 和 `aspect_ratio` 都设为 `"auto"`。若想参考素材生成新视频，请用 `task_type: "reference"` 并描述新画面。
-
-Seedance 2.5 暂不支持草稿转正片。需要低分辨率成片时可选 `resolution: "480p"`，按普通视频计费，不返回可复用的草稿 ID。
+模型支持哪些输入方式、角色和数量由其合同决定。例如 Seedance 2.0 在 `image` 模式下接受一个 `first_frame` 和可选的 `last_frame`，在 `reference` 模式下最多接受 9 张图片、3 段视频和 3 段音频；Kling 4.0 在 `image` 模式下还接受最多 8 个有序 `keyframe`；HappyWan 支持只传一个 `last_frame`。
 
 ## 示例
 
@@ -149,7 +75,7 @@ Seedance 2.5 暂不支持草稿转正片。需要低分辨率成片时可选 `re
     "references": [
       { "role": "reference_image", "file_id": "file_66666666-6666-4666-8666-666666666666" },
       { "role": "reference_video", "file_id": "file_22222222-2222-4222-8222-222222222222" },
-      { "role": "reference_audio", "file_id": "file_33333333-3333-4333-8333-333333333333" }
+      { "role": "reference_audio", "file_id": "file_33333333-3333-4333-8333-833333333333" }
     ]
   },
   "parameters": {
@@ -167,16 +93,79 @@ Seedance 2.5 暂不支持草稿转正片。需要低分辨率成片时可选 `re
 
 请把示例文件 ID 替换为你自己的 ready 文件。
 
+## 常用参数
+
+| 参数 | 说明 |
+| --- | --- |
+| `duration` | 输出时长（秒），需在模型范围内；支持参考视频编辑的模型（如 Seedance 2.5/2.6、HappyWan、MAGI-2.5）可用 `"auto"`。Quote 和 Job 保留 `"auto"`；URL 报价可在供给可用时保持金额未知。 |
+| `resolution` | 输出分辨率档位，如 `480p`、`720p`、`1080p` 或 `4K`。 |
+| `aspect_ratio` | 输出画幅，如 `16:9`、`9:16`、`1:1`，支持时可用 `adaptive` 或 `auto`。 |
+| `generate_audio` | 支持时随视频生成原生音频。 |
+| `task_type` | 控制 `reference` 素材的用途（`auto`、`reference`、`edit`、`extend`），见声明该参数的模型（如 [Seedance 2.5](/zh/docs/models/bytedance/seedance-2-5)、[HappyWan](/zh/docs/models/alibaba/happywan)、[Muse Video 2.0](/zh/docs/models/meta/muse-video-2-0) 与 [MAGI-2.5](/zh/docs/models/sand-ai/magi-2-5)）。`edit` 跟随原视频时长，`extend` 按 `duration` 续写新片段。 |
+| `seed` | 可选整数随机种子（`0`–`2147483647`），见声明该参数的模型（如 Wan 3.0 与 Seedance 2.5/2.6）。固定种子有助于得到相近画面，但不保证完全一致。 |
+| `fps` | 可选原生帧率，仅在模型合同声明时支持（如 Google 官方渠道的 Veo 3.1 与 LTX 2.5）。 |
+| `return_last_frame` | 额外返回尾帧图片，仅在模型合同声明且渠道支持时可用。 |
+| `n` | 固定为 `1`。 |
+
+任意模型的精确取值与限制见对应[模型页](/zh/docs/models)或 `GET /v1/models/{creator}/{model}?view=contract`。
+
+## 视频编辑、动作迁移与对象替换
+
+除常规生成外，部分模型通过 `input.type: "reference"` 提供视频到视频的专项能力：
+
+- **参考视频编辑与续写：** 声明了 `task_type`（`edit` / `extend`）的模型可修改或续写 `reference_video`。例如 Seedance 2.5/2.6 Flash 编辑原片时传 `task_type: "edit"` 配合 `duration: "auto"` 和 `aspect_ratio: "auto"`，生成新片则用 `task_type: "reference"`；Yir 不支持 Seedance 草稿转正片（`resolution: "480p"` 按普通视频计费）。各模型的源视频时长范围见对应模型页。
+
+### 幻术动作迁移与对象替换
+
+通过模型 ID 选择模式——[`higgsfield/genjutsu-1.0-motion-transfer`](/zh/docs/models/higgsfield/genjutsu/motion-transfer)、[`higgsfield/genjutsu-1.0-object-swap`](/zh/docs/models/higgsfield/genjutsu/object-swap) 或 [`higgsfield/genjutsu-light-1.0-object-swap`](/zh/docs/models/higgsfield/genjutsu-light/object-swap)——传入一段 `reference_video` 和 1–10 张 `reference_image`（提示词可省略；对象替换中 `@video_1` 与 `@image_1` 按顺序指代输入）。需带金额报价时请先经 [Files API](/zh/docs/guides/input-files) 上传源 MP4 并传 `file_id`，具体分辨率和渠道上限见各 Genjutsu 模型页。
+
+<Tabs>
+<Tab title="动作迁移">
+
+```json
+{
+  "model": "higgsfield/genjutsu-1.0-motion-transfer",
+  "input": {
+    "type": "reference",
+    "prompt": "让参考照片里的人复现源视频中的舞蹈动作。",
+    "references": [
+      { "role": "reference_video", "file_id": "file_22222222-2222-4222-8222-222222222222" },
+      { "role": "reference_image", "file_id": "file_66666666-6666-4666-8666-666666666666" }
+    ]
+  },
+  "parameters": { "resolution": "720p" }
+}
+```
+
+</Tab>
+<Tab title="对象替换">
+
+```json
+{
+  "model": "higgsfield/genjutsu-1.0-object-swap",
+  "input": {
+    "type": "reference",
+    "prompt": "把 @video_1 里的红色马克杯换成 @image_1 里的蓝色马克杯。",
+    "references": [
+      { "role": "reference_video", "file_id": "file_22222222-2222-4222-8222-222222222222" },
+      { "role": "reference_image", "file_id": "file_66666666-6666-4666-8666-666666666666" }
+    ]
+  },
+  "parameters": { "resolution": "720p" }
+}
+```
+
+</Tab>
+</Tabs>
+
 ## 提交前先报价
 
-视频价格取决于输出时长、分辨率、音频和参考素材。先把完整请求发给 `POST /v1/videos/quotes`，检查 `supply.available`。需要限制费用时，提交任务时加上 `max_cost`。
+视频价格取决于输出时长、分辨率、音频，以及（对许多参考视频模型而言）输入素材的时长。先把完整请求发给 `POST /v1/videos/quotes` 检查 `supply.available`，需要封顶时提交带 `max_cost`。
 
-已上传的素材（`file_id`）使用实测时长。报价时 Yir 不下载 URL。Wan 3.0 和 HappyWan（均含 Prime）、Seedance 2.0（含 Fast 和 Mini）、2.5 和 2.6（均含 Flash）、Muse Video 2.0、MiniMax H3（含 Max、Lite 和 Highspeed）支持为每段参与计价的 URL 参考素材填写 `duration_seconds`。按声明时长估价时，响应会返回 `input_duration_source: "declared"`。缺少时长时，需要它的渠道可能无法报出完整价格。提交后 Yir 导入素材，按实测时长准入和计费。
-
-例如，用一段 5.1 秒的视频给 Wan 3.0 报价，在 `input.references` 中传入 `{"role":"reference_video","url":"https://example.com/clip.mp4","duration_seconds":5.1}`，在 `parameters.duration` 中另填输出时长。Wan 3.0 的参考视频与输出合计最多 30 秒。HappyWan 每段参考视频至少 2 秒，参考视频合计最多 45 秒，编辑时跟随第一段视频的时长。
-
-Kling Motion Control（`reference_image` + `reference_video`）按参考视频实测时长计价，按整秒向下取整；请求里的 `duration` 不影响价格。上传参考视频并传入其 `file_id`，报价才有金额；参考视频是 URL 时报价没有金额，带 `max_cost` 的请求会被拒绝。见[报价与计费](/zh/docs/concepts/billing)。
+- **已上传文件（`file_id`）：** Yir 直接按实测时长报价。
+- **公开 URL（`url`）：** 报价时不下载 URL。对输入视频参与计价的模型（如 Wan 3.0、HappyWan、Seedance 2.0/2.5/2.6、Muse Video 2.0、MiniMax H3 等），可在每段参与计价的 URL 参考上附 `duration_seconds`，例如 `{"role":"reference_video","url":"https://example.com/clip.mp4","duration_seconds":5.1}`。按声明时长估价时会返回 `input_duration_source: "declared"`；实际提交后 Yir 一律下载实测并按实测时长准入和计费。
+- **严格按参考视频实测时长计价的模型**（如 Kling Motion Control、Genjutsu）：请先通过 Files API 上传参考视频并传 `file_id` 以获得带金额的报价；URL 报价不含金额，带 `max_cost` 提交会被拒绝。见[报价与计费](/zh/docs/concepts/billing)。
 
 ## 结果
 
-成功的视频 Job 在 `result.files` 中返回视频。请求 `return_last_frame` 时，尾帧作为额外的图片文件返回。如果只有这个额外文件未能交付，Job 仍然成功，并带有 `result.warnings: ["additional_results_unavailable"]`。
+成功的视频 Job 在 `result.files` 中返回视频。请求 `return_last_frame` 时，尾帧作为额外图片文件返回；如果只有这个额外文件未能交付，Job 仍然成功，并带有 `result.warnings: ["additional_results_unavailable"]`。

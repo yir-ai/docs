@@ -62,7 +62,7 @@ Request cancellation with `POST /v1/jobs/{id}/cancel`. The effect depends on how
 - **While Yir is confirming an unknown attempt outcome**, the Job becomes `cancelled` immediately. That attempt is not charged; earlier attempts the channel billed still are.
 - **After a provider submission**, the response carries `cancellation.status: "stop_requested"`. Yir starts no further fallback attempts, but the current attempt keeps running. If it succeeds, the result is delivered and charged; if it fails, the Job ends as `failed` and is charged only what the channel billed for that attempt.
 
-Show "Stop requested" in your UI in the second case and keep polling. Cancelling a Job that is already `succeeded` or `failed` returns `409 YIR_JOB_NOT_CANCELLABLE`. Repeating a cancel request is safe. If a cancel request fails or times out, the cancellation may already have taken effect: query the Job to see its current `status` and `cancellation`.
+Show "Stop requested" in your UI in the third case (after a provider submission has already started) and keep polling. Cancelling a Job that is already `succeeded` or `failed` returns `409 YIR_JOB_NOT_CANCELLABLE`. Repeating a cancel request is safe. If a cancel request fails or times out, the cancellation may already have taken effect: query the Job to see its current `status` and `cancellation`.
 
 ## Unknown outcomes
 

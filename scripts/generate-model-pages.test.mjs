@@ -38,6 +38,7 @@ test('retirement retains the contract and replaces runnable examples with migrat
   assert.match(page, /original idempotency key|original key/)
   assert.match(page, /## Parameters/)
   assert.doesNotMatch(page, /## Examples/)
+  assert.match(page, /\| No \|\n\nThe authoritative contract is/)
   assert.match(renderPage(retired, 'zh', null), /已下架/)
 })
 

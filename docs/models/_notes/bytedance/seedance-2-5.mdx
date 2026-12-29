@@ -49,7 +49,7 @@ For estimates and admission, Yir rounds the longest measured reference duration 
 
 Omitting `duration` keeps the default of 4 seconds. Explicit integer durations keep their existing behavior; do not send the upstream value `-1` to Yir.
 
-All modes accept `parameters.resolution: "1080p"` at the model level. Quote the exact request to see which channels support that mode and resolution. The official channel supports 1080p for text-to-video. Omitting `resolution` selects `720p`. The official 1080p no-video-input rate is USD 11.70 per million video tokens. At 16:9 and 24 fps, a 4-second output estimate is USD 2.27448; final settlement uses the reported task cost. For exact pixels, this text route also accepts `parameters.size: "1920x1080"` (AI SDK `resolution: "1920x1080"`), bound to 1080p and 16:9. Conflicting ratios/tiers and other pixel sizes are rejected.
+All modes accept `parameters.resolution: "1080p"` at the model level. Quote the exact request to see which channels support that mode and resolution. The official channel supports 1080p for text-to-video (omitting `resolution` selects `720p`) and bills by video tokens; quote the request for current estimates, and note that final settlement uses the reported task cost. For exact pixels, this text route also accepts `parameters.size: "1920x1080"` (AI SDK `resolution: "1920x1080"`), bound to 1080p and 16:9. Conflicting ratios/tiers and other pixel sizes are rejected.
 
 ## Native 4K
 

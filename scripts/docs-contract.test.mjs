@@ -40,7 +40,7 @@ const requiredPages = [
   'integrations/openai-compatibility',
   'guides/image-generation',
   'guides/video-generation',
-  'guides/music-generation',
+  'guides/audio-generation',
   'guides/3d-generation',
   'guides/input-files',
   'models/index',
@@ -305,6 +305,8 @@ test(
 
     for (const [from, to] of [
       [['docs', 'guides', 'clients'], '/docs/integrations/sdk'],
+      [['docs', 'guides', 'music-generation'], '/docs/guides/audio-generation'],
+      [['zh', 'docs', 'guides', 'music-generation'], '/zh/docs/guides/audio-generation'],
       [['zh', 'docs', 'console', 'webhooks'], '/zh/docs/production/webhooks#endpoints-and-delivery-history'],
     ]) {
       const redirect = await readFile(

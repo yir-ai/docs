@@ -1,24 +1,41 @@
 ---
 title: 渠道与托管供应
-description: Yir 如何通过自己托管并付费的渠道账户提供生成能力，计费如何转收，以及这对你的 API Key 和上游凭据意味着什么。
+description: Yir 如何通过官方与第三方渠道托管供应生成能力、目录可见与实时可用的区别，以及这对你的 API Key 和上游凭据意味着什么。
 ---
 
-**渠道**是实际运行模型的上游平台：模型厂商自己的官方 API，或经过认证的第三方平台。Yir 只列出已接入并验证过的渠道和模型。
+**渠道（Provider）** 是实际运行模型的上游平台，包括模型原厂的官方 API，以及已接入并核验的第三方供应商。Yir 只公开经过接入和核验的渠道与模型。
+
+## 官方渠道与第三方渠道
+
+Yir 上多数常用模型都有多个渠道同时供货，在价格、耗时、参数支持与输出保真度上公开竞争：
+
+- **官方渠道**指模型原厂自己的 API（如 `openai`、`google`、`alibaba`、`bytedance`、`bfl`、`klingai`、`minimax`）。在 `routing.only` 或 `routing.variants` 中可以用 `official` 别名指代当前模型的官方渠道。
+- **第三方渠道**（如 `fal`、`kie`、`apimart`、`wavespeed`、`nanoapi` 等）通常价格更低或容量更足，并在单个渠道故障时提供切换冗余。
+
+Yir 对所有渠道保持中立：实测各路线的输出是否存在放大或改动并公开[规格真实性等级](/zh/docs/concepts/routing#规格真实性)，同时在[模型市场](https://yir.ai/zh/models)公开同规格价格，由你按业务诉求取舍。
 
 ## 托管供应
 
-Yir Cloud 的每个 Job 都在 Yir 托管并付费的渠道账户上运行。你只需为一个 Yir 钱包充值；渠道账户、容量和结算都由 Yir 负责，并把渠道的实际账单按你的折扣照实转收，渠道未计费的尝试不收费（见[报价与计费](/zh/docs/concepts/billing)）。
+Yir Cloud 的每个 Job 都在 Yir 托管并付费的渠道账户上运行。你只需为一个 Yir 钱包充值；渠道账户、容量、故障切换和上游对账由 Yir 负责，并把渠道的实际账单按你的折扣照实转收，渠道未计费的尝试不收费。见[报价与计费](/zh/docs/concepts/billing)。
 
-某个模型列出了某个渠道，并不保证它此刻能执行你的请求。能否执行取决于渠道支持的参数、当前可用性，以及你设置的 `max_cost`。报价会告诉你当前是否有渠道能处理某个具体请求。
+### 目录展示与实时可用
+
+某个模型页列出了某个渠道，并不保证它此刻能执行任意请求。能否执行取决于：
+
+- 该渠道（或其版本）是否支持你请求的输入方式、分辨率、画幅和可选参数；
+- 上游当前的健康状态、容量与限流情况；
+- 你的 `routing` 约束（`only`、`variants`、`fidelity`、Routing Profile 排除规则）以及 `max_cost`。
+
+提交前请调用[报价接口](/zh/docs/concepts/billing#获取报价)，确认精确请求的实时 `supply.available` 与估价。
 
 ## 你的凭据
 
-- 请求只使用 Yir API Key。
-- Yir 不接受自带的渠道 Key（BYOK）、自定义 Base URL、自定义渠道或模型映射。
-- 渠道凭据只保存在 Yir 服务端，不会出现在响应、日志或 Webhook 中。
+- 请求只使用 Yir API Key（`Authorization: Bearer <YIR_API_KEY>`）。
+- Yir 不接受自带的渠道 Key（BYOK）、自定义 Base URL、自定义渠道或自定义模型映射。
+- 上游渠道凭据、采购账户信息与内部评分只保存在 Yir 服务端，不会出现在响应、日志或 Webhook 中。
 
 ## 选择渠道
 
-通过 `routing` 对象优先低价、限定渠道或选择渠道版本，见[路由与渠道切换](/zh/docs/concepts/routing)。
+通过请求中的 `routing` 对象或 Console 的 [Routing Profile](/zh/docs/console#routing-profiles) 选择价格优先或速度优先、设置 `fidelity` 过滤、限定渠道或挑选渠道版本，见[路由与渠道切换](/zh/docs/concepts/routing)。
 
-同一渠道可能为某个模型提供多个版本，价格和可承接的参数各不相同，同一请求不一定能在每个版本上执行。见[不同版本可承接的请求不同](/zh/docs/concepts/routing#不同版本可承接的请求不同)。
+同一渠道也可能为同一模型提供多个**版本（variant）**，价格和可承接的参数各不相同，见[不同版本可承接的请求不同](/zh/docs/concepts/routing#不同版本可承接的请求不同)。

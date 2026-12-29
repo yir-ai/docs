@@ -1,22 +1,22 @@
 ---
 title: Image generation
-description: Generate images from text or reference images with the Yir Standard API.
+description: Generate and edit images from text or reference images with the Yir Standard API.
 ---
 
-Submit image Jobs to `POST /v1/images/generations`. The request shape is the same for every image model; each model's contract decides which parameter values and how many references it accepts.
+Submit image Jobs to `POST /v1/images/generations`. The request shape is the same for every image model; each model's contract decides which input modes, parameter values, and reference counts it accepts.
 
 ## Request fields
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `model` | Yes | Model ID such as `openai/gpt-image-2`. See [models and parameters](/docs/models). |
-| `input` | Yes | `{ "type": "text", "prompt": ... }` or `{ "type": "image", "prompt": ..., "references": [...] }`; Seedream 5.5 and Nano Banana 3 also accept `layer_decomposition`, and Nano Banana 3 accepts `upscale` (1–14 images, no prompt; see its model page). Prompt length limits vary by model and are listed on each model page. |
-| `parameters` | Yes | Model parameters, for example `resolution`, `aspect_ratio`, `quality`, and `n`. |
+| `model` | Yes | Canonical model ID such as `openai/gpt-image-2`. See [models and parameters](/docs/models). |
+| `input` | Yes | `{ "type": "text", "prompt": ... }` or `{ "type": "image", "prompt": ..., "references": [...] }`; select models also support `layer_decomposition` or `upscale` (no prompt; see each model page). Prompt length limits are defined per model. |
+| `parameters` | Yes | Model parameters declared in the contract, such as `resolution`, `aspect_ratio`, `size`, `quality`, `background`, `output_format`, and `n`. |
 | `max_cost` | No | Optional cap on the whole Job's charge in USD; channels whose estimate exceeds it are skipped. See [billing](/docs/concepts/billing#set-a-spending-limit). |
-| `routing` | No | Channel preference, allowlist, variants, and fallback. See [routing](/docs/concepts/routing). |
+| `routing` | No | Channel preference, allowlist, variants, fidelity, accelerate, and fallback. See [routing](/docs/concepts/routing). |
 | `webhook_url` | No | HTTPS URL that receives the terminal Job. See [Webhooks](/docs/production/webhooks). |
 
-Most models produce one image per request (`n` is `1`). [Midjourney V8.2](/docs/models/midjourney/midjourney-v8-2) and [Midjourney V9](/docs/models/midjourney/midjourney-v9) always return four (`n` is `4`). Each model page lists its allowed `n`. To generate more images, submit several Jobs, each with its own idempotency key.
+Most image models produce one image per request (`n` is `1`). [Midjourney V8.2](/docs/models/midjourney/midjourney-v8-2) and [Midjourney V9](/docs/models/midjourney/midjourney-v9) return a 4-image grid (`n` is `4`). Each model page lists its allowed `n`. To generate more images, submit separate Jobs, each with its own idempotency key.
 
 ## Text to image
 
@@ -33,7 +33,7 @@ Most models produce one image per request (`n` is `1`). [Midjourney V8.2](/docs/
 
 ## Image to image
 
-Set `input.type` to `image` and list references in order. Every reference uses the `reference_image` role with either a `file_id` (upload through the [Files API](/docs/guides/input-files) and wait for `ready`) or a public HTTPS `url` that Yir downloads at submission. See [input files](/docs/guides/input-files#public-urls) for URL limits.
+Set `input.type` to `image` and list references in order. Each reference uses the `reference_image` role with either a `file_id` (upload through the [Files API](/docs/guides/input-files) and wait for `ready`) or a public HTTPS `url` that Yir downloads at submission. See [input files](/docs/guides/input-files#public-urls) for URL limits.
 
 ```json
 {
@@ -50,40 +50,50 @@ Set `input.type` to `image` and list references in order. Every reference uses t
 }
 ```
 
-Replace the example file IDs with your own ready files. The model contract sets the maximum number of references; many models accept more than one.
+Replace the example file IDs with your own ready files. The model contract sets the maximum number of references; many models accept multiple images.
 
-Models whose contract lists the `mask` role (Nano Banana 3) also take one mask for editing: a black-and-white PNG the same size as the first reference image, added after the reference images as `{ "role": "mask", ... }`. White areas are redrawn from the prompt; black areas stay as they are.
+Models whose contract lists the `mask` role (such as [Nano Banana 3](/docs/models/google/nano-banana-3)) also accept one inpainting mask after the reference images as `{ "role": "mask", ... }`: a black-and-white PNG matching the first reference's dimensions, where white areas are redrawn and black areas remain unchanged.
 
-## Automatic aspect ratio and backgrounds
+## Sizing, aspect ratios, and exact dimensions
 
-Gemini 2.5 Flash Image, Gemini 3.1 Flash Lite Image, Qwen Image 2.1 and Seedream 5.5 accept `aspect_ratio: "auto"` for image edits. Omitting the ratio still selects `1:1`. Qwen picks the closest supported ratio to the first reference. Other models can choose a different crop. Seedream supports `auto` at 1K, 1.5K and 2K only.
+Most models use `resolution` (a tier such as `1K`, `2K`, `4K`, or `1MP`) together with `aspect_ratio`.
 
-For Nano Banana 3 generation and editing, set `output_format` to `png` (1K, 2K or 4K), `jpeg` or `webp` (both also support 8K). WebP is available on fal and KIE. For transparency up to 4K, choose `png`, use `webp` on KIE or omit the format. Omission keeps the channel default. Upscaling and layer decomposition do not accept this parameter.
+- **Automatic aspect ratio (`aspect_ratio: "auto"`):** Supported by many models (either in all modes or for edits only; check the model page). On models whose default is `1:1`, omitting `aspect_ratio` still produces `1:1`—pass `"auto"` explicitly when you want the model or channel to match the input image. Some models restrict `"auto"` to specific tiers (for example, GPT Image 2.6 Flare and Sunburst allow `"auto"` at `1K` only and require an explicit ratio at `2K`/`4K`).
+- **Exact pixel dimensions (`size`):** Models that expose `size` in `GET /v1/models?include=parameters` accept either a fixed `values` list (such as Seedream 5.0 Pro or FLUX.2 Klein 4B) or a continuous `pixel_size` range between `min_side` and `max_side` (such as [Qwen Image 3.0 Pro](/docs/models/alibaba/qwen-image-3-0-pro), 512–2048 px per side, up to 2,250,000 pixels in the 1K tier).
 
-For GPT Image 2.6 Flare and Sunburst still images at 2K or 4K, specify a ratio, for example `{"resolution":"4K","aspect_ratio":"16:9"}`. Use `auto` only at 1K.
+Use the same `parameters` object in REST, TypeScript, and Go quotes and submissions: pass pixel dimensions in `size`, tiers in `resolution`, and ratios in `aspect_ratio`. Omit `resolution` and `aspect_ratio` when setting `size` (or supply values that match the pixels; conflicts return `400 YIR_INVALID_REQUEST`). Shorthands like `size=2K` or `size=3:4` apply only to the [OpenAI compatibility API](/docs/integrations/openai-compatibility).
 
-GPT Image 2.6 Flare and Sunburst and Seedream 5.5 accept `background` for text-to-image and editing. Use `transparent` for a cutout, `opaque` for a filled background or `auto` for the default. For a transparent PNG, omit `output_format`. Omit `background` for SVG and layer decomposition.
-
-## Exact image dimensions
-
-Check `size` in `GET /v1/models?include=parameters`. A `values` list allows only those sizes. A `pixel_size` range allows integer dimensions between `min_side` and `max_side`, inclusive. Areas above `max_1k_pixels` use 2K.
-
-Use the same `parameters` object in API, TypeScript or Go quotes and submissions. Set `size` to supported pixel dimensions only. Use `resolution` for a tier and `aspect_ratio` for a ratio. The shorthands `size=2K` and `size=3:4` are specific to the [OpenAI compatibility API](/docs/integrations/openai-compatibility).
-
-For `alibaba/qwen-image-3.0-pro`, omit the tier and ratio when specifying pixels, or supply matching values. With an explicit pixel size, `aspect_ratio=auto` keeps those dimensions.
+For example, on `alibaba/qwen-image-3.0-pro`:
 
 | Goal | Parameters |
-|---|---|
+| --- | --- |
 | Generate or edit to exactly 900×1000 | `{"size":"900x1000"}` |
-| Match one uploaded `reference_image` with a ready `file_id` | `{"aspect_ratio":"auto"}` |
-| Fit that image to the 2K tier | `{"aspect_ratio":"auto","resolution":"2K"}` |
+| Match one uploaded `reference_image` (`file_id`) | `{"aspect_ratio":"auto"}` |
+| Fit that uploaded image to the 2K tier | `{"aspect_ratio":"auto","resolution":"2K"}` |
 | Use a square canvas | `{"aspect_ratio":"1:1"}` |
 
-Each side must be 512–2048 pixels. Up to 2,250,000 pixels counts as 1K. With `auto`, Yir keeps the displayed dimensions when they fit the selected tier (default 1K). Otherwise Yir scales proportionally and rounds to whole pixels. Impossible proportions return an error. For a URL or several references, specify the target size or ratio. Omitting both fields keeps the standard 1:1 default. Check the resolved size, ratio and tier in the quote. Only channels that can deliver that size are eligible.
+With `auto` on a single uploaded file, Yir keeps the displayed dimensions when they fit the chosen tier, or scales proportionally to whole pixels. For URL references or multiple images, pass an explicit `size` or `aspect_ratio`. Check the quote to see the resolved dimensions and confirm that a channel can deliver them.
 
-## Layer decomposition
+## Backgrounds, formats, and model-specific options
 
-Seedream 5.5 can split one image into a base plus separate PNG layers. Set `input.type` to `layer_decomposition` and send exactly one `reference_image`; the prompt is optional. `parameters.max_images` caps the total file count including the base.
+Additional parameters are validated strictly against each model's contract (`GET /v1/models/{creator}/{model}?view=contract`); unsupported values fail with `400 YIR_INVALID_REQUEST`. Common optional capabilities include:
+
+| Parameter | Purpose | Notes |
+| --- | --- | --- |
+| `background` | `auto`, `opaque`, or `transparent` cutouts | Available on models such as [GPT Image 2.6 Flare](/docs/models/openai/gpt-image-2-6-flare), [Seedream 5.5](/docs/models/bytedance/seedream-5-5), [Nano Banana 3](/docs/models/google/nano-banana-3), and [Ideogram 4.6](/docs/models/ideogram/ideogram-4-6). Omit for SVG or layer decomposition. |
+| `output_format` | Control output encoding (`png`, `jpeg`, `webp`, `gif`, `svg`) | Availability varies per model: e.g. [Nano Banana 3](/docs/models/google/nano-banana-3) supports raster formats and layered SVG; [GPT Image 2.6](/docs/models/openai/gpt-image-2-6-flare) supports animated `gif` and vector `svg`. |
+| `quality` | Quality or thinking tier | On GPT Image models, `quality` is a minimum tier that limits routing to channels serving it (`auto` is not accepted). See [GPT Image 2](/docs/models/openai/gpt-image-2#quality) and [GPT Image 2.5](/docs/models/openai/gpt-image-2-5-flare#quality). |
+| `web_search`, `image_search` | Search-grounded generation | Available on [Nano Banana 2](/docs/models/google/nano-banana-2); `image_search` requires `web_search: true`. |
+| `thinking_level` | Adjust reasoning effort | Available on [Nano Banana 3](/docs/models/google/nano-banana-3). |
+
+See each model's page in the [model catalog](/docs/models) for exact values, combinations, and channel notes.
+
+## Layer decomposition and upscaling
+
+Some image models expose dedicated `input.type` modes beyond `text` and `image`:
+
+- **Layer decomposition (`layer_decomposition`):** Splits one `reference_image` into a base plus separate PNG layers, capped by `parameters.max_images`. Each file in `result.files` carries `layer` metadata (`z_index` 0 is the base; composite layers in ascending `z_index` at their `bounding_box`). Supported by [Seedream 5.5](/docs/models/bytedance/seedream-5-5#layer-decomposition) and [Nano Banana 3](/docs/models/google/nano-banana-3).
+- **Upscaling (`upscale`):** Enlarges 1–14 `reference_image` inputs without a prompt, returning one image per input. See [Nano Banana 3](/docs/models/google/nano-banana-3).
 
 ```json
 {
@@ -98,25 +108,11 @@ Seedream 5.5 can split one image into a base plus separate PNG layers. Set `inpu
 }
 ```
 
-Each file in `result.files` carries `layer` metadata: the base has `z_index` 0, and you composite layers in ascending `z_index` at their `bounding_box`. See [Seedream 5.5](/docs/models/bytedance/seedream-5-5#layer-decomposition) for coordinates and billing.
-
-## Model-specific parameters
-
-Parameters are validated against the chosen model. Values that a model does not accept fail with `400 YIR_INVALID_REQUEST`. Some notable ones:
-
-| Parameter | Models | Notes |
-| --- | --- | --- |
-| `quality` | GPT Image and others | For GPT Image, a minimum tier that limits routing to channels serving it; `auto` is not accepted. See [GPT Image 2](/docs/models/openai/gpt-image-2#quality) and [GPT Image 2.5](/docs/models/openai/gpt-image-2-5-flare#quality). |
-| `web_search` | Nano Banana 2 | Default `false`. Requires a channel that supports search; check the quote. |
-| `image_search` | Nano Banana 2 | Requires `web_search: true`. |
-
-Read the complete list for any model from `GET /v1/models/{creator}/{model}?view=contract`.
-
 ## Submit and collect
 
 1. Optionally send the same request to `POST /v1/images/quotes`. Include `max_cost` to [preview fallback](/docs/concepts/routing#check-fallback-before-submitting). Quotes ignore `webhook_url`.
 2. Submit to `POST /v1/images/generations` with the required `Idempotency-Key` header.
-3. Poll `GET /v1/jobs/{id}/status`, or wait for a Webhook.
+3. Poll `GET /v1/jobs/{id}/status` (or long-poll with `?wait=20`), or wait for a Webhook.
 4. Read `GET /v1/jobs/{id}` and download `result.files[].url`. Each file carries `media_type` and, when known, `width` and `height`.
 
 The [quickstart](/docs/getting-started/quickstart) shows every step with cURL.

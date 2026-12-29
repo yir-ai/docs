@@ -11,7 +11,7 @@ The model contract (`GET /v1/models/{creator}/{model}?view=contract`) is always 
 
 | Topic | Official APIs | Yir |
 | --- | --- | --- |
-| Request shape | Each provider has its own endpoint and body. | One body for all models: `model`, `input` (prompt and references), `parameters`. See [image generation](/docs/guides/image-generation), [video generation](/docs/guides/video-generation), [music generation](/docs/guides/music-generation) and [3D generation](/docs/guides/3d-generation). |
+| Request shape | Each provider has its own endpoint and body. | One body for all models: `model`, `input` (prompt and references), `parameters`. See [image generation](/docs/guides/image-generation), [video generation](/docs/guides/video-generation), [audio generation](/docs/guides/audio-generation) and [3D generation](/docs/guides/3d-generation). |
 | Execution | Often synchronous, sometimes streamed. | Always an asynchronous Job. Poll, long-poll or use a Webhook; there is no streaming or partial-image output. See [Job lifecycle](/docs/concepts/task-lifecycle). |
 | Output size | Usually pixel sizes (`size`, `width`/`height`) or provider-specific presets. | `resolution` (a tier such as `1K`, `2K`, `4K`, or `480p`, `720p`, `1080p`) plus `aspect_ratio`. Yir translates them into each channel's native size, so exact pixel dimensions can differ by channel. Models whose tiers are named in megapixels (BFL `1MP`) accept `1K` for that tier. Models without a `720p` tier but with `768P` (MiniMax H3 and Hailuo, HeyGen Video 1) run `720p` at `768P`, keep the aspect ratio, quote the `768P` price and return a `resolution_exceeded` parameter notice. |
 | Number of outputs | Many APIs accept `n` greater than 1. | The Suno v6 and v6.1 models and `suno/suno-speech` return two audio files (`n: 2`). `midjourney/midjourney-v8.2` and `midjourney/midjourney-v9` return four images (`n: 4`); `n: 1` is accepted, all four images are delivered at the same per-task price, and the response carries a parameter notice. Seedream 5.5 layer decomposition uses `max_images` (2–100, default 30). Other models use `n: 1`. For separate generations, submit a Job with its own idempotency key. |
@@ -25,25 +25,23 @@ The model contract (`GET /v1/models/{creator}/{model}?view=contract`) is always 
 
 ## Model-specific differences
 
-Differences that change what a request means, beyond the rules above, checked against each maker's own API documentation (2026-10-04). Only differences that matter when migrating are listed; parameters already covered by the rules above, such as `seed`, `negative_prompt` or `watermark`, are not repeated per model. The model contract is always the exact list of what Yir accepts.
+Key differences that change what a request means beyond the rules above, checked against each maker's API documentation. Only differences that matter when migrating are listed; parameters already covered by the rules above (such as `seed`, `negative_prompt`, or `watermark`) are not repeated per model. For newer models or per-channel notes, check each page in the [model catalog](/docs/models) and `GET /v1/models/{creator}/{model}?view=contract`.
 
-### GPT Image 2 and GPT Image 2.5
+### GPT Image 2, 2.5, and 2.6
 
-Models: `openai/gpt-image-2`, `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst`.
+Models: `openai/gpt-image-2`, `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.5-sunburst`, `openai/gpt-image-2.6-flare`, `openai/gpt-image-2.6-sunburst`.
 
 | Parameter | OpenAI Images API | Yir |
 | --- | --- | --- |
-| `quality` | `auto` (default, the model picks the tier) or a fixed tier. | Only fixed tiers: `low`, `medium`, `high` for GPT Image 2, and also `xhigh`, `max` for GPT Image 2.5. `auto` is rejected because its cost cannot be quoted. A set tier is a minimum: only channels that serve it run the request. Omitted means any channel may run it, and channels with a quality setting use `medium`. |
-| `size` | Pixel sizes such as `1024x1536`, custom `WIDTHxHEIGHT`, or `auto`. | Use `resolution` (`1K`, `2K`, `4K`) and `aspect_ratio` (including `auto`). |
+| `quality` | `auto` (default, the model picks the tier) or a fixed tier. | Only fixed tiers: `low`, `medium`, `high` for GPT Image 2, and also `xhigh`, `max` for GPT Image 2.5 and 2.6. `auto` is rejected because its cost cannot be quoted. A set tier is a minimum: only channels that serve it run the request. Omitted means any channel may run it, and channels with a quality setting use `medium`. |
+| `size` | Pixel sizes such as `1024x1536`, custom `WIDTHxHEIGHT`, or `auto`. | Use `resolution` (`1K`, `2K`, `4K`) and `aspect_ratio` (including `auto`; on GPT Image 2.6 still images, `auto` is `1K` only). On GPT Image 2.6 `gif` output, `size` sets the per-frame pixels (`512x512` or `768x768`). |
 | `n` | Several images per request. | Always `1`. |
-| `background`, `output_format`, `output_compression` | Transparent backgrounds and PNG, JPEG or WebP output with compression. | Not available. |
+| `background`, `output_format`, `output_compression` | Transparent backgrounds and PNG, JPEG or WebP output with compression. | On GPT Image 2 and 2.5: not available. On GPT Image 2.6: `background` (`auto`, `opaque`, `transparent`) is available for still images, and `output_format` accepts `gif` (with `frame_count`, `frame_duration_ms`, `size`) or text-to-image `svg` (1K/2K); `output_compression` is not available. |
 | `moderation` | `auto` or `low`. | Not available. |
 | `stream`, `partial_images` | Streamed partial images. | Not available; results arrive when the Job finishes. |
 | `mask` | Inpainting mask on the edits endpoint. | Not available. Edits use `reference_image` references and the prompt. |
 
-GPT Image 2.6 also accepts `output_format: gif` with `frame_count`, `frame_duration_ms` and `size`, from text or reference images, and text-to-image `output_format: svg` at 1K or 2K; see its model page.
-
-Migrating: replace `quality: "auto"` with a tier or omit it, and replace `size` with `resolution` plus `aspect_ratio`. See [GPT Image 2](/docs/models/openai/gpt-image-2#differences-from-the-openai-api) and [GPT Image 2.5](/docs/models/openai/gpt-image-2-5-flare#differences-from-the-openai-api).
+Migrating: replace `quality: "auto"` with a tier or omit it, and replace `size` with `resolution` plus `aspect_ratio`. See [GPT Image 2](/docs/models/openai/gpt-image-2#differences-from-the-openai-api), [GPT Image 2.5](/docs/models/openai/gpt-image-2-5-flare#differences-from-the-openai-api), and [GPT Image 2.6 Flare](/docs/models/openai/gpt-image-2-6-flare).
 
 ### MiniMax H3 Image Highspeed
 
@@ -188,9 +186,9 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 | `minimax/music-3` | `lyrics`, `is_instrumental`, `lyrics_optimizer` | Lyrics optional with instrumental or auto-lyrics modes. | `lyrics` is required; instrumental and auto lyrics are not available. Length is capped at 300 s upstream and ends with the lyrics. Output is WAV. |
 | `elevenlabs/music-v2`, `elevenlabs/music-v2.5` | `music_length_ms` | 3 s to 10 min; omitted lets the model choose. | `duration` of `30`, `60`, `120`, `180`, `240` or `300` seconds, default `60`. |
 | `elevenlabs/music-v2`, `elevenlabs/music-v2.5` | `composition_plan` (custom lyrics and sections) | Available. | Not available, and `lyrics` is not accepted. Use `lyrics_optimizer: true` for vocals written from the prompt or `instrumental: true`. |
-| `elevenlabs/sound-effects-v2` | `duration_seconds` | 0.5 to 30 s; omitted lets the model choose. | Whole seconds from `1` to `22`, default `5`. |
-| `elevenlabs/sound-effects-v2` | `loop`, `prompt_influence` | Available. | Not available. |
-| `suno/suno-v6`, `suno/suno-v6-wild`, `suno/suno-v6-mini`, `suno/suno-v6.1`, `suno/suno-v6.1-wild` | Official API | Suno has none. | Third-party channels support basic generation and [covers from uploaded songs](/docs/guides/music-generation#cover-an-uploaded-song), with two tracks per request. Extend and stem separation are unavailable. |
+| `elevenlabs/sound-effects-v2`, `elevenlabs/sound-effects-v3` | `duration_seconds` | 0.5 to 30 s; omitted lets the model choose. | `duration`: 0.5 to 22 s on v2 and 0.5 to 30 s on v3 (up to three decimal places), default `5`. |
+| `elevenlabs/sound-effects-v2`, `elevenlabs/sound-effects-v3` | `loop`, `prompt_influence` | Available. | Available: `loop` (`false` default) and `prompt_influence` (`0` to `1`, default `0.3`). |
+| `suno/suno-v6`, `suno/suno-v6-wild`, `suno/suno-v6-mini`, `suno/suno-v6.1`, `suno/suno-v6.1-wild` | Official API | Suno has none. | Third-party channels support basic generation and [covers from uploaded songs](/docs/guides/audio-generation#cover-an-uploaded-song), with two tracks per request. Extend and stem separation are unavailable. |
 
 ### xAI Grok Imagine
 
@@ -209,14 +207,12 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 
 ### Other image models
 
-`openai/gpt-image-1` was retired on 2026-10-29 and removed from the model list, because no channel serves it any more. Quotes and generation requests that name it or its alias fail with `400 YIR_INVALID_REQUEST` and `retryable: false`; the message names the replacement. Use `openai/gpt-image-2` instead. Existing jobs can still be read.
+`openai/gpt-image-1` (retired 2026-10-29) and `openai/gpt-image-1.5` (retired 2026-12-26 after OpenAI shut down GPT Image 1.5) were removed from the active model list. Quotes and generation requests that name either model or its alias fail with `400 YIR_INVALID_REQUEST` and `retryable: false`; the message names the replacement. Use `openai/gpt-image-2` or a newer GPT Image model instead. Existing jobs can still be read.
 
 `reve/reve-2.1` was retired on 2026-11-14 and removed from the model list, because no channel serves it any more. Quotes and generation requests that name it or its alias fail with `400 YIR_INVALID_REQUEST` and `retryable: false`. There is no automatic replacement; see [Migrating from Reve 2.1](/docs/models/reve/reve-2-1). Existing jobs can still be read.
 
 | Model | Parameter or feature | Official API | Yir |
 | --- | --- | --- | --- |
-| `openai/gpt-image-1.5` | `quality`, `size`, unavailable options | As for GPT Image 2 above. | As for GPT Image 2 above. `aspect_ratio` is `1:1`, `2:3` or `3:2`, default `1:1` (no `auto`). |
-| `openai/gpt-image-1.5` | `input_fidelity`, transparent background | Available. | Not available. |
 | `recraft/recraft-v4.1` | Standard raster | Palette, background color and output format controls. | One raster image from text, in 14 aspect ratios at 1K. The model or channel selects the colors and file format. |
 | `recraft/recraft-v3` | Size | 14 ratios; chosen from the prompt when omitted. | 5 ratios; default `1:1`. |
 | `recraft/recraft-v3` | `style`, custom styles, `controls` (colors, background, artistic level), `text_layout`, vector output, image inputs | Available. | Not available. Text to raster image only. |

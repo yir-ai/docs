@@ -1,3 +1,5 @@
+## Notes
+
 Krea 3 generates an image from text, edits one image or combines up to eight references. The order of the references in the request defines the numbered image tags in the prompt. Every channel returns one PNG at 1K or 2K with medium reasoning.
 
-On fal, each output costs $0.03 at 1K or $0.06 at 2K. Each reference adds $0.02 when it has at most 1024×1024 pixels, or $0.07 when it is larger. WaveSpeed bills $0.03 per 1024×1024 output pixels and charges each reference at the output size. `primary_estimate` uses the measured size of your references; if any size is unknown when you request a quote, it assumes the larger rate for all of them. You pay the amount the channel reports for the task.
+On fal, output is priced by resolution tier (`1K` or `2K`) and each reference image adds a tiered fee depending on whether it fits within 1024×1024 pixels. WaveSpeed bills per 1024×1024 output pixel unit and charges each reference at the output size. The quote uses the measured size of your references; if any size is unknown when you quote, it assumes the larger tier for all of them. Check the quote and [Model Market](https://yir.ai/models) for current rates; you pay the amount the channel reports for the task.

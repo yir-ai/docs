@@ -4,5 +4,5 @@ export default defineMeta({
   title: "Generation",
   icon: "play",
   order: 3,
-  pages: ["image-generation", "video-generation", "music-generation", "3d-generation", "input-files"],
+  pages: ["image-generation", "video-generation", "audio-generation", "3d-generation", "input-files"],
 });

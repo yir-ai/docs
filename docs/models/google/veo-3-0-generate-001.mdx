@@ -32,4 +32,5 @@ seo:
 | `aspect_ratio` | Aspect ratio: Output aspect ratio. | `16:9`, `9:16` | `16:9` | No |
 | `generate_audio` | Generate audio: Generate native audio with the video. | `false`, `true` | `true` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
+
 The authoritative contract is `GET /v1/models/google/veo-3.0-generate-001?view=contract`. A valid parameter does not mean every channel can run it, so [quote](/docs/concepts/billing#get-a-quote) the complete request. Prices and channels are listed in [Model Market](https://yir.ai/models).

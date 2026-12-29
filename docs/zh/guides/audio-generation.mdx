@@ -1,0 +1,152 @@
+---
+title: 音频生成
+description: 使用 Yir Standard API 生成歌曲、纯音乐、音效和文字转语音。
+---
+
+音频 Job（音乐、音效与文字转语音）提交到 `POST /v1/audio/generations`，报价用 `POST /v1/audio/quotes`。`/v1/music/generations` 与 `/v1/music/quotes` 是这组接口的旧名，永久可用，行为完全相同。音频遵循与图片、视频相同的[生命周期](/zh/docs/concepts/task-lifecycle)、[计费](/zh/docs/concepts/billing)、[路由](/zh/docs/concepts/routing)和 [Webhook](/zh/docs/production/webhooks) 规则。
+
+## 请求字段
+
+| 字段 | 必填 | 说明 |
+| --- | --- | --- |
+| `model` | 是 | 音乐、音效或文字转语音模型，例如 `minimax/music-2.6`。见[模型与参数](/zh/docs/models)。 |
+| `input` | 是 | `{ "type": "text", "prompt": ..., "lyrics": ... }`。`prompt` 描述风格、情绪、声音或朗读文本；`lyrics` 各行用 `\n` 分隔。部分模型另支持 `input.type: "reference"` 带一段 `reference_audio`（Suno 用于[上传原曲翻唱](#上传原曲翻唱)，HeyGen Voice 1 用于[用录音里的声音朗读](#用录音里的声音朗读)）。 |
+| `parameters` | 否 | 只接受模型合同声明的参数：如 `instrumental` 和 `lyrics_optimizer`（音乐）、`duration` / `loop` / `prompt_influence`（音效）、`voice`（语音）、Suno 的 `title` 与权重，以及 `n`（`1`，Suno 为 `2`）。 |
+| `max_cost` | 否 | 可选，Job 的美元费用上限，见[计费](/zh/docs/concepts/billing#设置支出上限)。 |
+| `routing` | 否 | 见[路由](/zh/docs/concepts/routing)。 |
+| `webhook_url` | 否 | 接收终态 Job 的 HTTPS 地址。 |
+
+## 音乐
+
+人声音乐必须提供 `lyrics`。设置 `lyrics_optimizer: true` 并省略 `lyrics`，模型会根据提示词自动写词；设置 `instrumental: true` 并省略两者，则生成纯音乐。其他组合返回 `400 YIR_INVALID_REQUEST`。
+
+| 模型系列 | 歌词 | 时长 | 每个 Job 曲目数 |
+| --- | --- | --- | --- |
+| [MiniMax Music 2.6](/zh/docs/models/minimax/music-2-6) | 自带歌词、自动写词或纯音乐 | 由模型决定 | 1 |
+| [MiniMax Music 3](/zh/docs/models/minimax/music-3) | 必须自带歌词 | 随歌词结束，最长 300 秒 | 1 |
+| [Google Lyria 3.5](/zh/docs/models/google/lyria-3-5) 与 [Lyria 4](/zh/docs/models/google/lyria-4) | 自带歌词、自动写词或纯音乐 | 由模型决定（最长约 3 分钟 / 5 分钟） | 1 |
+| [ElevenLabs Music v2](/zh/docs/models/elevenlabs/music-v2) 与 [v2.5](/zh/docs/models/elevenlabs/music-v2-5) | 自动写词或纯音乐，不接收自带歌词 | `duration`：30–300 秒，默认 60 | 1 |
+| [Suno v6 / v6.1](/zh/docs/models/suno/suno-v6) 系列 | 自带歌词、自动写词或纯音乐 | 由模型决定 | 2 |
+| [Suno Speech](/zh/docs/models/suno/suno-speech)（旁白） | 自带歌词或自动写词，不支持纯音乐 | 由模型决定 | 2 |
+
+Suno 没有官方 API，Yir 经第三方渠道非官方接入 Suno 系列模型。Suno v6 与 v6.1 另支持可选的 `title`（1–80 字符，仅自带歌词或翻唱时可用）以及 `style_weight` / `audio_weight`（0–1，最多两位小数；各渠道支持范围见 [Suno 模型页](/zh/docs/models/suno/suno-v6)）。
+
+### 上传原曲翻唱
+
+Suno v6 与 v6.1 系列可保留原曲旋律、按提示词风格重新演绎。传 `input.type: "reference"` 并附恰好一段 `reference_audio`（[Files API](/zh/docs/guides/input-files) 的 `file_id` 或公开 HTTPS `url`，不超过 8 分钟），歌词遵循上文相同规则（传 `lyrics`、`lyrics_optimizer: true` 或 `instrumental: true`）。翻唱每次返回两首，价格与基础生成相同。
+
+```json
+{
+  "model": "suno/suno-v6",
+  "input": {
+    "type": "reference",
+    "prompt": "Acoustic folk, fingerpicked guitar and a soft female vocal",
+    "references": [{ "role": "reference_audio", "file_id": "file_..." }]
+  },
+  "parameters": { "lyrics_optimizer": true }
+}
+```
+
+## 音效
+
+[ElevenLabs Sound Effects v2](/zh/docs/models/elevenlabs/sound-effects-v2) 和 [v3](/zh/docs/models/elevenlabs/sound-effects-v3) 接受最多 450 个字符的 `input.prompt`，不接受 `lyrics`、`instrumental` 或 `lyrics_optimizer`。
+
+- `duration`：默认 5 秒，最多三位小数（v2 为 0.5–22 秒，v3 为 0.5–30 秒）。WaveSpeed 向上取整报价，生成请求仍传原始小数时长。
+- `loop`：设为 `true` 生成无缝循环音效，默认 `false`。
+- `prompt_influence`：取值 0 到 1，默认 0.3，数值越大越贴合描述。
+
+```json
+{
+  "model": "elevenlabs/sound-effects-v2",
+  "input": { "type": "text", "prompt": "A heavy wooden door creaking open in an empty stone hall" },
+  "parameters": { "duration": 1.5, "loop": true, "prompt_influence": 0.6 }
+}
+```
+
+## 文字转语音
+
+[MiniMax Speech 2.8 HD](/zh/docs/models/minimax/speech-2-8-hd)（最多 10,000 字符）、[ElevenLabs v3 / v4 / v4 Turbo](/zh/docs/models/elevenlabs/eleven-v3)（最多 5,000 字符）以及 [HeyGen Voice 1 / Voice 1 Turbo](/zh/docs/models/heygen/heygen-voice-1)（最多 5,000 字符）朗读 `input.prompt`。`parameters` 只接受 `n`（`1`）和可选的 `voice`（模型合同中的预设音色 ID，省略使用默认音色，选择音色不影响价格）；歌词、`instrumental`、`lyrics_optimizer` 与 `duration` 均会被拒绝。文字转语音按提示词字符数计价（含空格、标点和音频标签），报价的 `operation` 为 `generate_speech`。
+
+```json
+{
+  "model": "minimax/speech-2.8-hd",
+  "input": { "type": "text", "prompt": "清晨六点，城市还没有完全醒来。" },
+  "parameters": { "voice": "Chinese (Mandarin)_News_Anchor" }
+}
+```
+
+### 用录音里的声音朗读
+
+[HeyGen Voice 1](/zh/docs/models/heygen/heygen-voice-1) 与 [Voice 1 Turbo](/zh/docs/models/heygen/heygen-voice-1-turbo) 可使用你提供的录音里的声音朗读。传 `input.type: "reference"` 与一段 `reference_audio`（`file_id` 或公开 HTTPS `url`，MP3 或 WAV），并省略 `voice`。价格与预设音色相同。
+
+```json
+{
+  "model": "heygen/heygen-voice-1",
+  "input": {
+    "type": "reference",
+    "prompt": "清晨六点，城市还没有完全醒来。",
+    "references": [{ "role": "reference_audio", "file_id": "file_..." }]
+  }
+}
+```
+
+约 1 分钟、单人清晰说话的录音效果最好，模型只取前 3 分钟。Yir 不保存音色也不返回音色 ID，每次请求都需带上录音。请仅使用你有权使用的声音。
+
+## 报价、提交与获取结果
+
+用相同的请求体（不含 `max_cost` 和 `webhook_url`）报价，并检查 `supply.available`：
+
+```bash
+curl https://gateway.yir.ai/v1/audio/quotes \
+  --header "Authorization: Bearer $YIR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "model": "minimax/music-2.6",
+    "input": {
+      "type": "text",
+      "prompt": "温暖的独立民谣，木吉他与轻柔人声，清晨散步",
+      "lyrics": "[Verse]\n晨光落在空荡的街\n[Chorus]\n陪我慢慢走一段"
+    }
+  }'
+```
+
+带上 `Idempotency-Key` 提交：
+
+```bash
+curl https://gateway.yir.ai/v1/audio/generations \
+  --header "Authorization: Bearer $YIR_API_KEY" \
+  --header "Content-Type: application/json" \
+  --header "Idempotency-Key: audio-$(date +%s)" \
+  --data '{
+    "model": "minimax/music-2.6",
+    "input": {
+      "type": "text",
+      "prompt": "温暖的独立民谣，木吉他与轻柔人声，清晨散步",
+      "lyrics": "[Verse]\n晨光落在空荡的街\n[Chorus]\n陪我慢慢走一段"
+    }
+  }' | tee job.json
+
+export YIR_JOB_ID="$(jq -r '.id' job.json)"
+```
+
+轮询到终态后下载曲目：
+
+```bash
+while true; do
+  status="$(curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status \
+    --header "Authorization: Bearer $YIR_API_KEY" | jq -r '.status')"
+  echo "status: $status"
+  case "$status" in
+    succeeded|failed|cancelled) break ;;
+    *) sleep 5 ;;
+  esac
+done
+
+curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
+  --header "Authorization: Bearer $YIR_API_KEY" > job.json
+curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
+```
+
+## 结果
+
+成功的 Job 在 `result.files` 中返回音频，每首曲目一个文件（Suno 为两个），各自带实测 `duration_ms`。多数模型交付 MP3（`media_type: "audio/mpeg"`），MiniMax Music 3、HeyGen Voice 1 与 HeyGen Voice 1 Turbo 交付 WAV（`audio/wav`）。请以 `result.files[].media_type` 为准，并在签名链接过期前把文件复制到自己的存储。见[结果与保留期](/zh/docs/concepts/task-lifecycle#结果与保留期)。

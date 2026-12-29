@@ -76,7 +76,7 @@ Pass Yir-specific options in `providerOptions.yir`. Unknown keys are rejected.
 | --- | --- |
 | Image `size`, video `resolution` | `parameters.size`, exact pixels without approximation |
 | `aspectRatio` | `parameters.aspect_ratio` |
-| `n` | `parameters.n` (must be `1`) |
+| `n` | `parameters.n` (must match the model contract; `1` for most models) |
 | Video `duration`, `generateAudio` | `parameters.duration`, `parameters.generate_audio` |
 | `webhookUrl` (video) | `webhook_url` |
 | Prompt images, `frameImages` | Image references, first and last frame roles |
@@ -93,11 +93,11 @@ Check `size` in the live model contract. Qwen Image 3.0 Pro accepts a range, for
 
 The adapter accepts `Idempotency-Key` on both image and video calls, including video polling. `providerOptions.yir.idempotencyKey` takes precedence. AI SDK's video retry key is reused for submission and inline uploads; otherwise a key is generated. Persist a business key when recovering across separate calls or processes.
 
-Optional video `fps` requires a Gateway deployment with FPS support. Initially only the official Google route for `google/veo-3.1-generate-001` declares native `24` FPS. Unsupported values or channels are rejected without interpolation or transcoding; omitting FPS preserves existing behavior.
+Optional video `fps` is accepted only on models and channels whose contract declares it (such as `google/veo-3.1-generate-001` on the official Google route, `bytedance/seedance-1.0-pro-fast`, and `lightricks/ltx-2.5-pro` / `ltx-2.5-fast`). Unsupported values or channels are rejected without interpolation or transcoding; omitting `fps` uses the channel default.
 
 `generateVideo({ webhook })` supports the standard callback factory. Its URL maps to `webhook_url`; after your verified, correlated terminal notification resolves `received`, the adapter reads the original Job for its result. It does not trust the notification body as the generated output. Without this option, polling is unchanged.
 
-First-frame video input may omit prompt text only when the model input contract declares `prompt_optional` and a matching channel is available. Initially this is official Google Veo 3.1. Text-only generation, image generation, and other input modes still require text. Omitted or blank text is treated as absent; no prompt is invented. This requires the corresponding Gateway update.
+Prompt text may be omitted on input modes where the model contract declares `prompt_optional` and a matching channel is available (for example `google/veo-3.1-generate-001` first-frame video on the official Google route, or Genjutsu video-to-video models). Omitted or blank text is treated as absent; no prompt is invented.
 
 ## Things to keep in mind
 

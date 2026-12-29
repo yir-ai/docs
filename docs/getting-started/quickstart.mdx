@@ -27,14 +27,15 @@ export YIR_API_KEY="your-yir-api-key"
 
 ### Base URLs [#base-urls]
 
-| Use | URL |
-| --- | --- |
-| Standard API and SDKs | `https://gateway.yir.ai` |
-| `base_url` in an OpenAI SDK | `https://gateway.yir.ai/openai/v1` |
-| Channel Base URL in new-api and similar gateways | `https://gateway.yir.ai/openai` |
-| MCP server | `https://gateway.yir.ai/mcp` |
+| Use | URL | Key |
+| --- | --- | --- |
+| Standard API and SDKs | `https://gateway.yir.ai` | Gateway Key (`yir_sk_…`) |
+| `base_url` in an OpenAI SDK | `https://gateway.yir.ai/openai/v1` | Gateway Key (`yir_sk_…`) |
+| Channel Base URL in new-api and similar gateways | `https://gateway.yir.ai/openai` | Gateway Key (`yir_sk_…`) |
+| MCP server | `https://gateway.yir.ai/mcp` | OAuth or Gateway Key (`yir_sk_…`) |
+| [Account API](/docs/account-api) (analytics and settings) | `https://api.yir.ai/account/v1` | Account Key (`yir_ak_…`) |
 
-All of them accept the same API Key.
+Generation endpoints all accept the same Gateway Key; the Account API uses a separate Account Key.
 
 ## 1. Generate an image with one command [#first-request]
 
@@ -150,7 +151,7 @@ Send this prompt to Claude Code, Codex, or Cursor, and it will integrate Yir to 
 ```text wrap
 Add Yir image or video generation to my project.
 
-Read https://yir.ai/llms.txt first. Treat the docs as the source of truth for endpoints, parameters, and error codes; do not guess.
+Read https://yir.ai/llms.txt (overview) and https://yir.ai/docs/llms.txt (full docs index) first. Treat the docs as the source of truth for endpoints, parameters, and error codes; do not guess.
 
 Pick one path based on the project:
 - New code: use the Yir SDK on the server (@yir-ai/sdk or the Go SDK) with Base URL https://gateway.yir.ai.

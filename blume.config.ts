@@ -10,6 +10,7 @@ const movedPages: Record<string, string> = {
   "guides/vercel-ai-sdk": "integrations/vercel-ai-sdk",
   "guides/openai-compatibility": "integrations/openai-compatibility",
   "guides/models": "models",
+  "guides/music-generation": "guides/audio-generation",
   "guides/official-api-differences": "models/official-api-differences",
   "guides/webhooks": "production/webhooks",
   "guides/production-integration": "production/checklist",
@@ -103,7 +104,7 @@ export default defineConfig({
   integrations: [devSiteHome],
   title: "Yir Docs",
   description:
-    "Build reliable asynchronous image and video generation workflows with Yir.",
+    "Build reliable asynchronous image, video, audio, and 3D generation workflows with Yir.",
   logo: { image: "/logo.svg", text: "", href: "/" },
   content: {
     sources: [filesystem({ root: "docs", prefix: "docs" })],

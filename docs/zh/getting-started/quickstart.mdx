@@ -28,14 +28,15 @@ export YIR_API_KEY="your-yir-api-key"
 
 ### 接入地址 [#base-urls]
 
-| 用途 | 地址 |
-| --- | --- |
-| Standard API 与 SDK | `https://gateway.yir.ai` |
-| OpenAI SDK 的 `base_url` | `https://gateway.yir.ai/openai/v1` |
-| new-api 等网关的渠道 Base URL | `https://gateway.yir.ai/openai` |
-| MCP 服务器 | `https://gateway.yir.ai/mcp` |
+| 用途 | 地址 | Key 类型 |
+| --- | --- | --- |
+| Standard API 与 SDK | `https://gateway.yir.ai` | 网关 Key（`yir_sk_…`） |
+| OpenAI SDK 的 `base_url` | `https://gateway.yir.ai/openai/v1` | 网关 Key（`yir_sk_…`） |
+| new-api 等网关的渠道 Base URL | `https://gateway.yir.ai/openai` | 网关 Key（`yir_sk_…`） |
+| MCP 服务器 | `https://gateway.yir.ai/mcp` | OAuth 或网关 Key（`yir_sk_…`） |
+| [账户 API](/zh/docs/account-api)（分析数据与账户设置） | `https://api.yir.ai/account/v1` | 账户 Key（`yir_ak_…`） |
 
-所有地址使用同一个 API Key。
+所有生成接口使用同一个网关 Key；账户 API 使用独立的账户 Key。
 
 ## 1. 用一条命令生成图片 [#first-request]
 
@@ -151,7 +152,7 @@ curl --location --output image.png "$(jq -r '.result.files[0].url' job.json)"
 ```text wrap
 请在我的项目中接入 Yir 的图片或视频生成。
 
-先阅读 https://yir.ai/llms.txt，接口、参数和错误码以文档为准，不要猜测。
+先阅读 https://yir.ai/llms.txt（平台概览）和 https://yir.ai/docs/llms.txt（完整文档索引），接口、参数和错误码以文档为准，不要猜测。
 
 按项目现状选择一种方式：
 - 新写代码：在服务端使用 Yir SDK（@yir-ai/sdk 或 Go SDK），Base URL 为 https://gateway.yir.ai。

@@ -7,7 +7,7 @@ description: 用 Files API 上传参考图片、视频和音频，或直接传�
 
 ## 公开 URL
 
-在 `input.references`（视频的 `input.image` 同样适用）中传 `{ "role": "...", "url": "https://..." }`。提交时只检查 URL 格式并立即返回 Job，随后 Yir 下载一次并存为输入文件，每次尝试和渠道切换都读取同一份字节：
+在 `input.references` 中传 `{ "role": "...", "url": "https://..." }`。提交时只检查 URL 格式并立即返回 Job，随后 Yir 下载一次并存为输入文件，每次尝试和渠道切换都读取同一份字节：
 
 - 仅 HTTPS、443 端口、使用域名，最长 2,048 个字符；拒绝 IP 地址、内网与保留地址，最多跟随 3 次跳转。
 - 最大 100 MiB，媒体类型按文件内容识别。
@@ -17,7 +17,7 @@ description: 用 Files API 上传参考图片、视频和音频，或直接传�
 - 使用 `duration: "auto"` 时，URL 参考视频在下载并测量后确定输出时长。测得的视频不符合要求（例如 `task_type: "edit"` 需要 4–30 秒）时，Job 失败且不收费。
 - 报价不下载 URL，依赖输入媒体的价格只是估算。
 
-文件超过 100 MiB、需要按实际媒体精确报价、源文件不能公开访问，或批量任务复用同一批参考时，请使用 Files API：上传一次后在每个 Job 中传 `file_id`，不再下载 URL。TypeScript SDK 与 Vercel AI SDK 适配器只发送 `file_id` 参考。
+文件超过 100 MiB、需要按实际媒体精确报价、源文件不能公开访问，或批量任务复用同一批参考时，请使用 Files API：上传一次后在每个 Job 中传 `file_id`，不再下载 URL。TypeScript SDK 与 Vercel AI SDK 适配器均支持 `file_id` 与公开 HTTPS `url` 参考（传入本地字节时自动经 Files API 上传）。
 
 ## 限制
 

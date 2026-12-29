@@ -30,6 +30,7 @@ seo:
 | `resolution` | 分辨率：输出内容的分辨率。 | `native` | `native` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 | `1:1`、`16:9`、`9:16`、`4:3`、`3:4`、`3:2`、`2:3` | `1:1` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
+
 完整合同以 `GET /v1/models/reve/reve-2.1?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
 
 <include>/zh/models/_notes/reve/reve-2-1.mdx</include>
