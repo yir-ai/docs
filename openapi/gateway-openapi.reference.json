@@ -250,7 +250,7 @@
       "post": {
         "operationId": "quoteBatch",
         "summary": "Quote up to 20 requests",
-        "description": "Quotes up to 20 image, video or audio requests against the same pricing snapshot. Each request is evaluated with the same rules as the corresponding single-request quote. An invalid request returns an error in its own result entry; pricing-data and infrastructure failures fail the entire call. This endpoint does not enumerate model specifications or infer equivalent quality across models.",
+        "description": "Quotes up to 20 image, video, audio or 3D requests against the same pricing snapshot. Each request is evaluated with the same rules as the corresponding single-request quote. An invalid request returns an error in its own result entry; pricing-data and infrastructure failures fail the entire call. This endpoint does not enumerate model specifications or infer equivalent quality across models.",
         "tags": [
           "Images",
           "Videos",
@@ -1803,7 +1803,7 @@
               "cost",
               "speed"
             ],
-            "description": "Overrides the routing profile default for route ordering. cost (the default) orders routes by estimated price, lowest first. speed orders routes by observed upstream median latency for the same model and specification, fastest first; routes with fewer than 10 recent samples follow, ordered by estimated price. max_cost, only and fallback apply unchanged."
+            "description": "Overrides the routing profile default for route ordering. cost (the default) orders routes by estimated price, lowest first. speed orders routes by observed upstream median latency for the same model and specification, fastest first; routes with fewer than 5 recent samples follow, ordered by estimated price. max_cost, only and fallback apply unchanged."
           },
           "only": {
             "type": "array",
@@ -1831,7 +1831,7 @@
           },
           "accelerate": {
             "type": "boolean",
-            "description": "Route acceleration, on by default; overrides the routing profile default. When an image attempt stays unresolved upstream well past that channel's usual completion time (about twice its recent p99, at least 5 minutes) and another eligible route remains within only, max_cost and the three-attempt limit, Yir cuts the attempt off and retries on the next route. The cut-off attempt never supplies the result; if its upstream bills it anyway, that actual cost is charged like any other upstream-billed attempt and counts toward max_cost. Requires fallback. Only image jobs are accelerated; video jobs are not, because a cut-off video attempt can still be billed. Set false to always wait for the first channel."
+            "description": "Route acceleration, on by default; overrides the routing profile default. When a low-cost image attempt stays unresolved upstream well past its recent timing cutoff (usually 1.5 to 13 minutes, and shorter while a channel is slow) and another eligible route remains within only, variants, max_cost and the three-attempt limit, Yir starts the next route (at most once per Job). The cut-off attempt is not cancelled and can run alongside the next route; whichever finishes first supplies the result. If upstream bills both attempts, both actual costs are charged and count toward max_cost. Requires fallback. Only image jobs are accelerated; video jobs are not, because a cut-off video attempt can still be billed. Set false to always wait for the first channel."
           }
         }
       },
@@ -2397,7 +2397,7 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 600,
-                  "description": "Length in seconds of a URL reference_video or reference_audio, with up to three decimal places. Supported on Wan 3.0 and HappyWan (including Prime), Seedance 2.0 (including Fast and Mini), 2.5, 2.6 (including both Flash variants), Muse Video 2.0 and MiniMax H3 (including Max, Lite and Highspeed). Gemini Omni 1.2 Flash also accepts this field to validate the 3-second limit per reference video without changing the estimate. Omit for file_id. Quotes can use these values without downloading the URLs. Declare every priced URL to get an input duration estimate where available. Submission uses measured durations after import."
+                  "description": "Length in seconds of a URL reference_video or reference_audio, with up to three decimal places. Supported on Wan 3.0 and HappyWan (including Prime), Seedance 2.0 (including Fast and Mini), 2.5, 2.6 (including both Flash variants), Muse Video 2.0, MAGI-2.5 and MiniMax H3 (including Max, Lite and Highspeed). Gemini Omni 1.2 Flash also accepts this field to validate the 3-second limit per reference video without changing the estimate. Omit for file_id. Quotes can use these values without downloading the URLs. Declare every priced URL to get an input duration estimate where available. Submission uses measured durations after import."
                 }
               },
               "oneOf": [

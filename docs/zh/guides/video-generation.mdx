@@ -170,7 +170,7 @@ search:
 视频价格取决于输出时长、分辨率、音频，以及（对许多参考视频模型而言）输入素材的时长。先把完整请求发给 `POST /v1/videos/quotes` 检查 `supply.available`，需要封顶时提交带 `max_cost`。
 
 - **已上传文件（`file_id`）：** Yir 直接按实测时长报价。
-- **公开 URL（`url`）：** 报价时不下载 URL。对输入视频参与计价的模型（如 Wan 3.0、HappyWan、Seedance 2.0/2.5/2.6、Muse Video 2.0、MiniMax H3 等），可在每段参与计价的 URL 参考上附 `duration_seconds`，例如 `{"role":"reference_video","url":"https://example.com/clip.mp4","duration_seconds":5.1}`。按声明时长估价时会返回 `input_duration_source: "declared"`；实际提交后 Yir 一律下载实测并按实测时长准入和计费。
+- **公开 URL（`url`）：** 报价时不下载 URL。对输入视频参与计价的模型（如 Wan 3.0、HappyWan、Seedance 2.0/2.5/2.6、Muse Video 2.0、MAGI-2.5、MiniMax H3 等），可在每段参与计价的 URL 参考上附 `duration_seconds`，例如 `{"role":"reference_video","url":"https://example.com/clip.mp4","duration_seconds":5.1}`。按声明时长估价时会返回 `input_duration_source: "declared"`；实际提交后 Yir 一律下载实测并按实测时长准入和计费。
 - **严格按参考视频实测时长计价的模型**（如 Kling Motion Control、Genjutsu）：请先通过 Files API 上传参考视频并传 `file_id` 以获得带金额的报价；URL 报价不含金额，带 `max_cost` 提交会被拒绝。见[报价与计费](/zh/docs/concepts/billing)。
 
 ## 结果
