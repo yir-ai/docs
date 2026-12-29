@@ -1,6 +1,9 @@
 ---
 title: OpenAI 兼容与 new-api
 description: 用 OpenAI Images 和 Sora Videos 协议调用 Yir，new-api 只需新建一个 OpenAI 渠道。
+search:
+  boost: 2.3
+  keywords: ["openai 兼容", "openai sdk", "new-api", "newapi", "one-api", "oneapi", "sora", "中转", "迁移", "base_url"]
 ---
 
 Yir 在 `https://gateway.yir.ai/openai` 提供 OpenAI Images 与 Sora `/v1/videos` 兼容接口。已经按 OpenAI 协议对接的系统只需更换 Base URL 和 Key；new-api（v0.13.x 与 v1.0 RC 均已验证）新建一个 OpenAI 类型渠道即可接入，无需插件或改代码。

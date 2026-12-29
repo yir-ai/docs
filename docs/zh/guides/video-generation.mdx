@@ -4,6 +4,9 @@ description: 使用 Yir Standard API 从文本、首尾帧，或图片、视频�
 seo:
   title: "视频生成 API 指南：文生视频、首尾帧与多参考"
   description: "用 Yir Standard API 生成视频：文生视频、图生视频、首尾帧，以及图片、视频、音频混合参考；说明常用参数、参考报价与专项工作流，附请求示例。"
+search:
+  boost: 2.3
+  keywords: ["文生视频", "图生视频", "视频编辑", "首帧", "尾帧", "首尾帧", "参考视频", "数字人", "对口型", "超分", "放大", "动作迁移"]
 ---
 
 视频 Job 提交到 `POST /v1/videos/generations`。视频遵循与图片相同的[生命周期](/zh/docs/concepts/task-lifecycle)、[计费](/zh/docs/concepts/billing)和[路由](/zh/docs/concepts/routing)规则，但通常耗时数分钟，因此 [Webhook](/zh/docs/production/webhooks) 或[长轮询](/zh/docs/concepts/task-lifecycle#长轮询)往往比高频轮询更合适。

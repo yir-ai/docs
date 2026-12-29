@@ -13,7 +13,7 @@ import Logo from 'blume/components/layout/Logo.astro';
 import { currentTabForRoute } from 'blume/components/layout/nav-utils.ts';
 import NavSelector from 'blume/components/layout/NavSelector.astro';
 import NavTabMenu from 'blume/components/layout/NavTabMenu.astro';
-import Search from 'blume/components/layout/Search.astro';
+import SiteSearch from './SiteSearch.astro';
 
 interface Props {
   site: { title: string };
@@ -49,7 +49,6 @@ const {
   route,
   searchEnabled,
   locale,
-  assistantEnabled = false,
   hasSidebar = true,
   hasDrawer = true,
   searchStrings,
@@ -184,10 +183,8 @@ const headerScript = `(()=>{const dr=()=>{const h=document.querySelector("[data-
               <span class="truncate">{searchPlaceholder}</span>
               <kbd class="yir-search-kbd" data-yir-search-kbd dir="ltr">Ctrl K</kbd>
             </button>
-            <Search
-              assistantEnabled={assistantEnabled}
+            <SiteSearch
               locale={searchLocale}
-              navigation={navigation}
               strings={searchStrings}
               version={searchVersion}
             />

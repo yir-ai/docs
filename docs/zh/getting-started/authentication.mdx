@@ -4,6 +4,9 @@ description: 在 Bearer Header 中携带 Yir API Key 认证每个 Gateway 请求
 seo:
   title: "身份认证：用 Bearer API Key 调用 Yir API"
   description: "Yir 网关 API 用 Bearer Header 携带 API Key 认证每个请求；说明网关 Key 与账户 Key 的区别、Key 的创建与撤销、月度上限，以及认证失败时返回的错误码。"
+search:
+  boost: 2.5
+  keywords: ["鉴权", "认证", "秘钥", "密钥", "apikey", "api key", "token", "令牌", "bearer", "authorization", "请求头", "yir_sk", "yir_ak"]
 ---
 
 每个 Gateway 请求都使用标准 HTTP Bearer Header 携带**网关 Key**（`yir_sk_…`）：

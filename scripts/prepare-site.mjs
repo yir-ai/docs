@@ -70,6 +70,7 @@ await rm(path.join(distRoot, 'blume-redirects.json'), { force: true })
 await rm(path.join(distRoot, '.well-known'), { force: true, recursive: true })
 
 await rewriteTextFiles(distRoot)
+await splitSearchIndexByLocale(englishRoot)
 await assertNoUnmountedAssetPaths(distRoot)
 await assertMountedSearchClient(distRoot)
 
@@ -188,16 +189,51 @@ async function assertNoUnmountedAssetPaths(directory) {
   }
 }
 
-async function assertMountedSearchClient(directory) {
-  const astroDir = path.join(directory, 'docs', '_astro')
-  const entries = await readdir(astroDir)
-  const searchClientFile = entries.find((entry) => /^search-client\..+\.js$/u.test(entry))
-  if (!searchClientFile) {
-    throw new Error('Built search client asset is missing under docs/_astro')
+async function splitSearchIndexByLocale(docsMountDir) {
+  const fullPath = path.join(docsMountDir, 'blume-search.json')
+  const documents = JSON.parse(await readFile(fullPath, 'utf8'))
+  if (!Array.isArray(documents) || documents.length === 0) {
+    throw new Error('Built blume-search.json is empty or not an array')
   }
-  const content = await readFile(path.join(astroDir, searchClientFile), 'utf8')
-  if (!/\(`\/docs\/`,(["'`])blume-search\.json\1\)/u.test(content)) {
-    throw new Error(`Search client index URL was not mounted under /docs/: ${searchClientFile}`)
+  const byLocale = { en: [], zh: [] }
+  for (const doc of documents) {
+    const loc = doc.locale === 'zh' ? 'zh' : 'en'
+    byLocale[loc].push(doc)
+  }
+  if (byLocale.en.length === 0 || byLocale.zh.length === 0) {
+    throw new Error(
+      `Expected both en and zh search documents (got en=${byLocale.en.length}, zh=${byLocale.zh.length})`,
+    )
+  }
+  await Promise.all([
+    writeFile(path.join(docsMountDir, 'blume-search-en.json'), JSON.stringify(byLocale.en), 'utf8'),
+    writeFile(path.join(docsMountDir, 'blume-search-zh.json'), JSON.stringify(byLocale.zh), 'utf8'),
+  ])
+}
+
+async function assertMountedSearchClient(directory) {
+  const docsMount = path.join(directory, 'docs')
+  for (const file of ['blume-search.json', 'blume-search-en.json', 'blume-search-zh.json']) {
+    const info = await stat(path.join(docsMount, file)).catch(() => null)
+    if (!info?.isFile() || info.size === 0) {
+      throw new Error(`Expected search index artifact is missing or empty: docs/${file}`)
+    }
+  }
+  const astroDir = path.join(docsMount, '_astro')
+  const entries = await readdir(astroDir)
+  let foundSiteSearch = false
+  for (const entry of entries) {
+    if (!entry.endsWith('.js')) continue
+    const content = await readFile(path.join(astroDir, entry), 'utf8')
+    if (content.includes('/docs/blume-search-')) {
+      foundSiteSearch = true
+    }
+    if (/(?<![\w/])\/blume-search(?:-(?:en|zh))?\.json/u.test(content)) {
+      throw new Error(`Unmounted search index URL found in docs/_astro/${entry}`)
+    }
+  }
+  if (!foundSiteSearch) {
+    throw new Error('Built SiteSearch bundle with /docs/blume-search-{locale}.json loader is missing under docs/_astro')
   }
 }
 

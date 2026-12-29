@@ -3,6 +3,9 @@ title: Video generation
 description: Generate videos from text, first and last frames, or mixed image, video, and audio references.
 seo:
   title: "Video Generation API Guide: Text, Frames and References"
+search:
+  boost: 2.3
+  keywords: ["text to video", "image to video", "txt2vid", "img2vid", "first frame", "last frame", "first_frame", "last_frame", "upscale", "avatar", "lip sync"]
 ---
 
 Submit video Jobs to `POST /v1/videos/generations`. Video Jobs follow the same [lifecycle](/docs/concepts/task-lifecycle), [billing](/docs/concepts/billing), and [routing](/docs/concepts/routing) rules as images, but usually take minutes rather than seconds, so a [Webhook](/docs/production/webhooks) or [long polling](/docs/concepts/task-lifecycle#long-polling) is a better fit than tight polling.

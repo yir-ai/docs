@@ -1,6 +1,9 @@
 ---
 title: 3D 生成
 description: 使用 Yir Standard API 按文字、单张图片或多视角图片生成 glb 3D 模型。
+search:
+  boost: 2.1
+  keywords: ["3D 模型", "3D 建模", "glb", "多视角", "图生 3D", "文生 3D", "贴图", "pbr"]
 ---
 
 3D Job 提交到 `POST /v1/3d/generations`，报价用 `POST /v1/3d/quotes`。3D 遵循与图片、视频相同的[生命周期](/zh/docs/concepts/task-lifecycle)、[计费](/zh/docs/concepts/billing)、[路由](/zh/docs/concepts/routing)和 [Webhook](/zh/docs/production/webhooks) 规则。每个 Job 交付一个 glb 格式的模型。

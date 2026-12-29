@@ -1,6 +1,9 @@
 ---
 title: Job lifecycle
 description: Job states, polling, cancellation, unknown outcomes, and how long results are kept.
+search:
+  boost: 2.1
+  keywords: ["async", "job", "status", "polling", "cancel", "timeout", "retention", "queued", "running", "delivering", "succeeded", "failed"]
 ---
 
 Every generation request creates one **Job**. The Job keeps the same ID from submission to its final result, even when Yir tries more than one provider channel behind the scenes.

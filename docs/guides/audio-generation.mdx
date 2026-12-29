@@ -1,6 +1,9 @@
 ---
 title: Audio generation
 description: Generate songs, instrumentals, sound effects, and text-to-speech with the Yir Standard API.
+search:
+  boost: 2.3
+  keywords: ["music generation", "tts", "text to speech", "speech", "voice", "voiceover", "voice cloning", "sound effects", "sfx", "song", "instrumental", "audio"]
 ---
 
 Submit audio Jobs (music, sound effects, and text-to-speech) to `POST /v1/audio/generations` and quote them with `POST /v1/audio/quotes`. The legacy names `/v1/music/generations` and `/v1/music/quotes` remain permanently available with identical behavior. Audio Jobs follow the same [lifecycle](/docs/concepts/task-lifecycle), [billing](/docs/concepts/billing), [routing](/docs/concepts/routing), and [Webhooks](/docs/production/webhooks) as images and videos.

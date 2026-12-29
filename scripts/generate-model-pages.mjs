@@ -328,6 +328,108 @@ function exampleRequest(model, view, mode) {
 /** Ends a contract description with sentence punctuation so it reads after the lead-in. */
 const sentence = (text, lang) => /[.。!！?？]$/.test(text) ? text : `${text}${lang === 'zh' ? '。' : '.'}`
 
+const OPERATION_KEYWORDS = {
+  en: {
+    generate_image: ['image generation', 'text to image'],
+    generate_video: ['video generation', 'text to video'],
+    generate_music: ['music generation', 'ai music', 'song'],
+    generate_sound_effect: ['sound effects', 'sfx'],
+    generate_speech: ['text to speech', 'tts', 'speech', 'voiceover'],
+    generate_3d: ['3d generation', '3d model', 'glb'],
+  },
+  zh: {
+    generate_image: ['图片生成', '生图', '文生图'],
+    generate_video: ['视频生成', '文生视频'],
+    generate_music: ['音乐生成', '音频生成', '歌曲'],
+    generate_sound_effect: ['音效', '声音效果'],
+    generate_speech: ['文字转语音', '语音合成', '配音', 'tts'],
+    generate_3d: ['3D 生成', '3D 模型', '建模', 'glb'],
+  },
+}
+
+const CREATOR_KEYWORDS = {
+  en: {
+    alibaba: ['tongyi', 'wanx'],
+    bytedance: ['doubao', 'dreamina'],
+    klingai: ['kuaishou'],
+    midjourney: ['mj'],
+    minimax: ['hailuo'],
+    spacexai: ['xai', 'grok'],
+    tencent: ['hunyuan'],
+    topaz: ['upscale', 'upscaler', 'super resolution'],
+  },
+  zh: {
+    alibaba: ['阿里', '阿里云'],
+    bytedance: ['字节', '字节跳动'],
+    google: ['谷歌'],
+    heygen: ['数字人', '口播'],
+    klingai: ['可灵', '快手'],
+    meituan: ['美团', '龙猫'],
+    microsoft: ['微软'],
+    midjourney: ['mj'],
+    spacexai: ['xai', 'grok'],
+    tencent: ['腾讯', '混元'],
+    topaz: ['超分', '放大', '高清修复'],
+  },
+}
+
+function modelSearchKeywords(model, lang) {
+  const [creator] = model.id.split('/')
+  const lowerId = model.id.toLowerCase()
+  const keywords = new Set([model.id, ...(model.aliases ?? [])])
+  if (CREATORS[creator]) keywords.add(CREATORS[creator])
+  for (const kw of CREATOR_KEYWORDS[lang][creator] ?? []) keywords.add(kw)
+
+  if (lang === 'zh') {
+    if (lowerId.startsWith('bytedance/seedance') || lowerId.startsWith('bytedance/seedream')) {
+      keywords.add('即梦')
+      keywords.add('豆包')
+    }
+    if (lowerId.startsWith('alibaba/wan') || lowerId.startsWith('alibaba/happywan')) {
+      keywords.add('万相')
+      keywords.add('通义万相')
+    }
+    if (lowerId.startsWith('alibaba/qwen')) {
+      keywords.add('通义')
+      keywords.add('通义千问')
+    }
+    if (lowerId.startsWith('minimax/hailuo')) keywords.add('海螺')
+    if (lowerId.startsWith('google/nano-banana')) keywords.add('香蕉')
+    if (lowerId.includes('upscaler')) {
+      keywords.add('超分')
+      keywords.add('放大')
+      keywords.add('高清修复')
+    }
+    if (lowerId.includes('avatar') || lowerId.includes('omnihuman')) {
+      keywords.add('数字人')
+      keywords.add('对口型')
+    }
+  } else {
+    if (lowerId.startsWith('bytedance/seedance') || lowerId.startsWith('bytedance/seedream')) {
+      keywords.add('jimeng')
+    }
+    if (lowerId.includes('upscaler')) {
+      keywords.add('upscale')
+      keywords.add('super resolution')
+    }
+    if (lowerId.includes('avatar') || lowerId.includes('omnihuman')) {
+      keywords.add('avatar')
+      keywords.add('lip sync')
+    }
+  }
+
+  for (const op of model.operations) {
+    for (const kw of OPERATION_KEYWORDS[lang][op.operation] ?? []) keywords.add(kw)
+    if (op.operation === 'generate_image' && (op.input_modes.includes('image') || op.input_modes.includes('reference'))) {
+      keywords.add(lang === 'zh' ? '图生图' : 'image to image')
+    }
+    if (op.operation === 'generate_video' && (op.input_modes.includes('image') || op.input_modes.includes('reference'))) {
+      keywords.add(lang === 'zh' ? '图生视频' : 'image to video')
+    }
+  }
+  return [...keywords]
+}
+
 export function renderPage(model, lang, notesFile) {
   const retired = model.lifecycle?.retired_at && Date.parse(model.lifecycle.retired_at) <= Date.now()
   const t = TEXT[lang]
@@ -342,11 +444,18 @@ export function renderPage(model, lang, notesFile) {
     ...(genjutsu ? [`  label: ${JSON.stringify(GENJUTSU_OPERATIONS[genjutsu.slug][lang])}`] : []),
     ...(retired ? ['  hidden: true'] : []),
   ]
+  const searchKeywords = modelSearchKeywords(model, lang)
+  const searchLines = [
+    'search:',
+    `  keywords: [${searchKeywords.map(item => JSON.stringify(item)).join(', ')}]`,
+    ...(retired ? ['  boost: 0.35'] : []),
+  ]
   const lines = [
     '---',
     `title: ${JSON.stringify(title)}`,
     `description: ${JSON.stringify(text.description)}`,
     ...(sidebarLines.length ? ['sidebar:', ...sidebarLines] : []),
+    ...searchLines,
     'seo:',
     `  title: ${JSON.stringify(t.seoTitle(title))}`,
     `  description: ${JSON.stringify(t.seoDescription(title, requestModel, sentence(text.description, lang)))}`,

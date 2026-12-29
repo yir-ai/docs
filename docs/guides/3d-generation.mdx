@@ -1,6 +1,9 @@
 ---
 title: 3D generation
 description: Generate glb 3D models from text, one image or several views with the Yir Standard API.
+search:
+  boost: 2.1
+  keywords: ["3d model", "glb", "mesh", "pbr", "multiview", "text to 3d", "image to 3d"]
 ---
 
 Submit 3D Jobs to `POST /v1/3d/generations` and quote them with `POST /v1/3d/quotes`. 3D Jobs follow the same [lifecycle](/docs/concepts/task-lifecycle), [billing](/docs/concepts/billing), [routing](/docs/concepts/routing), and [Webhooks](/docs/production/webhooks) as images and videos. Each Job delivers one model as a glb file.

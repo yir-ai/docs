@@ -5,6 +5,7 @@ import path from 'node:path'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { fileURLToPath } from 'node:url'
+import { buildSearchIndex, searchIndex as querySearchIndex } from './search-engine.mjs'
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
 const docsRoot = path.resolve(scriptDirectory, '..')
@@ -187,6 +188,18 @@ test(
         'utf8',
       ),
     )
+    const searchIndexEn = JSON.parse(
+      await readFile(
+        path.join(blumeRoot, 'dist', 'docs', 'blume-search-en.json'),
+        'utf8',
+      ),
+    )
+    const searchIndexZh = JSON.parse(
+      await readFile(
+        path.join(blumeRoot, 'dist', 'docs', 'blume-search-zh.json'),
+        'utf8',
+      ),
+    )
     const agentReadability = JSON.parse(
       await readFile(
         path.join(blumeRoot, 'dist', 'docs', 'agent-readability.json'),
@@ -219,20 +232,18 @@ test(
     const astroEntries = await (await import('node:fs/promises')).readdir(
       path.join(blumeRoot, 'dist', 'docs', '_astro'),
     )
-    const searchClientFile = astroEntries.find((entry) =>
-      /^search-client\..+\.js$/u.test(entry),
+    const siteSearchAssets = await Promise.all(
+      astroEntries
+        .filter((entry) => entry.endsWith('.js'))
+        .map(async (entry) => ({
+          entry,
+          content: await readFile(path.join(blumeRoot, 'dist', 'docs', '_astro', entry), 'utf8'),
+        })),
     )
-    assert.ok(searchClientFile, 'built search client asset is missing')
-    const searchClient = await readFile(
-      path.join(
-        blumeRoot,
-        'dist',
-        'docs',
-        '_astro',
-        searchClientFile,
-      ),
-      'utf8',
+    const siteSearchAsset = siteSearchAssets.find(({ content }) =>
+      content.includes('/docs/blume-search-'),
     )
+    assert.ok(siteSearchAsset, 'built SiteSearch client asset is missing')
 
     for (const [html, language, pagePath] of [
       [englishGuide, 'en', '/docs/production/checklist'],
@@ -349,7 +360,66 @@ test(
     assert.doesNotMatch(chineseGuide, /href="(?:https:\/\/yir\.ai)?\/docs\/zh\//)
     assert.match(englishGuide, /href="https:\/\/github\.com\/yir-ai\/docs\/edit\/main\/docs\/production\/checklist\.mdx"/)
     assert.match(chineseGuide, /href="https:\/\/github\.com\/yir-ai\/docs\/edit\/main\/docs\/zh\/production\/checklist\.mdx"/)
-    assert.match(searchClient, /`\/docs\/`,`blume-search\.json`/)
+    assert.equal(searchIndexEn.length + searchIndexZh.length, searchIndex.length)
+    assert.ok(searchIndexEn.every((page) => page.locale === 'en'))
+    assert.ok(searchIndexZh.every((page) => page.locale === 'zh'))
+    assert.match(siteSearchAsset.content, /\/docs\/blume-search-/)
+
+    // End-to-end golden search quality checks on the real built index.
+    const liveSearch = buildSearchIndex(searchIndex)
+    const goldenQueries = [
+      ['zh', 'alibaba/wan-2.6', '/zh/docs/models/alibaba/wan-2-6'],
+      ['zh', 'klingai/kling-3.0', '/zh/docs/models/klingai/kling-3-0'],
+      ['zh', 'openai/gpt-image-2', '/zh/docs/models/openai/gpt-image-2'],
+      ['zh', 'bfl/flux-2-pro', '/zh/docs/models/bfl/flux-2-pro'],
+      ['zh', 'GPT Image 2', '/zh/docs/models/openai/gpt-image-2'],
+      ['zh', 'ElevenLabs Eleven v3', '/zh/docs/models/elevenlabs/eleven-v3'],
+      ['zh', 'ElevenLabs Eleven v4', '/zh/docs/models/elevenlabs/eleven-v4'],
+      ['zh', '控制台', '/zh/docs/console'],
+      ['zh', '鉴权', '/zh/docs/getting-started/authentication'],
+      ['zh', '怎么计费', '/zh/docs/concepts/billing'],
+      ['zh', '价格', '/zh/docs/concepts/billing'],
+      ['zh', '限流', '/zh/docs/production/error-codes'],
+      ['zh', '429', '/zh/docs/production/error-codes'],
+      ['zh', 'YIR_RATE_LIMITED', '/zh/docs/production/error-codes'],
+      ['zh', 'YIR_WEBHOOK_SECRET', '/zh/docs/production/webhooks'],
+      ['zh', 'tts', '/zh/docs/guides/audio-generation'],
+      ['zh', '配音', '/zh/docs/guides/audio-generation'],
+      ['en', 'Get a file', '/docs/reference/files/get-file'],
+      ['en', 'seedance 2.0', '/docs/models/bytedance/seedance-2-0'],
+      ['en', 'openai/gpt-image-2', '/docs/models/openai/gpt-image-2'],
+      ['en', 'YIR_WEBHOOK_SECRET', '/docs/production/webhooks'],
+      ['en', 'createYirAIProvider', '/docs/integrations/vercel-ai-sdk'],
+      ['en', 'rate_limited', '/docs/production/error-codes'],
+      ['en', 'insufficient_balance', '/docs/production/error-codes'],
+      ['en', 'webhok', '/docs/production/webhooks'],
+      ['en', 'biling', '/docs/concepts/billing'],
+      ['en', 'newapi', '/docs/integrations/openai-compatibility'],
+      ['en', 'kling3', '/docs/models/klingai/kling-3-0'],
+    ]
+    for (const [locale, query, expectedUrl] of goldenQueries) {
+      const res = querySearchIndex(liveSearch, query, { locale })
+      assert.equal(
+        res.hits[0]?.url,
+        expectedUrl,
+        `[${locale}] "${query}" expected #1 ${expectedUrl}, got ${res.hits.slice(0, 3).map((h) => h.url).join(', ')}`,
+      )
+    }
+    // Chinese colloquial brand queries hit the right creator's models.
+    assert.match(querySearchIndex(liveSearch, '即梦', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/bytedance\//)
+    assert.match(querySearchIndex(liveSearch, '可灵', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/klingai\//)
+    assert.match(querySearchIndex(liveSearch, '万相', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/alibaba\//)
+    assert.match(querySearchIndex(liveSearch, '海螺', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/minimax\//)
+    assert.match(querySearchIndex(liveSearch, '混元', { locale: 'zh' }).hits[0]?.url ?? '', /^\/zh\/docs\/models\/tencent\//)
+    // Cross-locale fallback: Chinese query on English page surfaces Chinese results.
+    const crossLocale = querySearchIndex(liveSearch, '快速上手', { locale: 'en' })
+    assert.equal(crossLocale.fallbackLocale, 'zh')
+    assert.equal(crossLocale.hits[0]?.url, '/zh/docs/getting-started/quickstart')
+    // Retired model pages remain searchable when explicitly queried, below active pages.
+    assert.equal(
+      querySearchIndex(liveSearch, 'openai/gpt-image-1', { locale: 'en' }).hits[0]?.url,
+      '/docs/models/openai/gpt-image-1',
+    )
     assert.equal(agentReadability.artifacts.api, undefined)
     assert.equal(agentReadability.artifacts.aiCatalog, undefined)
     assert.equal(

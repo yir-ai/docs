@@ -1,6 +1,9 @@
 ---
 title: 音频生成
 description: 使用 Yir Standard API 生成歌曲、纯音乐、音效和文字转语音。
+search:
+  boost: 2.3
+  keywords: ["音乐生成", "歌曲", "纯音乐", "音效", "文字转语音", "语音合成", "语音", "配音", "音色", "声音克隆", "tts", "音频"]
 ---
 
 音频 Job（音乐、音效与文字转语音）提交到 `POST /v1/audio/generations`，报价用 `POST /v1/audio/quotes`。`/v1/music/generations` 与 `/v1/music/quotes` 是这组接口的旧名，永久可用，行为完全相同。音频遵循与图片、视频相同的[生命周期](/zh/docs/concepts/task-lifecycle)、[计费](/zh/docs/concepts/billing)、[路由](/zh/docs/concepts/routing)和 [Webhook](/zh/docs/production/webhooks) 规则。

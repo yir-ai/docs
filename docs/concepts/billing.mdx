@@ -1,6 +1,9 @@
 ---
 title: Quotes and billing
 description: Read request price estimates, cap a Job's total charge with max_cost, and understand how Jobs are charged.
+search:
+  boost: 2.6
+  keywords: ["pricing", "price", "cost", "charge", "top up", "recharge", "wallet", "balance", "refund", "invoice", "max_cost", "bonus", "auto top-up"]
 ---
 
 Yir passes each channel's actual bill through to you. Every attempt the channel actually billed is charged at its upstream cost after your discount, whether it succeeded, failed, or was followed by a fallback; attempts the channel never billed cost nothing, and Yir absorbs its own delivery failures and outcome timeouts. Yir does not reserve or freeze balance. Before submitting, you can ask for a quote to see an estimate.

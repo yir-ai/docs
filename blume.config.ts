@@ -189,6 +189,12 @@ export default defineConfig({
   analytics: [script({ content: crispChat }), script({ content: rybbitPageviews })],
   feedback: false,
   export: false,
+  search: {
+    indexing: {
+      includeCodeBlocks: true,
+      includeHiddenPages: true,
+    },
+  },
   ai: {
     assistant: { enabled: false },
     openInChat: false,

@@ -1,6 +1,9 @@
 ---
 title: Differences from official APIs
 description: How Yir's model parameters map to each provider's own API, which official options are unavailable, and what differs per model when migrating.
+search:
+  boost: 1.9
+  keywords: ["differences", "official api", "compatibility", "migration", "parameter mapping"]
 ---
 
 Yir exposes every model through one request shape so that a request can be quoted reliably and moved between channels. That means some parameters are named or structured differently from the model maker's own API, some official options are not available, and a few models accept only part of the official value range. This page lists those differences. When you migrate code written for a provider's API, check it against this page and the model's contract.

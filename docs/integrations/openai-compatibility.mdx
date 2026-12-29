@@ -1,6 +1,9 @@
 ---
 title: OpenAI compatibility and new-api
 description: Call Yir with the OpenAI Images and Sora Videos protocols; new-api needs only one OpenAI channel.
+search:
+  boost: 2.3
+  keywords: ["openai sdk", "new-api", "newapi", "one-api", "oneapi", "sora", "dall-e", "base_url", "migration", "compatible"]
 ---
 
 Yir serves OpenAI Images and Sora `/v1/videos` compatible endpoints at `https://gateway.yir.ai/openai`. Systems already built on the OpenAI protocol only need a new Base URL and key. In new-api (verified on v0.13.x and the v1.0 RC), add one channel of type OpenAI; no plugin or code change is needed.
