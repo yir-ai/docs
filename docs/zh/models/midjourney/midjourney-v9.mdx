@@ -1,0 +1,89 @@
+---
+title: "Midjourney V9"
+description: "Midjourney V9 每次生成四张候选图，支持 2K，quality=high 开启 Thinking 模式。Yir 通过第三方渠道非官方接入"
+seo:
+  title: "Midjourney V9 API 文档：参数与调用示例"
+  description: "Midjourney V9 API 文档：模型 ID midjourney/midjourney-v9、输入模式、参数取值与默认值，附请求示例。Midjourney V9 每次生成四张候选图，支持 2K，quality=high 开启 Thinking 模式。Yir 通过第三方渠道非官方接入。"
+---
+
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/midjourney/midjourney-v9.mdx */}
+
+| 模型 ID | 别名 | 接口 |
+| --- | --- | --- |
+| `midjourney/midjourney-v9` | `midjourney-v9` | [图片生成](/zh/docs/guides/image-generation) |
+
+## 输入模式
+
+| 模式 | 参考数量 | 参考角色 |
+| --- | --- | --- |
+| `text` 纯文本 | — | — |
+| `image` 图片输入 | 1–4 | `reference_image` |
+
+提示词上限：3000 个字符，超出时返回 400。
+
+## 参数
+
+| 参数 | 说明 | 取值 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `resolution` | 分辨率：输出内容的分辨率。 | `1K`、`2K` | `1K` | 否 |
+| `aspect_ratio` | 画幅：输出内容的宽高比。 | `1:1`、`4:3`、`3:4`、`3:2`、`2:3`、`16:9`、`9:16` | `1:1` | 否 |
+| `seed` | 随机种子：可选随机种子；不同渠道使用相同种子不保证结果完全一致。 | `0`–`4294967295` | 不设置 | 否 |
+| `stylize` | 风格化：Midjourney `--stylize`：默认审美的强度，0 到 1000，默认 100。 | `0`–`1000` | 不设置 | 否 |
+| `chaos` | 多样性：Midjourney `--chaos`：四张图之间的差异程度，0 到 100，默认 0。 | `0`–`100` | 不设置 | 否 |
+| `weird` | 怪异度：Midjourney `--weird`：偏离常规的古怪程度，0 到 3000，默认 0。 | `0`–`3000` | 不设置 | 否 |
+| `raw` | 原始模式：Midjourney `--raw`：关闭默认审美，更贴近提示词字面。 | `false`、`true` | 不设置 | 否 |
+| `tile` | 无缝拼贴：Midjourney `--tile`：生成可无缝重复的图案。 | `false`、`true` | 不设置 | 否 |
+| `negative_prompt` | 排除内容：Midjourney `--no`：不希望出现的内容，逗号分隔，最多 500 字符，不能包含 -- 参数。 | string | 不设置 | 否 |
+| `style_reference` | 风格参考：Midjourney `--sref` 风格码：1 到 4 个数字码，用空格分隔；不接受图片网址。 | string | 不设置 | 否 |
+| `style_weight` | 风格权重：Midjourney `--sw`：风格参考的强度，0 到 1000，默认 100；需要同时传 style_reference。 | `0`–`1000` | 不设置 | 否 |
+| `image_weight` | 图片权重：Midjourney `--iw`：参考图（图片提示）对结果的影响强度，0 到 3，可带小数，默认 1；只在带参考图时可用。 | `0`–`3` | 不设置 | 否 |
+| `quality` | 质量：图片生成质量档位。 | `medium`、`high` | `medium` | 否 |
+| `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `4` | `4` | 否 |
+
+## 示例
+
+`text` 输入：
+
+```json
+{
+  "model": "midjourney/midjourney-v9",
+  "input": {
+    "type": "text",
+    "prompt": "A watercolor fox reading a map in a pine forest"
+  },
+  "parameters": {
+    "resolution": "1K",
+    "aspect_ratio": "1:1",
+    "quality": "medium",
+    "n": 4
+  }
+}
+```
+
+`image` 输入：
+
+```json
+{
+  "model": "midjourney/midjourney-v9",
+  "input": {
+    "type": "image",
+    "prompt": "A watercolor fox reading a map in a pine forest",
+    "references": [
+      {
+        "role": "reference_image",
+        "file_id": "file_..."
+      }
+    ]
+  },
+  "parameters": {
+    "resolution": "1K",
+    "aspect_ratio": "1:1",
+    "quality": "medium",
+    "n": 4
+  }
+}
+```
+
+完整合同以 `GET /v1/models/midjourney/midjourney-v9?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
+
+<include>/zh/models/_notes/midjourney/midjourney-v9.mdx</include>

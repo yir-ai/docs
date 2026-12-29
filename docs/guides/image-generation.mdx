@@ -16,7 +16,7 @@ Submit image Jobs to `POST /v1/images/generations`. The request shape is the sam
 | `routing` | No | Channel preference, allowlist, variants, and fallback. See [routing](/docs/concepts/routing). |
 | `webhook_url` | No | HTTPS URL that receives the terminal Job. See [Webhooks](/docs/production/webhooks). |
 
-Most models produce one image per request (`n` is `1`); [Midjourney V8.2](/docs/models/midjourney/midjourney-v8-2) always returns four (`n` is `4`). Each model page lists its allowed `n`. To generate more images, submit several Jobs, each with its own idempotency key.
+Most models produce one image per request (`n` is `1`). [Midjourney V8.2](/docs/models/midjourney/midjourney-v8-2) and [Midjourney V9](/docs/models/midjourney/midjourney-v9) always return four (`n` is `4`). Each model page lists its allowed `n`. To generate more images, submit several Jobs, each with its own idempotency key.
 
 ## Text to image
 
