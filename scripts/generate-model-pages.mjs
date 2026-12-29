@@ -287,11 +287,15 @@ export function renderPage(model, lang, notesFile) {
   const requestModel = model.id
   const views = operationViews(model)
   const aliases = model.aliases ?? []
+  const sidebarLines = [
+    ...(genjutsu ? [`  label: ${JSON.stringify(GENJUTSU_OPERATIONS[genjutsu.slug][lang])}`] : []),
+    ...(retired ? ['  hidden: true'] : []),
+  ]
   const lines = [
     '---',
     `title: ${JSON.stringify(title)}`,
     `description: ${JSON.stringify(text.description)}`,
-    ...(genjutsu ? ['sidebar:', `  label: ${JSON.stringify(GENJUTSU_OPERATIONS[genjutsu.slug][lang])}`] : []),
+    ...(sidebarLines.length ? ['sidebar:', ...sidebarLines] : []),
     'seo:',
     `  title: ${JSON.stringify(t.seoTitle(title))}`,
     `  description: ${JSON.stringify(t.seoDescription(title, requestModel, sentence(text.description, lang)))}`,
@@ -375,7 +379,7 @@ export function renderPage(model, lang, notesFile) {
   return lines.join('\n')
 }
 
-// Monochrome creator mark (lobehub/icons, MIT, including LongCat, PrunaAI, TencentCloud, TopazLabs, Meshy and Tripo; Ideogram official symbol; Hyper3D traced from official mark; ElevenLabs and Suno from simple-icons, CC0; Prodia, Midjourney, Hitem3D and NanoAPI drawn to match), inlined so
+// Monochrome creator mark (lobehub/icons, MIT, including LongCat, PrunaAI, TencentCloud, TopazLabs, Meshy and Tripo; Ideogram and Higgsfield official symbols; HeyGen and Hyper3D traced from official marks; ElevenLabs and Suno from simple-icons, CC0; Prodia, Midjourney, Hitem3D and NanoAPI drawn to match), inlined so
 // it follows the sidebar text color in both themes. Same marks as yir-web.
 function creatorIcon(creator) {
   const paths = creatorMarks[creator]

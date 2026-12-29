@@ -33,6 +33,7 @@ test('derives stable page paths from model IDs', () => {
 test('retirement retains the contract and replaces runnable examples with migration guidance', () => {
   const retired = { ...model, lifecycle: { retired_at: '2020-01-01T00:00:00Z', reason: 'retired' } }
   const page = renderPage(retired, 'en', null)
+  assert.match(page, /sidebar:\n  hidden: true/)
   assert.match(page, /Retired/)
   assert.match(page, /original idempotency key|original key/)
   assert.match(page, /## Parameters/)
