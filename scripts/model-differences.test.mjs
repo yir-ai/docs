@@ -50,7 +50,9 @@ check('nano-banana-3 background auto/opaque/transparent, default auto', def(nb3,
 check('nano-banana-3 edit takes 14 images, one mask and one video', sameSet(C(nb3, 'image')?.allowed_reference_roles, ['reference_image', 'mask', 'reference_video']) && C(nb3, 'image')?.reference_counts_by_role?.mask?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_video?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_image?.maximum === 14, C(nb3, 'image'))
 const nbp = 'google/nano-banana-pro'
 check('nano-banana-pro no web_search', !P(nbp, 'web_search'), !!P(nbp, 'web_search'))
-check('nano-banana-pro 10 ratios + auto', vals(nbp, 'aspect_ratio').length === 11 && vals(nbp, 'aspect_ratio').includes('auto'), vals(nbp, 'aspect_ratio'))
+check('nano-banana-pro 14 ratios + auto', sameSet(vals(nbp, 'aspect_ratio'), [
+  'auto', '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '4:1', '1:4', '8:1', '1:8',
+]), vals(nbp, 'aspect_ratio'))
 for (const v of ['google/veo-3.1-generate-001', 'google/veo-3.1-fast-generate-001']) {
   check(`${v} image mode first_frame plus optional last_frame`, sameSet(C(v, 'image')?.allowed_reference_roles, ['first_frame', 'last_frame']), C(v, 'image')?.allowed_reference_roles)
 }
