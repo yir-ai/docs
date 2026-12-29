@@ -1,3 +1,5 @@
+For a start and end frame, set `input.type` to `image` and pass one `first_frame` and one `last_frame`. Omit `resolution` and `generate_audio` for silent 1080p video. This combination works on APIMart, fal and the official channel. With only a start frame, the default remains 720p without audio.
+
 Motion Control is priced by the measured length of the reference video, rounded to whole seconds by channel rules (down on APIMart, up on KIE, to the nearest second on fal); upload it and pass its `file_id` to get a quoted amount.
 
 Complex or fast motion and shot changes can make Kling Motion Control output shorter than the reference video, and consumed charges are not guaranteed to be refunded, subject to channel billing rules.

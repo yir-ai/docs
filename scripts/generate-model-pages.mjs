@@ -73,6 +73,8 @@ const TEXT = {
     promptLimit: (limit, modes) => `Prompt limit: ${limit.toLocaleString('en-US')} characters${modes ? ` (${modes})` : ''}; longer prompts are rejected with 400.`,
     inputModes: 'Input modes', mode: 'Mode', references: 'References', roles: 'Reference roles',
     modeNames: { text: 'Text only', image: 'Image input', reference: 'Reference media', multiview: 'Multi-view images', upscale: 'Upscale (no prompt)' },
+    maxClip: s => `up to ${s} s each`,
+    maxWithMultiple: s => `with multiple clips, output up to ${s} s`,
     none: '—', atLeastOne: list => `At least one ${list}`, maxDuration: (role, s) => `With \`${role}\`: up to ${s} s`,
     parameters: 'Parameters', param: 'Parameter', desc: 'Description', values: 'Values', def: 'Default', req: 'Required',
     yes: 'Yes', no: 'No', notSet: 'Not set', range: (a, b) => `${a} to ${b}`, onlyIn: m => `Only in ${m}.`,
@@ -105,6 +107,8 @@ const TEXT = {
     promptLimit: (limit, modes) => `提示词上限：${limit} 个字符${modes ? `（${modes}）` : ''}，超出时返回 400。`,
     inputModes: '输入模式', mode: '模式', references: '参考数量', roles: '参考角色',
     modeNames: { text: '纯文本', image: '图片输入', reference: '参考素材', multiview: '多视角图片', upscale: '超分（不收提示词）' },
+    maxClip: s => `每段最长 ${s} 秒`,
+    maxWithMultiple: s => `多段时输出最长 ${s} 秒`,
     none: '—', atLeastOne: list => `至少包含 ${list} 之一`, maxDuration: (role, s) => `带 \`${role}\` 时最长 ${s} 秒`,
     parameters: '参数', param: '参数', desc: '说明', values: '取值', def: '默认值', req: '必填',
     yes: '是', no: '否', notSet: '不设置', range: (a, b) => `${a}–${b}`, onlyIn: m => `仅 ${m} 模式。`,
@@ -188,7 +192,10 @@ function roleCell(constraint, t) {
     for (const [role, count] of Object.entries(constraint.reference_counts_by_role)) {
       // A role capped at 0 next to subject_references is only accepted inside a subject (e.g. a subject's voice).
       const amount = count.maximum === 0 && constraint.subject_references ? t.subjectOnly : count.minimum === count.maximum ? count.maximum : t.range(count.minimum, count.maximum)
-      lines.push(`\`${role}\` ${amount}`)
+      const limits = [`\`${role}\` ${amount}`]
+      if (count.max_input_seconds) limits.push(t.maxClip(count.max_input_seconds))
+      if (count.max_duration_with_multiple) limits.push(t.maxWithMultiple(count.max_duration_with_multiple))
+      lines.push(limits.join(t.sep))
     }
   } else if (constraint.allowed_reference_roles?.length) {
     lines.push(constraint.allowed_reference_roles.map(role => `\`${role}\``).join(t.sep))

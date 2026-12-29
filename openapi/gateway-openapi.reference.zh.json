@@ -2397,7 +2397,7 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 600,
-                  "description": "URL 参考视频或参考音频的时长，单位为秒，最多三位小数。支持 Wan 3.0 和 HappyWan（均含 Prime）、Seedance 2.0（含 Fast 和 Mini）、2.5 和 2.6（均含 Flash）、Muse Video 2.0、MiniMax H3（含 Max、Lite 和 Highspeed）。使用 file_id 时请省略。报价时不会下载 URL。请为每段参与计价的 URL 声明时长，以便支持估价的渠道计算费用。提交后使用导入素材的实测时长。"
+                  "description": "URL 参考视频或参考音频的时长，单位为秒，最多三位小数。支持 Wan 3.0 和 HappyWan（均含 Prime）、Seedance 2.0（含 Fast 和 Mini）、2.5 和 2.6（均含 Flash）、Muse Video 2.0、MiniMax H3（含 Max、Lite 和 Highspeed）。Gemini Omni 1.2 Flash 也接受此字段，用于校验每段参考视频不超过 3 秒，不影响估价。使用 file_id 时请省略。报价时不会下载 URL。请为每段参与计价的 URL 声明时长，以便支持估价的渠道计算费用。提交后使用导入素材的实测时长。"
                 }
               },
               "oneOf": [
@@ -5590,6 +5590,14 @@
               ]
             }
           },
+          "first_last_frame_resolution": {
+            "type": "string",
+            "description": "同时提供 first_frame 和 last_frame 时唯一支持的分辨率。此时省略 resolution 也会使用该值。"
+          },
+          "first_last_frame_silent_only": {
+            "type": "boolean",
+            "description": "为 true 时，同时传入首尾帧只能生成无声视频。请省略 generate_audio 或设为 false。"
+          },
           "max_duration_by_reference_role": {
             "type": "object",
             "description": "存在该角色的参考输入时，生成视频的最大时长（秒）；不是输入媒体的时长。",
@@ -5615,6 +5623,16 @@
                 "maximum": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "max_input_seconds": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "此角色下每段输入素材的最长时长，单位为秒。"
+                },
+                "max_duration_with_multiple": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "提供多份此角色的参考素材时，输出的最长时长，单位为秒。"
                 }
               }
             }

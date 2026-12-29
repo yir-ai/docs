@@ -163,7 +163,11 @@ check('flux-pro-1.1 text only', eq(modes('bfl/flux-pro-1.1'), ['text']), modes('
 check('flux-pro-1.1-ultra 5 ratios default 1:1, has 2K', vals('bfl/flux-pro-1.1-ultra', 'aspect_ratio').length === 5 && def('bfl/flux-pro-1.1-ultra', 'aspect_ratio') === '1:1' && vals('bfl/flux-pro-1.1-ultra', 'resolution').includes('2K'), [vals('bfl/flux-pro-1.1-ultra', 'aspect_ratio'), vals('bfl/flux-pro-1.1-ultra', 'resolution')])
 check('prodia 1K with 5 ratios', sameSet(vals('prodia/flux-fast-schnell', 'resolution'), ['1K']) && sameSet(vals('prodia/flux-fast-schnell', 'aspect_ratio'), ['1:1', '4:3', '3:4', '16:9', '9:16']), [vals('prodia/flux-fast-schnell', 'resolution'), vals('prodia/flux-fast-schnell', 'aspect_ratio')])
 // Kling / MiniMax
-check('kling-2.6 first-frame image mode, aspect auto', sameSet(C('klingai/kling-2.6', 'image')?.allowed_reference_roles, ['first_frame']) && sameSet(vals('klingai/kling-2.6', 'aspect_ratio', 'image'), ['auto']), [C('klingai/kling-2.6', 'image'), vals('klingai/kling-2.6', 'aspect_ratio', 'image')])
+const kling26 = C('klingai/kling-2.6', 'image')
+check('kling-2.6 optional last frame, silent 1080p only with the pair', kling26?.first_last_frame_resolution === '1080p' &&
+  kling26.first_last_frame_silent_only === true && kling26.reference_counts_by_role?.first_frame?.minimum === 1 &&
+  kling26.reference_counts_by_role?.last_frame?.minimum === 0 && kling26.reference_counts_by_role?.last_frame?.maximum === 1, kling26)
+check('kling-2.6 frame roles, aspect auto', sameSet(kling26?.allowed_reference_roles, ['first_frame', 'last_frame']) && sameSet(vals('klingai/kling-2.6', 'aspect_ratio', 'image'), ['auto']), [C('klingai/kling-2.6', 'image'), vals('klingai/kling-2.6', 'aspect_ratio', 'image')])
 check('kling-2.6 generate_audio default false', def('klingai/kling-2.6', 'generate_audio') === false && vals('klingai/kling-2.6', 'generate_audio')?.includes(true), [vals('klingai/kling-2.6', 'generate_audio'), def('klingai/kling-2.6', 'generate_audio')])
 check('kling-3.0 duration 3..15', P('klingai/kling-3.0', 'duration')?.minimum === 3 && P('klingai/kling-3.0', 'duration')?.maximum === 15, P('klingai/kling-3.0', 'duration'))
 check('minimax-h3 defaults 768P / 6s', def('minimax/minimax-h3', 'resolution') === '768P' && def('minimax/minimax-h3', 'duration') === 6, [def('minimax/minimax-h3', 'resolution'), def('minimax/minimax-h3', 'duration')])

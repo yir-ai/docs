@@ -172,7 +172,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 
 | Model | Parameter or feature | Official API | Yir |
 | --- | --- | --- | --- |
-| `klingai/kling-2.6` | Image to video, native audio | Available. | First-frame image to video (`aspect_ratio: "auto"`). `generate_audio` defaults to `false`; audio requires `1080p`, because Kling's 720p `std` tier has no audio. Use Kling 3.0 for first and last frames. |
+| `klingai/kling-2.6` | Image to video, native audio | Available. | Use `aspect_ratio: "auto"`. With just `first_frame`, audio is off by default and requires `1080p`. Adding `last_frame` requires silent `1080p` output. Omit `resolution` and `generate_audio` to use those settings. |
 | `klingai/kling-2.6` | Voices | Available. | Not available. |
 | `klingai/kling-2.6`, `klingai/kling-3.0` | Motion control `character_orientation`, original audio | Choose `image` or `video`; keeps the reference video's sound by default. | Orientation is fixed to the video; keeping the original sound is not offered. |
 | `klingai/kling-3.0` | `multi_shot`, elements, voices | Available. | Not available. |

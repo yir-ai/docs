@@ -174,7 +174,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 
 | 模型 | 参数或功能 | 官方 API | Yir |
 | --- | --- | --- | --- |
-| `klingai/kling-2.6` | 图生视频、原生音频 | 支持。 | 支持首帧图生视频（`aspect_ratio: "auto"`）。`generate_audio` 默认 `false`；音频须用 `1080p`，因为可灵 720p 的 `std` 档没有音频。首尾帧请用 Kling 3.0。 |
+| `klingai/kling-2.6` | 图生视频、原生音频 | 支持。 | 宽高比为 `auto`。只传 `first_frame` 时默认无声，开启音频须用 `1080p`。同时传 `last_frame` 时只支持 `1080p` 无声视频，省略 `resolution` 和 `generate_audio` 即可。 |
 | `klingai/kling-2.6` | 音色 | 支持。 | 不可用。 |
 | `klingai/kling-2.6`、`klingai/kling-3.0` | 动作控制的 `character_orientation`、保留原声 | 可选 `image` 或 `video`；默认保留参考视频的声音。 | 朝向固定跟随视频；不提供保留原声。 |
 | `klingai/kling-3.0` | `multi_shot`、主体元素、音色 | 支持。 | 不可用。 |
