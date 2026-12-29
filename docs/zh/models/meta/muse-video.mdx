@@ -12,6 +12,8 @@ seo:
 | --- | --- | --- |
 | `meta/muse-video` | `muse-video` | [视频生成](/zh/docs/guides/video-generation) |
 
+在[模型市场](https://yir.ai/zh/models/muse-video-2)查看各渠道实时价格，在[调试台](https://yir.ai/zh/console/playground?model=meta%2Fmuse-video)试跑，或前往控制台[获取 API Key](https://yir.ai/zh/console/api-keys)。
+
 > 弃用预告。旧任务和幂等重放保留；不要为结果不明的原请求换幂等键。选择替代模型后核对参数并重新报价，确认是新任务后才使用新键。
 
 ## 输入模式
@@ -78,6 +80,6 @@ seo:
 }
 ```
 
-完整合同以 `GET /v1/models/meta/muse-video?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。
+完整合同以 `GET /v1/models/meta/muse-video?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models/muse-video-2)。
 
 <include>/zh/models/_notes/meta/muse-video.mdx</include>

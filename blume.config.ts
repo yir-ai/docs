@@ -36,29 +36,70 @@ const movedPages: Record<string, string> = {
 // Crisp chat bubble on every docs page, tagged so support can tell docs
 // questions apart. The client router swaps <body> on navigation, so the
 // widget is carried into the incoming document to stay visible.
-// Rybbit pageviews, mirroring yir-web/lib/rybbit.ts: production host only,
-// honors DNT and opt-outs, origin-only referrer on the first view, and only
-// docs paths made of lowercase slugs; anything else (a 404 with a pasted
-// token, say) is reported as /:other. The client router swaps pages, so
-// later views are sent from astro:after-swap and the script runs once.
+// First-touch attribution and Rybbit pageviews, mirroring yir-web/lib/signup-source.ts
+// and yir-web/lib/rybbit.ts: production host only, writes the yir_src cookie once on the
+// first docs landing (browsers ignore script overwrites of an existing HttpOnly yir_src
+// set by the main site), forwards only utm_* query params, keeps origin-only referrer on
+// the first view, and normalizes non-slug paths (such as 404s with pasted tokens) to
+// /:other. Prefers the same-origin /x-e/track relay and falls back to events.sungerine.com
+// so deploys stay lossless before Nginx CSP rolls out.
 const rybbitPageviews = `if (!window.__yirDocsPageviews) {
   window.__yirDocsPageviews = true;
+  const clean = (value, limit) => (value || "").replace(/[\\u0000-\\u001f\\u007f]/g, "").trim().slice(0, limit).trim();
+  const safeDocsPath = () => {
+    const path = location.pathname.replace(/\\/+$/, "");
+    return /^(\\/zh)?\\/docs(\\/[a-z0-9-]{1,64})*$/.test(path) ? path : "/:other";
+  };
+  const utmQuery = () => {
+    const out = new URLSearchParams();
+    for (const [key, value] of new URLSearchParams(location.search)) {
+      if (/^utm_(?:source|medium|campaign|term|content)$/.test(key) && !out.has(key)) {
+        const text = clean(value, 100);
+        if (text) out.set(key, text);
+      }
+    }
+    const query = out.toString();
+    return query ? "?" + query : "";
+  };
+  try {
+    if (location.hostname === "yir.ai" && !document.cookie.split("; ").some((part) => part.startsWith("yir_src="))) {
+      const search = new URLSearchParams(location.search);
+      const source = new URLSearchParams();
+      for (const key of ["utm_source", "utm_medium", "utm_campaign"]) {
+        const value = clean(search.get(key), 100);
+        if (value) source.set(key, value);
+      }
+      try {
+        if (document.referrer) {
+          const parsed = new URL(document.referrer);
+          if ((parsed.protocol === "https:" || parsed.protocol === "http:") && parsed.host !== location.host && parsed.hostname !== "yir.ai" && !parsed.hostname.endsWith(".yir.ai")) {
+            const origin = clean(parsed.origin, 255);
+            if (origin) source.set("referrer_origin", origin);
+          }
+        }
+      } catch {}
+      source.set("landing_path", clean(safeDocsPath(), 255));
+      source.set("first_seen_at", String(Math.floor(Date.now() / 1000)));
+      const secure = location.protocol === "https:" ? "; Secure" : "";
+      document.cookie = "yir_src=" + encodeURIComponent(source.toString()) + "; Path=/; Max-Age=5184000; SameSite=Lax" + secure;
+    }
+  } catch {}
   let first = true;
   const send = () => {
     try {
       if (location.hostname !== "yir.ai" || window.__RYBBIT_OPTOUT__) return;
       if (navigator.doNotTrack === "1" || localStorage.getItem("disable-rybbit") !== null) return;
-      const path = location.pathname.replace(/\\/+$/, "");
-      const pathname = /^(\\/zh)?\\/docs(\\/[a-z0-9-]{1,64})*$/.test(path) ? path : "/:other";
+      const pathname = safeDocsPath();
+      const querystring = utmQuery();
       let referrer = "";
       if (first) { try { referrer = document.referrer ? new URL(document.referrer).origin : ""; } catch {} }
       first = false;
-      fetch("https://events.sungerine.com/api/track", {
-        method: "POST", headers: { "Content-Type": "application/json" }, mode: "cors",
-        credentials: "omit", referrerPolicy: "no-referrer", keepalive: true,
-        body: JSON.stringify({ site_id: "640b101100ba", hostname: "yir.ai", pathname, type: "pageview", referrer,
-          screenWidth: screen.width, screenHeight: screen.height, language: navigator.language }),
-      }).catch(() => {});
+      const body = JSON.stringify({ site_id: "640b101100ba", hostname: "yir.ai", pathname, querystring, type: "pageview", referrer,
+        screenWidth: screen.width, screenHeight: screen.height, language: navigator.language });
+      const opts = { method: "POST", headers: { "Content-Type": "application/json" }, credentials: "omit", referrerPolicy: "no-referrer", keepalive: true, body };
+      fetch("/x-e/track", { ...opts, mode: "same-origin" }).catch(() => {
+        fetch("https://events.sungerine.com/api/track", { ...opts, mode: "cors" }).catch(() => {});
+      });
     } catch {}
   };
   send();

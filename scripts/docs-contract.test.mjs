@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url))
@@ -575,6 +576,127 @@ test('exposes reviewed lightweight job status operation in both OpenAPI document
       `${name} JobStatusResponse properties must strictly be id, status, error, cancellation`,
     )
   }
+})
+
+test('writes first-touch yir_src cookie and forwards utm_* via same-origin Rybbit with fallback', async () => {
+  const configSource = await readFile(path.join(docsRoot, 'blume.config.ts'), 'utf8')
+  const match = configSource.match(/const rybbitPageviews = `([\s\S]*?)`;/u)
+  assert.ok(match, 'blume.config.ts must define rybbitPageviews')
+  const scriptSource = match[1].replace(/\\\\/g, '\\')
+
+  async function runScript({
+    pathname,
+    search = '',
+    referrer = '',
+    initialCookie = '',
+    failSameOrigin = false,
+    optOut = false,
+  }) {
+    const cookies = []
+    let cookieStore = initialCookie
+    const fetchCalls = []
+    const listeners = new Map()
+    const document = {
+      get cookie() {
+        return cookieStore
+      },
+      set cookie(value) {
+        cookies.push(value)
+        const pair = value.split(';', 1)[0]
+        cookieStore = cookieStore ? `${cookieStore}; ${pair}` : pair
+      },
+      referrer,
+      addEventListener(type, fn) {
+        listeners.set(type, fn)
+      },
+    }
+    const location = {
+      hostname: 'yir.ai',
+      host: 'yir.ai',
+      protocol: 'https:',
+      pathname,
+      search,
+    }
+    const fetch = (url, init) => {
+      fetchCalls.push({ url, init })
+      if (failSameOrigin && url === '/x-e/track') {
+        return Promise.reject(new TypeError('Blocked by CSP'))
+      }
+      return Promise.resolve({ ok: true })
+    }
+    const window = { __RYBBIT_OPTOUT__: optOut }
+    runInNewContext(scriptSource, {
+      window,
+      document,
+      location,
+      fetch,
+      URL,
+      URLSearchParams,
+      Date,
+      Math,
+      screen: { width: 1440, height: 900 },
+      navigator: { doNotTrack: '0', language: 'en-US' },
+      localStorage: { getItem: () => null },
+    })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    return { cookies, fetchCalls, listeners }
+  }
+
+  // First docs landing from ChatGPT with sensitive extra query param
+  const first = await runScript({
+    pathname: '/docs/models/openai/gpt-image-2/',
+    search: '?utm_source=chatgpt.com&utm_medium=referral&token=secret123',
+    referrer: 'https://chatgpt.com/c/abc',
+  })
+  assert.equal(first.cookies.length, 1)
+  assert.match(first.cookies[0], /^yir_src=[^;]+; Path=\/; Max-Age=5184000; SameSite=Lax; Secure$/u)
+  const decoded = new URLSearchParams(decodeURIComponent(first.cookies[0].split(';', 1)[0].slice('yir_src='.length)))
+  assert.equal(decoded.get('utm_source'), 'chatgpt.com')
+  assert.equal(decoded.get('utm_medium'), 'referral')
+  assert.equal(decoded.get('referrer_origin'), 'https://chatgpt.com')
+  assert.equal(decoded.get('landing_path'), '/docs/models/openai/gpt-image-2')
+  assert.equal(decoded.get('token'), null)
+  assert.ok(Number(decoded.get('first_seen_at')) > 1_700_000_000)
+
+  assert.equal(first.fetchCalls.length, 1)
+  assert.equal(first.fetchCalls[0].url, '/x-e/track')
+  assert.equal(first.fetchCalls[0].init.mode, 'same-origin')
+  const body = JSON.parse(first.fetchCalls[0].init.body)
+  assert.equal(body.pathname, '/docs/models/openai/gpt-image-2')
+  assert.equal(body.querystring, '?utm_source=chatgpt.com&utm_medium=referral')
+  assert.equal(body.referrer, 'https://chatgpt.com')
+
+  // CSP rejection on /x-e/track falls back cleanly to events.sungerine.com
+  const fallback = await runScript({
+    pathname: '/zh/docs/getting-started/quickstart',
+    search: '?utm_source=google',
+    failSameOrigin: true,
+  })
+  assert.equal(fallback.fetchCalls.length, 2)
+  assert.equal(fallback.fetchCalls[0].url, '/x-e/track')
+  assert.equal(fallback.fetchCalls[1].url, 'https://events.sungerine.com/api/track')
+  assert.equal(fallback.fetchCalls[1].init.mode, 'cors')
+  assert.equal(JSON.parse(fallback.fetchCalls[1].init.body).querystring, '?utm_source=google')
+
+  // Existing yir_src cookie is preserved; same-site referrer is stripped; invalid 404 token path is redacted
+  const existing = await runScript({
+    pathname: '/docs/notFound_SECRET_TOKEN',
+    referrer: 'https://yir.ai/models/gpt-image-2',
+    initialCookie: 'yir_src=landing_path%3D%252F',
+  })
+  assert.equal(existing.cookies.length, 0)
+  assert.equal(JSON.parse(existing.fetchCalls[0].init.body).pathname, '/:other')
+
+  const invalidPathFirst = await runScript({
+    pathname: '/docs/bad_TOKEN',
+    referrer: 'https://yir.ai/models/gpt-image-2',
+    optOut: true,
+  })
+  assert.equal(invalidPathFirst.fetchCalls.length, 0)
+  assert.equal(invalidPathFirst.cookies.length, 1)
+  const redacted = new URLSearchParams(decodeURIComponent(invalidPathFirst.cookies[0].split(';', 1)[0].slice('yir_src='.length)))
+  assert.equal(redacted.get('landing_path'), '/:other')
+  assert.equal(redacted.get('referrer_origin'), null)
 })
 
 async function readJson(file) {

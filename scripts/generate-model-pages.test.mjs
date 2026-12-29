@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { buildPages, existingGeneratedFiles, orphanNotes, pagePath, renderPage } from './generate-model-pages.mjs'
+import { buildPages, existingGeneratedFiles, marketSlug, marketUrl, orphanNotes, pagePath, renderPage } from './generate-model-pages.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -28,6 +28,40 @@ const model = {
 test('derives stable page paths from model IDs', () => {
   assert.deepEqual(pagePath('openai/gpt-image-2.5-flare'), { creator: 'openai', slug: 'gpt-image-2-5-flare' })
   assert.deepEqual(pagePath('bytedance/seedance-2.0'), { creator: 'bytedance', slug: 'seedance-2-0' })
+})
+
+test('maps active models to live Model Market URLs and gates Playground links by modality', () => {
+  assert.equal(marketSlug({ id: 'alibaba/wan-3.0' }), 'wan-3')
+  assert.equal(marketSlug({ id: 'bytedance/seedance-2.0-mini' }), 'seedance-2-mini')
+  assert.equal(marketSlug({ id: 'openai/gpt-image-2.5-flare' }), 'gpt-image-2-5')
+  assert.equal(marketSlug({ id: 'higgsfield/genjutsu-1.0-motion-transfer' }), 'genjutsu-1')
+  assert.equal(marketSlug({ id: 'meta/muse-video' }), 'muse-video-2')
+  assert.equal(marketSlug({ id: 'pruna/p-video-replace' }), null)
+  assert.equal(marketSlug({ id: 'openai/gpt-image-1', lifecycle: { retired_at: '2020-01-01T00:00:00Z' } }), null)
+  assert.equal(marketUrl({ id: 'pruna/p-video-replace' }, 'en'), 'https://yir.ai/models')
+  assert.equal(marketUrl({ id: 'alibaba/wan-3.0' }, 'zh'), 'https://yir.ai/zh/models/wan-3')
+
+  const enVideo = renderPage(model, 'en', null)
+  assert.match(enVideo, /\[Model Market\]\(https:\/\/yir\.ai\/models\/video-1-5\)/)
+  assert.match(enVideo, /\[Playground\]\(https:\/\/yir\.ai\/console\/playground\?model=acme%2Fvideo-1\.5\)/)
+  assert.match(enVideo, /\[get an API Key\]\(https:\/\/yir\.ai\/console\/api-keys\)/)
+
+  const zhVideo = renderPage(model, 'zh', null)
+  assert.match(zhVideo, /\[模型市场\]\(https:\/\/yir\.ai\/zh\/models\/video-1-5\)/)
+  assert.match(zhVideo, /\[调试台\]\(https:\/\/yir\.ai\/zh\/console\/playground\?model=acme%2Fvideo-1\.5\)/)
+  assert.match(zhVideo, /\[获取 API Key\]\(https:\/\/yir\.ai\/zh\/console\/api-keys\)/)
+
+  const audioModel = { ...model, id: 'suno/suno-v6', operations: [{ ...model.operations[0], operation: 'generate_music' }] }
+  const enAudio = renderPage(audioModel, 'en', null)
+  assert.match(enAudio, /\[Model Market\]\(https:\/\/yir\.ai\/models\/suno-v6\)/)
+  assert.doesNotMatch(enAudio, /console\/playground/)
+  assert.match(enAudio, /\[get an API Key\]\(https:\/\/yir\.ai\/console\/api-keys\)/)
+
+  const retired = { ...model, lifecycle: { retired_at: '2020-01-01T00:00:00Z', reason: 'retired' } }
+  const enRetired = renderPage(retired, 'en', null)
+  assert.doesNotMatch(enRetired, /Compare live channel prices/)
+  assert.doesNotMatch(enRetired, /console\/playground/)
+  assert.match(enRetired, /\[Model Market\]\(https:\/\/yir\.ai\/models\)/)
 })
 
 test('retirement retains the contract and replaces runnable examples with migration guidance', () => {

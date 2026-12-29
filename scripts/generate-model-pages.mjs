@@ -53,6 +53,43 @@ const GENJUTSU_OPERATIONS = {
   'object-swap': { en: 'Object Swap', zh: '对象替换' },
 }
 
+// Models whose market page slug differs from the default ID derivation
+// (shared public pages, frozen legacy slugs, or redirected successors).
+// Mirrors yir-api yirWebPublicModelSlugV1 + PublicPage + yir-web MODEL_SLUG_REDIRECTS.
+const MARKET_PAGE_SLUGS = {
+  'higgsfield/genjutsu-1.0-motion-transfer': 'genjutsu-1',
+  'higgsfield/genjutsu-light-1.0-object-swap': 'genjutsu-lite-1',
+  'klingai/kling-4.5-preview': 'kling-4-5',
+  'meta/muse-video': 'muse-video-2',
+  'openai/gpt-image-2.5-flare': 'gpt-image-2-5',
+  'openai/gpt-image-2.5-sunburst': 'gpt-image-2-5',
+  'openai/gpt-image-2.6-flare': 'gpt-image-2-6',
+  'openai/gpt-image-2.6-sunburst': 'gpt-image-2-6',
+}
+
+// Active contract models that currently have no live public Model Market detail page.
+const NO_MARKET_PAGE = new Set([
+  'pruna/p-video-avatar',
+  'pruna/p-video-replace',
+])
+
+const PLAYGROUND_OPERATIONS = new Set(['generate_image', 'generate_video'])
+
+/** Derives the live yir.ai/models/<slug> target for an active model, or null when it falls back to /models. */
+export function marketSlug(model) {
+  const retired = model.lifecycle?.retired_at && Date.parse(model.lifecycle.retired_at) <= Date.now()
+  if (retired || NO_MARKET_PAGE.has(model.id)) return null
+  if (MARKET_PAGE_SLUGS[model.id]) return MARKET_PAGE_SLUGS[model.id]
+  const name = model.id.includes('/') ? model.id.slice(model.id.lastIndexOf('/') + 1) : model.id
+  return name.replaceAll('.0-', '-').replace(/\.0$/, '').replaceAll('.', '-')
+}
+
+export function marketUrl(model, lang) {
+  const base = lang === 'zh' ? 'https://yir.ai/zh/models' : 'https://yir.ai/models'
+  const slug = marketSlug(model)
+  return slug ? `${base}/${slug}` : base
+}
+
 function modelPageRoute(id) {
   const genjutsu = GENJUTSU_PAGES[id]
   if (genjutsu) return `higgsfield/${genjutsu.version}/${genjutsu.slug}`
@@ -85,7 +122,10 @@ const TEXT = {
     // Search titles target "<model> API documentation"; pricing searches belong to the yir.ai model pages.
     seoTitle: name => `${name} API Documentation: Parameters & Examples`,
     seoDescription: (name, id, desc) => `${name} API documentation: model ID ${id}, input modes, parameters, defaults and request examples. ${desc}`,
-    contract: id => `The authoritative contract is \`GET /v1/models/${id}?view=contract\`. A valid parameter does not mean every channel can run it, so [quote](/docs/concepts/billing#get-a-quote) the complete request. Prices and channels are listed in [Model Market](https://yir.ai/models).`,
+    quickActions: (priceUrl, playgroundUrl) => playgroundUrl
+      ? `Compare live channel prices on [Model Market](${priceUrl}), try this model in the [Playground](${playgroundUrl}), or [get an API Key](https://yir.ai/console/api-keys).`
+      : `Compare live channel prices on [Model Market](${priceUrl}) or [get an API Key](https://yir.ai/console/api-keys).`,
+    contract: (id, priceUrl) => `The authoritative contract is \`GET /v1/models/${id}?view=contract\`. A valid parameter does not mean every channel can run it, so [quote](/docs/concepts/billing#get-a-quote) the complete request. Prices and channels are listed in [Model Market](${priceUrl}).`,
     index: 'All models', model: 'Model', type: 'Type', types: { generate_image: 'Image', generate_video: 'Video', generate_music: 'Music', generate_sound_effect: 'Sound effect', generate_speech: 'Speech', generate_3d: '3D' },
     sep: ', ', colon: ': ',
     subjectOnly: 'only in subjects',
@@ -118,7 +158,10 @@ const TEXT = {
     examples: '示例', example: mode => `\`${mode}\` 输入：`,
     seoTitle: name => `${name} API 文档：参数与调用示例`,
     seoDescription: (name, id, desc) => `${name} API 文档：模型 ID ${id}、输入模式、参数取值与默认值，附请求示例。${desc}`,
-    contract: id => `完整合同以 \`GET /v1/models/${id}?view=contract\` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models)。`,
+    quickActions: (priceUrl, playgroundUrl) => playgroundUrl
+      ? `在[模型市场](${priceUrl})查看各渠道实时价格，在[调试台](${playgroundUrl})试跑，或前往控制台[获取 API Key](https://yir.ai/zh/console/api-keys)。`
+      : `在[模型市场](${priceUrl})查看各渠道实时价格，或前往控制台[获取 API Key](https://yir.ai/zh/console/api-keys)。`,
+    contract: (id, priceUrl) => `完整合同以 \`GET /v1/models/${id}?view=contract\` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](${priceUrl})。`,
     index: '全部模型', model: '模型', type: '类型', types: { generate_image: '图片', generate_video: '视频', generate_music: '音乐', generate_sound_effect: '音效', generate_speech: '语音', generate_3d: '3D' },
     sep: '、', colon: '：',
     subjectOnly: '仅用于主体',
@@ -308,6 +351,10 @@ export function renderPage(model, lang, notesFile) {
     '',
   ]
   const endpoints = views.map(view => t.operations[view.operation]).join(t.sep)
+  const priceUrl = marketUrl(model, lang)
+  const playgroundUrl = !retired && views.some(view => PLAYGROUND_OPERATIONS.has(view.operation))
+    ? `${lang === 'zh' ? 'https://yir.ai/zh/console/playground' : 'https://yir.ai/console/playground'}?model=${encodeURIComponent(model.id)}`
+    : null
   if (genjutsu) {
     lines.push(
       `| ${lang === 'zh' ? '调用时的 `model`' : 'Request `model`'} | ${t.endpoint} |`,
@@ -322,6 +369,9 @@ export function renderPage(model, lang, notesFile) {
       `| ${code(model.id)} | ${aliases.map(code).join(t.sep) || t.none} | ${endpoints} |`,
       '',
     )
+  }
+  if (!retired) {
+    lines.push(t.quickActions(priceUrl, playgroundUrl), '')
   }
   if (model.lifecycle) {
     const at = model.lifecycle.retired_at
@@ -388,7 +438,7 @@ export function renderPage(model, lang, notesFile) {
       lines.push(t.example(mode), '', '```json', JSON.stringify(exampleRequest(model, view, mode), null, 2), '```', '')
     }
   }
-  lines.push(t.contract(model.id), '')
+  lines.push(t.contract(model.id, priceUrl), '')
   if (notesFile) lines.push(`<include>${notesFile}</include>`, '')
   if (genjutsu) {
     const compatible = aliases.map(code).join(t.sep)
