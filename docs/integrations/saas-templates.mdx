@@ -52,7 +52,7 @@ export async function poll(taskId) {
 - Use one model ID per model, such as `openai/gpt-image-2`; Yir chooses the channel. The [model list](/docs/models) has every ID.
 - **Pass a stable idempotency key** derived from your task ID. Template workflows often retry a failed submit step; with the same key, a retry returns the original Job instead of starting a second one. Save `job.id` in your task row.
 - `waitSeconds: 0` returns at once, which suits a browser poll or a workflow step. A long-running worker can call `yir.waitForJob(taskId)` instead.
-- The client runs in Node and on Cloudflare Workers. Videos use `submitVideo` the same way.
+- The client runs in Node and on Cloudflare Workers. Videos, audio, and 3D use `submitVideo`, `submitAudio`, and `submit3D` the same way.
 
 ## 2. Reference images
 
@@ -81,7 +81,7 @@ Keep your credits exactly as they are, and treat Yir as your cost of goods:
 - **Charge your user your own price**, as today: debit credits when the task starts and refund them if it fails.
 - **Yir bills your account after the fact**, at the actual upstream cost of each attempt. An upstream-billed failed attempt is charged; attempts the upstream never billed, and Yir's own delivery failures, are free. See [billing](/docs/concepts/billing).
 - A quote's `expected_amount` is an estimate, not a ceiling. Do not debit users by it. Optionally set `max_cost` with generous headroom as a runaway guard; a tight cap can fail Jobs that need a pricier fallback.
-- Refund from the server-side terminal state (your workflow, or a [Webhook](/docs/concepts/task-lifecycle)), not only when a browser happens to poll.
+- Refund from the server-side terminal state (your workflow, or a [Webhook](/docs/production/webhooks)), not only when a browser happens to poll.
 - To track margin, read `job.billing.total_charged_by_yir` once `job.billing.status` is `settled`. Settlement can land shortly after the result.
 
 ## 5. Errors

@@ -53,7 +53,7 @@ claude mcp add --transport http yir https://gateway.yir.ai/mcp --header "Authori
 
 | 工具 | 作用 |
 | --- | --- |
-| `list_models` | 列出模型及其操作与输入方式。可选 `type`（`image`、`video`、`audio`、`3d`；`music` 是 `audio` 的别名）与 `query` 筛选。 |
+| `list_models` | 列出模型及其操作、输入方式、选型提示（`best_for`、`watch_out`）与规格范围（时长、分辨率、音频、参考上限）。可选 `type`（`image`、`video`、`audio`、`3d`；`music` 是 `audio` 的别名）与 `query` 筛选。 |
 | `get_model` | 返回单个模型的参数合同与各渠道当前价格。 |
 | `get_balance` | 返回钱包余额（美元）。 |
 | `quote` | 估算请求费用，不创建 Job。传入 `type`、`model`、`input`、`parameters`，可选 `routing`、`max_cost`。读取 `fallback` 查看当前预算能否覆盖备用渠道。 |
@@ -62,7 +62,7 @@ claude mcp add --transport http yir https://gateway.yir.ai/mcp --header "Authori
 | `cancel_job` | 请求停止 Job。已发往上游的部分仍可能计费。 |
 | `upload_file` | 分两步上传本地参考文件，返回 `file_id`。 |
 
-`input` 是 Standard 输入对象 `{type, prompt, references}`。参考素材写成 `{role, url}`（HTTPS 地址）或 `{role, file_id}`（来自 `upload_file`）。参数名与 `get_model` 返回的完全一致。各字段示例见[图片生成](/zh/docs/guides/image-generation)与[视频生成](/zh/docs/guides/video-generation)。
+`input` 是 Standard 输入对象 `{type, prompt, references}`（音乐模型另支持 `lyrics`）。参考素材写成 `{role, url}`（HTTPS 地址）或 `{role, file_id}`（来自 `upload_file`），按需附加用于主体分组的 `subject` 或外链音视频报价用的 `duration_seconds`。参数名与 `get_model` 返回的完全一致。各字段示例见[图片](/zh/docs/guides/image-generation)、[视频](/zh/docs/guides/video-generation)、[音频](/zh/docs/guides/audio-generation)与 [3D 生成](/zh/docs/guides/3d-generation)。
 
 工具结果就是 Standard API 返回的 JSON。结果文件是短期签名链接；`generate` 与 `get_job` 返回成功的图片 Job 时还会附带内联预览图。API 错误以工具错误返回并保留 `YIR_*` 错误码，见[错误码](/zh/docs/production/error-codes)。`status: "failed"` 的 Job 属于查询成功，读它的 `error` 与 `billing` 即可。
 

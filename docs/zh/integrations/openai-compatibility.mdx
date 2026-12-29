@@ -30,7 +30,7 @@ Yir 在 `https://gateway.yir.ai/openai` 提供 OpenAI Images 与 Sora `/v1/video
 
 ## 图片
 
-`POST /v1/images/generations`（JSON）与 `POST /v1/images/edits`（multipart 用 `image` 或 `image[]`，JSON 用 `images: [{image_url}]`；最多 16 张）。JSON 中的图片可用 HTTPS URL 或 Base64 data URL，请求体上限 16 MB。
+`POST /v1/images/generations`（JSON，也兼容存量客户端传 `image`、`images` 或 `image_urls` 进行参考编辑）与 `POST /v1/images/edits`（multipart 用 `image` 或 `image[]`，JSON 用 `images: [{image_url}]`；最多 16 张）。JSON 中的图片可用 HTTPS URL 或 Base64 data URL，请求体上限 16 MB。
 
 | 参数 | 说明 |
 |---|---|
@@ -64,17 +64,17 @@ JPEG 会读取前 256 KiB 中的旋转信息。若这段数据不足以确认方
 
 | 参数 | 说明 |
 |---|---|
-| `seconds` | 视频秒数。不传时按 Sora 默认 4 秒，模型不支持 4 秒时用模型默认值。请与 new-api 计费设置保持一致 |
+| `seconds`（`duration`） | 视频秒数。不传时按 Sora 默认 4 秒，模型不支持 4 秒时用模型默认值。请与 new-api 计费设置保持一致 |
 | `size` | `宽x高`，按短边匹配档位，按同一方向就近匹配画幅。也可传模型支持的档位（如 `720p`）或画幅（如 `16:9`），与图片遵循相同的冲突规则 |
-| `input_reference` | 一张首帧图：multipart 文件，或 `{image_url}`（JSON 或 multipart），取值为 HTTPS URL 或 Base64 data URL。不支持 `file_id` |
-| `resolution`、`aspect_ratio`、`generate_audio` | Yir 扩展字段 |
+| `input_reference`（及 JSON 首尾帧字段） | 首帧图：multipart 文件，或 `{image_url}`（JSON 或 multipart），取值为 HTTPS URL 或 Base64 data URL（不支持 `file_id`）。JSON 请求也接受 `image`、`first_frame_image`、`images` 或 `image_urls`。支持首尾帧的模型可在 `images` / `image_urls` 中传第二张图，或同时传 `first_frame_image` 与 `last_frame_image`（不支持尾帧的模型会返回 `400`） |
+| `resolution`、`aspect_ratio`、`generate_audio`（`audio`）、`metadata` | Yir 扩展字段（`audio` 是 `generate_audio` 的别名；JSON 请求也支持按 new-api 统一视频格式把这些字段放在 `metadata` 中） |
 
 提交后立即返回 `id`（即 Yir Job ID）。new-api 会自动轮询，并通过 `/content` 下载结果，支持 Range。
 
 ## 计费
 
 - 与 Standard API 相同，按渠道实际计费 × 折扣收费，渠道未计费的尝试不收费，见[计费](/zh/docs/concepts/billing)。
-- 在 new-api 侧按自己的售价配置：图片按次，视频按秒，可参考 Yir 模型页同规格价格。
+- 在 new-api 侧按自己的售价配置：图片按次，视频按秒，可参考[模型市场](https://yir.ai/zh/models)的各规格实时价格。
 - 在 new-api 倍率设置里用「同步上游价格」选中 Yir 渠道，可拉取各模型默认规格的参考价（图片按次、视频按秒），再按分组倍率加价。高规格（4K、high、1080p）按实际成本收费，会高于参考价，请留出余量。
 - new-api v0.x 的视频只按提交时的 `seconds` 计费（不传按 4 秒）；模型不支持 4 秒时，请让终端用户显式传 `seconds`。
 - 建议在 Console 给这个 Key 设置月度支出上限，防止配置错误造成意外消耗。

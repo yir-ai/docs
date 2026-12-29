@@ -1,5 +1,5 @@
 :::warning
-**Unofficial access.** Suno has no official API. Yir accesses Suno v6 unofficially through third-party channels, so availability and behavior can change without notice.
+**Unofficial access.** Suno has no official API. Yir accesses Suno v6 and v6.1 models unofficially through third-party channels, so availability and behavior can change without notice.
 :::
 
 ## Lyrics
@@ -20,7 +20,7 @@ Send `input.type: "reference"` with exactly one `reference_audio` source song (u
 
 ## Output
 
-Every request makes two tracks: `n` is fixed at `2`, and a successful Job returns two MP3 files (`media_type: "audio/mpeg"`) in `result.files`, each with its measured `duration_ms`. There is no duration parameter.
+Every request makes two tracks: `n` is fixed at `2`, and a successful Job returns two MP3 files (`media_type: "audio/mpeg"`) in `result.files`, each with its measured `duration_ms`. There is no duration parameter; `suno/suno-v6-mini` may return shorter tracks.
 
 ## Price
 

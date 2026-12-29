@@ -1,5 +1,5 @@
 :::warning
-**非官方接入。** Suno 没有官方 API。Yir 经第三方渠道非官方接入 Suno v6，可用性与行为可能随时变化，不另行通知。
+**非官方接入。** Suno 没有官方 API。Yir 经第三方渠道非官方接入 Suno v6 与 v6.1 系列模型，可用性与行为可能随时变化，不另行通知。
 :::
 
 ## 歌词
@@ -20,7 +20,7 @@
 
 ## 输出
 
-每次请求生成两首：`n` 固定为 `2`，成功的 Job 在 `result.files` 中返回两个 MP3 文件（`media_type: "audio/mpeg"`），各自带实测 `duration_ms`。没有时长参数。
+每次请求生成两首：`n` 固定为 `2`，成功的 Job 在 `result.files` 中返回两个 MP3 文件（`media_type: "audio/mpeg"`），各自带实测 `duration_ms`。没有时长参数；`suno/suno-v6-mini` 返回的曲目可能更短。
 
 ## 价格
 

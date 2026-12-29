@@ -52,7 +52,7 @@ export async function poll(taskId) {
 - 每个模型只用一个模型 ID，如 `openai/gpt-image-2`，渠道由 Yir 选择。全部 ID 见[模型列表](/zh/docs/models)。
 - **传入由任务 ID 派生的稳定幂等键。** 模板工作流常会重试失败的提交步骤；键不变时，重试返回原来的 Job，不会再开一个。把 `job.id` 存进任务记录。
 - `waitSeconds: 0` 立即返回，适合浏览器轮询或工作流步骤。长驻进程也可以直接调用 `yir.waitForJob(taskId)`。
-- 客户端可运行在 Node 和 Cloudflare Workers 上。视频用 `submitVideo`，写法相同。
+- 客户端可运行在 Node 和 Cloudflare Workers 上。视频、音频与 3D 分别用 `submitVideo`、`submitAudio`、`submit3D`，写法相同。
 
 ## 2. 参考图
 
@@ -81,7 +81,7 @@ references.push({ role: "reference_image", file_id: file.id });
 - **按你自己的价格向用户收费**，和现在一样：任务开始时扣积分，失败时退回。
 - **Yir 事后向你的账户结算**，按每次尝试的实际上游费用。上游已计费的失败尝试会收费；上游未计费的尝试，以及 Yir 自身的交付失败，不收费。见[计费](/zh/docs/concepts/billing)。
 - 报价里的 `expected_amount` 是估算，不是上限，不要按它向用户扣费。可以设一个留足余量的 `max_cost` 防止失控；上限过紧时，需要更贵备用渠道的 Job 会失败。
-- 以服务端的终态退款（工作流或 [Webhook](/zh/docs/concepts/task-lifecycle)），不要只依赖浏览器碰巧轮询到失败。
+- 以服务端的终态退款（工作流或 [Webhook](/zh/docs/production/webhooks)），不要只依赖浏览器碰巧轮询到失败。
 - 核算毛利时，在 `job.billing.status` 变为 `settled` 后读取 `job.billing.total_charged_by_yir`。结算可能比结果稍晚。
 
 ## 5. 错误

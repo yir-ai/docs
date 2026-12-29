@@ -16,8 +16,8 @@ Yir 实际接受什么，始终以模型合同（`GET /v1/models/{creator}/{mode
 | 请求格式 | 各厂商有自己的端点和请求体。 | 所有模型使用同一请求体：`model`、`input`（提示词和参考素材）、`parameters`。见[图片生成](/zh/docs/guides/image-generation)、[视频生成](/zh/docs/guides/video-generation)、[音频生成](/zh/docs/guides/audio-generation)和 [3D 生成](/zh/docs/guides/3d-generation)。 |
 | 执行方式 | 常为同步，有的支持流式。 | 一律是异步 Job。可轮询、长轮询或使用 Webhook；不提供流式或中间图输出。见 [Job 生命周期](/zh/docs/concepts/task-lifecycle)。 |
 | 输出尺寸 | 通常是像素尺寸（`size`、`width`/`height`）或厂商自己的预设。 | `resolution`（档位，如 `1K`、`2K`、`4K` 或 `480p`、`720p`、`1080p`）加 `aspect_ratio`。Yir 把它们换算成各渠道原生的尺寸，因此实际像素可能因渠道而不同。按百万像素命名档位的模型（BFL 的 `1MP`）接受 `1K` 作为该档。没有 `720p`、只有 `768P` 档的模型（MiniMax H3 与 Hailuo、HeyGen Video 1）收到 `720p` 时按 `768P` 生成，画幅不变、按 `768P` 报价，并返回 `resolution_exceeded` 参数通知。 |
-| 输出数量 | 很多 API 允许 `n` 大于 1。 | Suno v6、v6.1 系列和 `suno/suno-speech` 每次返回两个音频文件（`n: 2`）。`midjourney/midjourney-v8.2` / `midjourney/midjourney-v9` 每次返回四张图（`n: 4`）；传 `n: 1` 也会接受，按同一单次价格交付全部四张，并返回参数通知。Seedream 5.5 图层拆分使用 `max_images`（2–100，默认 30）。其他模型使用 `n: 1`。分别生成时，每个 Job 使用独立幂等键。 |
-| 参考输入 | URL、base64 或 multipart 上传，字段名各不相同。 | [Files API](/zh/docs/guides/input-files) 返回的 `file_id` 或公开 HTTPS `url`，加角色引用，角色如 `reference_image`、`first_frame`、`last_frame`、`reference_video`、`reference_audio`，3D 多视角输入为 `front_view`、`left_view`、`back_view`、`right_view`。Base64、Data URL 和 multipart 请求体会被拒绝。 |
+| 输出数量 | 很多 API 允许 `n` 大于 1。 | Suno v6、v6.1 系列和 `suno/suno-speech` 每次返回两个音频文件（`n: 2`）。`midjourney/midjourney-v8.2` / `midjourney/midjourney-v9` 每次返回四张图（`n: 4`）；传 `n: 1` 也会接受，按同一单次价格交付全部四张，并返回参数通知。图层拆分使用 `max_images`（`bytedance/seedream-5.5` 为 2–100、默认 30；`google/nano-banana-3` 为 3–6 层含底图、默认 4）。`google/nano-banana-3` 超分按每张输入图输出一张（无 `n`）。其他模型使用 `n: 1`。分别生成时，每个 Job 使用独立幂等键。 |
+| 参考输入 | URL、base64 或 multipart 上传，字段名各不相同。 | [Files API](/zh/docs/guides/input-files) 返回的 `file_id` 或公开 HTTPS `url`，加角色引用，角色如 `reference_image`、`first_frame`、`last_frame`、`keyframe`、`reference_video`、`reference_audio`、`mask`，3D 多视角输入为 `front_view`、`left_view`、`back_view`、`right_view`。Base64、Data URL 和 multipart 请求体会被拒绝。 |
 | 未列出的参数 | 厂商特有选项，如 `seed`、`negative_prompt`、`style`、`output_format`、`background`、`moderation`、`user`。 | 不接受。`parameters` 只接受模型合同中的参数名，其他一律返回 `400 YIR_INVALID_REQUEST`。Yir 不会把未知字段转发给渠道。 |
 | 默认值 | 厂商的默认值，有时是“由模型决定”。 | Yir 合同中的 `default`。省略参数即采用该默认值，可能与厂商不同（见下方各模型）。 |
 | 取值范围 | 官方完整范围。 | 有时只支持官方取值的一部分，以便事先报价并由多个渠道承接。显式传入的值不会被悄悄改写：没有渠道能承接时，报价返回 `no_matching_supply`，生成请求被拒绝。 |
@@ -29,7 +29,7 @@ Yir 实际接受什么，始终以模型合同（`GET /v1/models/{creator}/{mode
 
 以下是会改变请求含义、超出上述通用规则的重点差异，按各厂商的 API 文档核对。只列出对迁移有影响的差异，`seed`、`negative_prompt`、`watermark` 等通用规则已覆盖的参数不再逐一列出。新增模型或各渠道细则请查阅[模型目录](/zh/docs/models)中对应模型页与 `GET /v1/models/{creator}/{model}?view=contract`。
 
-### GPT Image 2、2.5 与 2.6
+### OpenAI GPT Image 2、2.5 与 2.6
 
 模型：`openai/gpt-image-2`、`openai/gpt-image-2.5-flare`、`openai/gpt-image-2.5-sunburst`、`openai/gpt-image-2.6-flare`、`openai/gpt-image-2.6-sunburst`。
 
@@ -45,13 +45,11 @@ Yir 实际接受什么，始终以模型合同（`GET /v1/models/{creator}/{mode
 
 迁移时：把 `quality: "auto"` 改为具体档位或省略，把 `size` 改为 `resolution` 加 `aspect_ratio`。见 [GPT Image 2](/zh/docs/models/openai/gpt-image-2#与-openai-api-的差异)、[GPT Image 2.5](/zh/docs/models/openai/gpt-image-2-5-flare#与-openai-api-的差异) 与 [GPT Image 2.6 Flare](/zh/docs/models/openai/gpt-image-2-6-flare)。
 
-### MiniMax H3 Image Highspeed
+### Google Gemini、Nano Banana 与 Veo
 
-`minimax/minimax-h3-image-highspeed` 编辑一张 `reference_image`，返回 4096 × 4096 JPEG。默认参数为 `resolution: "4K"` 和 `aspect_ratio: "1:1"`。MiniMax 自有 API 还提供文生图、多图编辑和其他尺寸及格式。 [MiniMax 图片 API](https://platform.minimax.io/docs/guides/image-generation)
+#### Gemini Omni 1.1 Flash
 
-### Gemini Omni 1.1 Flash
-
-模型：`google/gemini-omni-1.1-flash`。
+模型：`google/gemini-omni-1.1-flash`。迁移时请显式设置支持的 `duration`；其他取值会被拒绝，不会就近取整。
 
 | 参数 | Google API | Yir |
 | --- | --- | --- |
@@ -61,15 +59,11 @@ Yir 实际接受什么，始终以模型合同（`GET /v1/models/{creator}/{mode
 | 参考图 | 可用多张参考图。 | 最多 7 个 `reference_image`；超过 3 张只走 KIE 渠道。 |
 | 参考视频、编辑、延长 | 支持。 | 不可用。 |
 
-迁移时：显式设置一个支持的 `duration`；其他取值会被拒绝，不会就近取整。
-
-### 其他 Google 模型
-
-`google/veo-3.0-generate-001` 与 `google/gemini-omni-video`（Gemini Omni 预览版）已于 2026-10-05 下架并移出模型列表；此前 Google 已退役 Vertex AI 上的 Veo 3.0（2026-06-30）和 Gemini Omni 预览版（2026-09-30）。报价或生成请求指定这两个模型或其别名时，返回 `400 YIR_INVALID_REQUEST`，`retryable` 为 `false`，message 会给出替代型号。请改用 `google/veo-3.1-generate-001` 或 `google/gemini-omni-1.1-flash`。已有 Job 仍可查询。
+#### 其他 Google 图片与视频模型
 
 | 模型 | 参数或功能 | Google API | Yir |
 | --- | --- | --- | --- |
-| `google/gemini-2.5-flash-image` | `aspect_ratio` | 编辑时省略则跟随输入图。 | 默认 `1:1`。仅编辑可用 `auto`。 |
+| `google/gemini-2.5-flash-image` | `aspect_ratio` | 编辑时省略则跟随输入图。 | 10 种固定比例，默认 `1:1`。仅编辑可用 `auto`。 |
 | `google/gemini-3.1-flash-lite-image` | `aspect_ratio` | Vertex AI 另列出 `1:4`、`4:1`、`1:8`、`8:1`；省略时跟随输入图。 | 10 种固定比例，默认 `1:1`。仅编辑可用 `auto`。 |
 | `google/gemini-3.1-flash-lite-image` | `thinking_level`、视频输入 | 支持。 | 不可用。 |
 | `google/nano-banana-2` | `resolution` | `512`、`1K`、`2K`、`4K`。 | `0.5K` 即 `512`。 |
@@ -96,8 +90,6 @@ Yir 实际接受什么，始终以模型合同（`GET /v1/models/{creator}/{mode
 `google/veo-3.1-generate-001` 的首帧 `image` 模式仅在 Google 官方渠道允许省略 `input.prompt` 或传空白文字。其他模式、Veo 3.1 Fast 和其他渠道仍要求提示词。输入合同通过 `prompt_optional` 声明此能力，Yir 不自动编造替代提示词。首批范围依据 [Google Veo 3.1 模型说明](https://cloud.google.com/vertex-ai/generative-ai/docs/models/veo/3-1-generate)。
 
 ### 字节跳动 Seedance 与 Seedream
-
-`bytedance/seedance-1.5-pro` 已于 2026-11-11 下线并移出模型列表，因为字节跳动已停用该模型。指定它或其别名的报价和生成请求会返回 `400 YIR_INVALID_REQUEST`，`retryable: false`，消息里会给出替代模型。请改用 `bytedance/seedance-2.0-mini`。已有任务仍可查询。
 
 Yir 的 Seedance 默认值与字节跳动不同：省略时 `resolution` 为 `480p`（Seedance 2.5 为 `720p`），而非 `720p`；`duration` 为 `4` 秒（2.0 Fast 与 2.0 Mini 为 `5` 秒），而非 `5` 秒或由模型决定；`aspect_ratio` 为 `16:9` 而非 `adaptive`（Seedance 2.5 带首帧时为 `auto`）；`generate_audio` 为 `false` 而非 `true`。如果依赖字节跳动的默认值，请显式设置这些参数。Yir 不直接接受上游的 `duration: -1`。Seedance 2.5 参考视频编辑可使用 `duration: "auto"` 和 `aspect_ratio: "auto"`，其他输入模式仍使用固定时长。所有 Seedance 模型都不提供 `camera_fixed`、`draft`、`service_tier` 和 `priority`。
 
@@ -168,7 +160,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `bfl/flux-2-pro` | 尺寸 | 最高 4 MP。 | `1MP`，8 种固定画幅。APIMart 文生图和编辑支持 `3:2`、`2:3`、`21:9`，编辑还可选 `auto`。这四种编辑画幅限 1–4 张参考图。fal 文生图也支持这三种固定画幅。默认为 `1:1`。 |
 | `prodia/flux-fast-schnell` | 尺寸、`steps`、`style_preset` | 每边 256–1920 像素，1–4 步，17 种风格预设。 | fal 支持 `1K` 的 `1:1`（默认）、`4:3`、`3:4`、`16:9` 和 `9:16`。步数和风格预设不可用。 |
 
-### Kling、MiniMax、ElevenLabs 与 Suno
+### Kling AI
 
 | 模型 | 参数或功能 | 官方 API | Yir |
 | --- | --- | --- | --- |
@@ -177,6 +169,17 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `klingai/kling-2.6`、`klingai/kling-3.0` | 动作控制的 `character_orientation`、保留原声 | 可选 `image` 或 `video`；默认保留参考视频的声音。 | 朝向固定跟随视频；不提供保留原声。 |
 | `klingai/kling-3.0` | `multi_shot`、主体元素、音色 | 支持。 | 不可用。 |
 | `klingai/kling-3.0-omni` | Kling 3.0 Omni（多图参考、视频编辑） | 独立端点。 | [Kling 3.0 Omni](/zh/docs/models/klingai/kling-3-0-omni) 支持文生、首尾帧图生，以及参考图和照片主体生成。暂未开放视频编辑。 |
+
+### MiniMax
+
+#### MiniMax H3 Image Highspeed
+
+`minimax/minimax-h3-image-highspeed` 编辑一张 `reference_image`，返回 4096 × 4096 JPEG。默认参数为 `resolution: "4K"` 和 `aspect_ratio: "1:1"`。MiniMax 自有 API 还提供文生图、多图编辑和其他尺寸及格式。[MiniMax 图片 API](https://platform.minimax.io/docs/guides/image-generation)
+
+#### MiniMax 视频与音乐模型
+
+| 模型 | 参数或功能 | 官方 API | Yir |
+| --- | --- | --- | --- |
 | `minimax/hailuo-2.3`、`minimax/hailuo-2.3-fast` | `prompt_optimizer`、`fast_pretreatment` | 支持。 | 不可用。与 MiniMax 一致，`1080p` 只能配 6 秒。 |
 | `minimax/minimax-h3`、`minimax/minimax-h3-max` | `resolution`、`duration` | 必填。 | 可省略，有默认值：H3 为 `768P`、6 秒；H3 Max 文生与图生为 `480p`、参考生为 `768P`（MiniMax 的 H3 Max 默认 `768P`），5 秒。 |
 | `minimax/minimax-h3` | `resolution` | `768P` 或 `2K`。 | 另支持 `480p`、`1080p`，只由秘塔渠道承接（没有备用渠道）。需要有备用渠道的 480p 请用 `minimax/minimax-h3-max`（fal 与 APIMart）。 |
@@ -186,6 +189,11 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `minimax/music-2.6` | `audio_setting`（`sample_rate`、`bitrate`、`format`） | 可配置。 | 不可用。输出固定为 MP3，结果文件返回实测 `duration_ms`。 |
 | `minimax/music-2.6` | 自带 `lyrics` 同时开启 `lyrics_optimizer` | 可同时传。 | 不允许。`lyrics_optimizer: true` 时须省略 `lyrics`；否则人声音乐必须提供 `lyrics`。 |
 | `minimax/music-3` | `lyrics`、`is_instrumental`、`lyrics_optimizer` | 纯音乐或自动写词时歌词可省略。 | `lyrics` 必填，不支持纯音乐和自动写词。上游时长上限为 300 秒，歌曲随歌词结束。输出为 WAV。 |
+
+### ElevenLabs 与 Suno
+
+| 模型 | 参数或功能 | 官方 API | Yir |
+| --- | --- | --- | --- |
 | `elevenlabs/music-v2`、`elevenlabs/music-v2.5` | `music_length_ms` | 3 秒到 10 分钟；省略时由模型决定。 | `duration` 取 `30`、`60`、`120`、`180`、`240` 或 `300` 秒，默认 `60`。 |
 | `elevenlabs/music-v2`、`elevenlabs/music-v2.5` | `composition_plan`（自定义歌词与段落） | 可用。 | 不可用，也不接收 `lyrics`。人声用 `lyrics_optimizer: true` 由提示词写词，或用 `instrumental: true`。 |
 | `elevenlabs/sound-effects-v2`、`elevenlabs/sound-effects-v3` | `duration_seconds` | 0.5–30 秒；省略时由模型决定。 | `duration`：v2 支持 0.5–22 秒、v3 支持 0.5–30 秒（最多三位小数），默认 `5`。 |
@@ -209,10 +217,6 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 
 ### 其他图片模型
 
-`openai/gpt-image-1`（2026-10-29 下架）与 `openai/gpt-image-1.5`（OpenAI 停用 GPT Image 1.5 后于 2026-12-26 下架）均已移出在售模型列表。报价或生成请求指定这两个模型或其别名时，返回 `400 YIR_INVALID_REQUEST`，`retryable` 为 `false`，message 会给出替代型号。请改用 `openai/gpt-image-2` 或更新的 GPT Image 模型。已有 Job 仍可查询。
-
-`reve/reve-2.1` 已于 2026-11-14 下架并移出模型列表，因为已没有渠道提供该模型。报价或生成请求指定该模型或其别名时，返回 `400 YIR_INVALID_REQUEST`，`retryable` 为 `false`。没有自动替代型号，迁移步骤见 [Reve 2.1 模型页](/zh/docs/models/reve/reve-2-1)。已有 Job 仍可查询。
-
 | 模型 | 参数或功能 | 官方 API | Yir |
 | --- | --- | --- | --- |
 | `recraft/recraft-v4.1` | 标准位图 | 可指定配色、背景色和输出格式。 | 只支持文生位图，每次一张，14 种 1K 画幅。配色、背景色和输出格式由模型或渠道决定。 |
@@ -226,7 +230,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 
 ### 3D 模型
 
-按各厂商自己的 API 文档核对（2026-10-30）。每个 3D Job 交付一个 glb 文件；不提供 OBJ、FBX、USDZ 等其他格式，也不提供绑骨、动画等后处理。见 [3D 生成](/zh/docs/guides/3d-generation)。
+每个 3D Job 交付一个 glb 文件；不提供 OBJ、FBX、USDZ 等其他格式，也不提供绑骨、动画等后处理。下表列出代表性 3D 模型与官方 API 的差异，全部可用 3D 模型与合同见[模型目录](/zh/docs/models)与 [3D 生成](/zh/docs/guides/3d-generation)。
 
 | 模型 | 参数或功能 | 官方 API | Yir |
 | --- | --- | --- | --- |
@@ -242,3 +246,16 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `meshy/meshy-7.1` | 多图输入 | 同一物体的多张图片，第一张为正面。 | `multiview` 接受 `front_view`（排在第一张）加 `left_view`、`back_view`、`right_view`，共 2–4 张。 |
 | `meshy/meshy-7.1` | `should_texture` 与 preview 模式 | 文生 3D 先跑 preview（白模），再跑 refine（贴图）。 | 一个 Job 完成：`texture: "none"` 对应 preview 白模，`texture: "standard"` 对应 preview 加 refine。 |
 | `meshy/meshy-7.1` | 绑骨与动画 | 支持。 | 不可用。`face_limit`（100–300,000，默认 30,000）与 `topology`（`triangle` 或 `quad`）对应 `target_polycount` 与 `topology`。 |
+
+## 已下架模型与替代方案
+
+已下架模型已移出在售模型列表。指定以下模型或其别名的报价和生成请求会返回 `400 YIR_INVALID_REQUEST`、`retryable: false`，错误消息会给出替代型号（若有）。已有 Job 与幂等重放仍可读取。
+
+| 已下架模型 | 下架日期 | 替代模型 | 说明 |
+| --- | --- | --- | --- |
+| `google/veo-3.0-generate-001` | 2026-10-05 | `google/veo-3.1-generate-001` | Google 于 2026-06-30 在 Vertex AI 退役 Veo 3.0 后下架。 |
+| `google/gemini-omni-video` | 2026-10-05 | `google/gemini-omni-1.1-flash` | Google 于 2026-09-30 结束 Gemini Omni 预览版后下架。 |
+| `openai/gpt-image-1` | 2026-10-29 | `openai/gpt-image-2` | 请改用 `openai/gpt-image-2` 或更新的 GPT Image 模型。 |
+| `bytedance/seedance-1.5-pro` | 2026-11-11 | `bytedance/seedance-2.0-mini` | 字节跳动停用 Seedance 1.5 Pro 后下架。 |
+| `reve/reve-2.1` | 2026-11-14 | 无 | 已无上游渠道提供，迁移说明见 [Reve 2.1 模型页](/zh/docs/models/reve/reve-2-1)。 |
+| `openai/gpt-image-1.5` | 2026-12-26 | `openai/gpt-image-2` | OpenAI 停用 GPT Image 1.5 后下架；请改用 `openai/gpt-image-2` 或更新的 GPT Image 模型。 |

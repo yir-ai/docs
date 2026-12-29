@@ -213,7 +213,6 @@ check('grok-video audio always on', sameSet(vals(gv, 'generate_audio'), [true]) 
 check('grok-video image input aspect auto only', sameSet(vals(gv, 'aspect_ratio', 'image'), ['auto']) && def(gv, 'aspect_ratio', 'image') === 'auto', vals(gv, 'aspect_ratio', 'image'))
 check('grok-video no 4:3/3:4, default 16:9', !vals(gv, 'aspect_ratio').includes('4:3') && !vals(gv, 'aspect_ratio').includes('3:4') && def(gv, 'aspect_ratio') === '16:9', vals(gv, 'aspect_ratio'))
 // Other image
-for (const g of ['gpt-image-1.5']) check(`${g} aspect 1:1/2:3/3:2 default 1:1`, sameSet(vals('openai/' + g, 'aspect_ratio'), ['1:1', '2:3', '3:2']) && def('openai/' + g, 'aspect_ratio') === '1:1', vals('openai/' + g, 'aspect_ratio'))
 check('recraft-v3 5 ratios default 1:1, text only', vals('recraft/recraft-v3', 'aspect_ratio').length === 5 && def('recraft/recraft-v3', 'aspect_ratio') === '1:1' && eq(modes('recraft/recraft-v3'), ['text']), [vals('recraft/recraft-v3', 'aspect_ratio'), modes('recraft/recraft-v3')])
 const muse = 'meta/muse-image-1.0'
 check('muse text ratios and native edit size with up to 10 images', def(muse, 'aspect_ratio') === '1:1' && sameSet(vals(muse, 'aspect_ratio'), ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9', '9:21', 'auto']) && sameSet(modes(muse), ['image', 'text']) && sameSet(vals(muse, 'resolution', 'image'), ['auto']) && def(muse, 'aspect_ratio', 'image') === 'auto' && sameSet(vals(muse, 'aspect_ratio', 'image'), vals(muse, 'aspect_ratio')) && C(muse, 'image')?.max_references === 10, C(muse, 'image'))

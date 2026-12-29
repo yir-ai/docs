@@ -27,11 +27,16 @@ const CREATORS = {
 const SHARED_NOTES = {
   'alibaba/happywan-prime': 'alibaba/happywan',
   'bfl/flux-3.1-video-fast': 'bfl/flux-3-1-video',
+  'bytedance/video-upscaler': 'topaz/proteus',
   'microsoft/mai-image-2.7-flash': 'microsoft/mai-image-2-7',
   'openai/gpt-image-2.5-flare': 'openai/gpt-image-2-5',
   'openai/gpt-image-2.5-sunburst': 'openai/gpt-image-2-5',
   'higgsfield/genjutsu-1.0-motion-transfer': 'nanoapi/genjutsu-1-0',
   'higgsfield/genjutsu-light-1.0-object-swap': 'higgsfield/genjutsu-lite-1-0',
+  'suno/suno-v6-mini': 'suno/suno-v6',
+  'suno/suno-v6-wild': 'suno/suno-v6',
+  'suno/suno-v6.1': 'suno/suno-v6',
+  'suno/suno-v6.1-wild': 'suno/suno-v6',
   'topaz/starlight-precise-2.6': 'topaz/proteus',
 }
 

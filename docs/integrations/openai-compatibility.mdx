@@ -30,7 +30,7 @@ When calling directly with an OpenAI SDK, set `base_url` to `https://gateway.yir
 
 ## Images
 
-`POST /v1/images/generations` (JSON) and `POST /v1/images/edits` (multipart with `image` or `image[]`, or JSON with `images: [{image_url}]`; up to 16 images). In JSON, image URLs can be HTTPS URLs or Base64 data URLs, and the request body is limited to 16 MB.
+`POST /v1/images/generations` (JSON; also accepts `image`, `images`, or `image_urls` for reference-based edits from legacy clients) and `POST /v1/images/edits` (multipart with `image` or `image[]`, or JSON with `images: [{image_url}]`; up to 16 images). In JSON, image URLs can be HTTPS URLs or Base64 data URLs, and the request body is limited to 16 MB.
 
 | Parameter | Behavior |
 |---|---|
@@ -64,17 +64,17 @@ The request waits for the image for up to 10 minutes and sends a newline every 1
 
 | Parameter | Behavior |
 |---|---|
-| `seconds` | Video length. Defaults to Sora's 4 seconds, or the model default when the model does not offer 4 seconds. Keep it consistent with your new-api pricing |
+| `seconds` (`duration`) | Video length. Defaults to Sora's 4 seconds, or the model default when the model does not offer 4 seconds. Keep it consistent with your new-api pricing |
 | `size` | `WIDTHxHEIGHT` selects a tier by the short edge and matches the ratio within the same orientation. You can also pass a supported tier (e.g. `720p`) or ratio (e.g. `16:9`). The same conflict rules apply as for images |
-| `input_reference` | One first-frame image: a multipart file, or `{image_url}` (JSON or multipart) with an HTTPS URL or a Base64 data URL. `file_id` is not supported |
-| `resolution`, `aspect_ratio`, `generate_audio` | Yir extensions |
+| `input_reference` (and JSON frame fields) | First-frame image: a multipart file, or `{image_url}` (JSON or multipart) with an HTTPS URL or a Base64 data URL (`file_id` is not supported). JSON requests also accept `image`, `first_frame_image`, `images`, or `image_urls`. For models that support first and last frames, pass a second image in `images` / `image_urls` or send `first_frame_image` with `last_frame_image` (models that do not support a last frame return `400`) |
+| `resolution`, `aspect_ratio`, `generate_audio` (`audio`), `metadata` | Yir extensions (`audio` aliases `generate_audio`; JSON requests may also pass these fields inside `metadata` for new-api's unified video format) |
 
 Submission returns an `id` (the Yir Job ID) immediately. new-api polls it and downloads the result from `/content`, which supports Range requests.
 
 ## Billing
 
 - As with the Standard API, you pay the channel's actual bill × your discount; attempts the channel never billed cost nothing. See [Billing](/docs/concepts/billing).
-- Price the channel in new-api at your own rates: per image, and per second for video. Yir model pages list the prices for each configuration.
+- Price the channel in new-api at your own rates: per image, and per second for video. [Model Market](https://yir.ai/models) lists live prices for each configuration.
 - In new-api's ratio settings, **Sync upstream prices** with the Yir channel selected pulls a reference price for each model at its default configuration (per image, and per second for video). Apply your group ratio on top. Higher configurations (4K, high quality, 1080p) are charged at actual cost and come out above the reference price, so leave margin.
 - new-api v0.x bills video only by the `seconds` sent at submission (4 when omitted). For models that do not support 4 seconds, have your users send `seconds` explicitly.
 - Set a monthly spend limit on the key in the Console to contain mistakes in configuration.
