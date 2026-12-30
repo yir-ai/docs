@@ -1,10 +1,10 @@
 ---
 title: Yir AI 图片、视频、音频与 3D API 路由
-description: 用一个 API 完成长耗时图片、视频、音频与 3D 生成：失败自动切换渠道，按渠道实际账单计费，结果由持久化 Job 交付。
+description: 用一个 API 完成长耗时图片、视频、音频与 3D 生成：失败自动切换渠道，按实际用量和渠道公开价计费，结果由持久化 Job 交付。
 sidebar:
   label: 概览
 seo:
-  description: "Yir 图片、视频、音频与 3D 生成 API 文档：一个 API Key 调用 GPT Image、Nano Banana、Seedance、Veo、Kling、Suno 等模型，失败自动切换渠道，按渠道实际账单计费，结果由持久化 Job 交付。"
+  description: "Yir 图片、视频、音频与 3D 生成 API 文档：一个 API Key 调用 GPT Image、Nano Banana、Seedance、Veo、Kling、Suno 等模型，失败自动切换渠道，按实际用量和渠道公开价计费，结果由持久化 Job 交付。"
 search:
   boost: 2
   keywords: ["概览", "文档", "首页", "API 路由", "介绍"]
@@ -41,7 +41,7 @@ curl https://gateway.yir.ai/v1/images/generations \
   }'
 ```
 
-Yir 立即返回 `202` 和一个 `queued` 状态的 Job，之后用 Webhook 或 `GET /v1/jobs/{id}` 取结果。完整步骤见[快速上手](/zh/docs/getting-started/quickstart)。
+新请求受理后，Yir 返回 `202` 和一个 `queued` 状态的 Job。重试时保留相同的请求体和 `my-first-job`，每个新任务都要换一个幂等键。通过 Webhook 或 `GET /v1/jobs/{id}` 获取结果。完整步骤见[快速上手](/zh/docs/getting-started/quickstart)。
 
 ## 请求如何流转
 
@@ -61,7 +61,7 @@ sequenceDiagram
 ```
 
 - **一个请求对应一个 Job。** 渠道切换在 Job 内部完成，渠道失败时无需重新提交。
-- **按渠道实际账单付费。** 渠道计了费的每次尝试都按折扣后金额收取，失败的也一样；渠道没计费的尝试不收费，Yir 自身的交付失败与超时由 Yir 承担。见[报价与计费](/zh/docs/concepts/billing)。
+- **按渠道公开价付费。** 渠道计费的每次尝试都适用你的账户折扣，包括失败的尝试。渠道没计费的尝试不收费，Yir 自身的交付失败与超时由 Yir 承担。见[报价与计费](/zh/docs/concepts/billing)。
 - **无需上游凭据。** 只使用 Yir API Key 认证。见[身份认证](/zh/docs/getting-started/authentication)。
 
 ## 按目标查找

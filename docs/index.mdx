@@ -1,6 +1,6 @@
 ---
 title: Yir Image, Video, Audio & 3D API Router
-description: One API for long-running image, video, audio and 3D generation, with automatic provider fallback, billing at the channel's actual cost, and durable Jobs.
+description: One API for long-running image, video, audio and 3D generation, with automatic provider fallback, usage-based billing at published channel rates, and durable Jobs.
 sidebar:
   label: Overview
 search:
@@ -39,7 +39,7 @@ curl https://gateway.yir.ai/v1/images/generations \
   }'
 ```
 
-Yir answers right away with `202` and a `queued` Job. Get the result from a Webhook or `GET /v1/jobs/{id}`. See the [quickstart](/docs/getting-started/quickstart) for every step.
+Yir accepts a new request with `202` and a `queued` Job. Keep the same body and `my-first-job` key for retries. Use a different key for each new Job. Get the result from a Webhook or `GET /v1/jobs/{id}`. See the [quickstart](/docs/getting-started/quickstart) for every step.
 
 ## How a request flows
 
@@ -59,7 +59,7 @@ sequenceDiagram
 ```
 
 - **One Job per request.** Fallback attempts happen inside the Job. You never resubmit to recover from a provider failure.
-- **Pay the channel's actual bill.** Every attempt the channel billed is charged after your discount, even if it failed; attempts the channel never billed cost nothing, and Yir absorbs its own delivery failures and timeouts. See [quotes and billing](/docs/concepts/billing).
+- **Pay published channel rates.** Your account discount applies to each attempt the channel bills, including failed attempts. Unbilled attempts cost nothing. Yir covers its own delivery failures and timeouts. See [quotes and billing](/docs/concepts/billing).
 - **No provider credentials.** Authenticate with your Yir API Key only. See [authentication](/docs/getting-started/authentication).
 
 ## Find by goal

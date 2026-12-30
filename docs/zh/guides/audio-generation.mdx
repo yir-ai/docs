@@ -96,6 +96,8 @@ Suno v6 与 v6.1 系列可保留原曲旋律、按提示词风格重新演绎。
 }
 ```
 
+TypeScript SDK 0.16.0 的 `validateGeneration` 带目录校验 `generate_speech` 时会拒绝 `reference`。上面的请求可直接使用 `POST /v1/audio/quotes` 和 `POST /v1/audio/generations`。
+
 约 1 分钟、单人清晰说话的录音效果最好，模型只取前 3 分钟。Yir 不保存音色也不返回音色 ID，每次请求都需带上录音。请仅使用你有权使用的声音。
 
 ## 报价、提交与获取结果

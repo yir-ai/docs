@@ -29,7 +29,7 @@ seo:
 
 | 参数 | 说明 | 取值 | 默认值 | 必填 |
 | --- | --- | --- | --- | --- |
-| `voice` | 音色：预设音色名称。要用其他声音，改传 input.type=reference 并附一段 reference_audio 录音。 | `Jonah`、`Nadine`、`Tabitha`、`Soren`、`Elowen`、`Vincent`、`Jocelyn`、`Marielle`、`Corinne`、`Lucian`、`Kieran`、`Hugh`、`Noelle`、`Bram`、`Ewan`、`Iona`、`Cecily`、`Simon`、`Weston`、`Felicity`、`Gareth`、`Rory`、`Meredith`、`Sabrina` | `Jonah` | 否 |
+| `voice` | 音色：预设音色名称。要用其他声音，改传 input.type=reference 并附一段 reference_audio 录音。 仅 `text` 模式。 | `Jonah`、`Nadine`、`Tabitha`、`Soren`、`Elowen`、`Vincent`、`Jocelyn`、`Marielle`、`Corinne`、`Lucian`、`Kieran`、`Hugh`、`Noelle`、`Bram`、`Ewan`、`Iona`、`Cecily`、`Simon`、`Weston`、`Felicity`、`Gareth`、`Rory`、`Meredith`、`Sabrina` | `Jonah` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
 
 ## 示例
@@ -66,7 +66,6 @@ seo:
     ]
   },
   "parameters": {
-    "voice": "Jonah",
     "n": 1
   }
 }

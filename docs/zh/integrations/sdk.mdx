@@ -159,7 +159,7 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 - **结果未知。** 提交在某次尝试结果未知后仍失败时，抛出 `YirSubmissionUncertainError`（TypeScript）或包含 `*SubmissionUncertainError`（Go）：可能已经产生收费 Job，请用原幂等键重新提交完全相同的请求。只有 `isSubmissionNotAccepted` / `SubmissionNotAccepted` 返回 true 时，才能释放你自己的预留额度或给用户退款。
 - **等待。** `waitForJob` / `WaitJob` 长轮询状态接口（每次最多挂起 20 秒；Gateway 不挂起时回退为 5 秒、10 秒、20 秒退避），结束时读取一次完整 Job。超时或中止只停止本地等待，Job 继续运行；用保存的 ID 继续即可。自行调度轮询的应用（如持久化工作流）可用 `pollJob` / `PollJob` 做单次检查。对已结束的 Job 调用 `cancelJob` / `CancelJob` 会返回该 Job，请读取其 `status`。
 - **错误。** API 错误提供 `status`、`code`、`retryable`、`action`；字段级的 `YIR_INVALID_REQUEST` 还带 `details`，给出无效字段、稳定原因码和允许值。失败或取消的 Job 会抛出携带完整 Job 的 `YirJobError`（TypeScript）或 `JobError`（Go）。请按 `code` 分支，不要依赖错误消息。见[错误码](/zh/docs/production/error-codes)。
-- **校验。** SDK 不内置模型目录。用 `getModelContracts` / `GetModelContracts` 获取（或据此生成 `models.ts`）并传入后做本地校验，否则由 Gateway 校验。新增模型无需发布 SDK。见[模型与参数](/zh/docs/models)。
+- **校验。** SDK 在本地检查基本请求格式。需要校验模型参数时，用 `getModelContracts` / `GetModelContracts` 获取目录，或生成 `models.ts`，再传入校验函数。Gateway 仍会校验请求。新模型的输入方式可能超出旧版 SDK 的支持范围，参见[视频参考](/zh/docs/guides/video-generation)和[语音参考](/zh/docs/guides/audio-generation)。见[模型与参数](/zh/docs/models)。
 - **Job ID** 是不透明字符串，按返回值保存，不要解析。
 - **演示模式。** `demo: true`（TypeScript，或设置 `YIR_DEMO=1`）/ `ClientOptions.Demo`（Go）会免费校验并报价，但从不真正提交；返回的 `demo_` Job 在本地回放固定样例结果。仍需 API Key 和网络，不模拟准入、幂等重放、主动取消、Webhook 或结算。场景说明见 SDK README。
 

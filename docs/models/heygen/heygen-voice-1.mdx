@@ -29,7 +29,7 @@ Prompt limit: 5,000 characters; longer prompts are rejected with 400.
 
 | Parameter | Description | Values | Default | Required |
 | --- | --- | --- | --- | --- |
-| `voice` | Voice: Preset voice name. To use another voice, send input.type reference with one reference_audio recording instead. | `Jonah`, `Nadine`, `Tabitha`, `Soren`, `Elowen`, `Vincent`, `Jocelyn`, `Marielle`, `Corinne`, `Lucian`, `Kieran`, `Hugh`, `Noelle`, `Bram`, `Ewan`, `Iona`, `Cecily`, `Simon`, `Weston`, `Felicity`, `Gareth`, `Rory`, `Meredith`, `Sabrina` | `Jonah` | No |
+| `voice` | Voice: Preset voice name. To use another voice, send input.type reference with one reference_audio recording instead. Only in `text`. | `Jonah`, `Nadine`, `Tabitha`, `Soren`, `Elowen`, `Vincent`, `Jocelyn`, `Marielle`, `Corinne`, `Lucian`, `Kieran`, `Hugh`, `Noelle`, `Bram`, `Ewan`, `Iona`, `Cecily`, `Simon`, `Weston`, `Felicity`, `Gareth`, `Rory`, `Meredith`, `Sabrina` | `Jonah` | No |
 | `n` | Outputs per request: Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching. | `1` | `1` | No |
 
 ## Examples
@@ -66,7 +66,6 @@ Prompt limit: 5,000 characters; longer prompts are rejected with 400.
     ]
   },
   "parameters": {
-    "voice": "Jonah",
     "n": 1
   }
 }

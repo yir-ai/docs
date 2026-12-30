@@ -26,31 +26,45 @@ pnpm add @yir-ai/sdk
 Most templates define a provider as `submit` (or `generate`) plus `poll` (or `query`). Implement both on the server with `@yir-ai/sdk/server`:
 
 ```ts
-import { createNodeYirClient, isTerminalJobStatus } from "@yir-ai/sdk/server";
+import { createNodeYirClient, pollJob, type StandardReference } from "@yir-ai/sdk/server";
 
-const yir = createNodeYirClient({ apiKey: env.YIR_API_KEY });
+const yir = createNodeYirClient();
 
-export async function submit(task) {
+type Task = {
+  id: string;
+  endUser: string;
+  model: string;
+  prompt: string;
+  references: StandardReference[];
+  parameters: Record<string, unknown>;
+};
+
+export async function submit(task: Task) {
   const job = await yir.submitImage({
-    model: task.model, // e.g. "google/nano-banana-pro"
+    model: task.model,
+    end_user: task.endUser,
     input: task.references.length
       ? { type: "image", prompt: task.prompt, references: task.references }
       : { type: "text", prompt: task.prompt },
-    parameters: task.parameters, // e.g. { resolution: "2K", aspect_ratio: "16:9" }
-  }, `task-${task.id}`); // idempotency key: one per task, reused on every retry
+    parameters: task.parameters,
+  }, `task-${task.id}`);
   return { taskId: job.id };
 }
 
-export async function poll(taskId) {
-  const { status } = await yir.getJobStatus(taskId, { waitSeconds: 0 });
-  if (!isTerminalJobStatus(status)) return { status: "pending" };
-  const job = await yir.getJob(taskId);
-  if (job.status === "succeeded" && job.result?.availability === "available") {
+export async function poll(taskId: string) {
+  const result = await pollJob(yir, taskId, { waitSeconds: 0 });
+  if (!result.done) return { status: "pending" };
+  const { job } = result;
+  if (job.status === "failed") return { status: "failed", error: job.error };
+  if (job.status === "cancelled") return { status: "cancelled" };
+  if (job.result?.availability === "available") {
     return { status: "completed", urls: job.result.files.map(file => file.url) };
   }
-  return { status: "failed", error: job.error };
+  return { status: "result_unavailable", taskId: job.id };
 }
 ```
+
+Set `YIR_API_KEY` on the server. Use a [stable, opaque identifier](#end-users) for `endUser`. The return statuses above belong to the template. `result_unavailable` means a finished Job has no retrievable files, for example after a successful result expires. Check your own storage before considering a refund or another submission.
 
 - Use one model ID per model, such as `openai/gpt-image-2`; Yir chooses the channel. The [model list](/docs/models) has every ID.
 - **Pass a stable idempotency key** derived from your task ID. Template workflows often retry a failed submit step; with the same key, a retry returns the original Job instead of starting a second one. Save `job.id` in your task row.
@@ -62,16 +76,20 @@ export async function poll(taskId) {
 Yir does not accept `data:` URLs. Pass a public HTTPS URL, or upload the bytes you already store, for example in R2 or S3:
 
 ```ts
-import { createAndUploadFile } from "@yir-ai/sdk/server";
+import { createAndUploadFile, type YirClient } from "@yir-ai/sdk/server";
 
-const file = await createAndUploadFile(yir,
-  { name: "ref.png", media_type: "image/png", size: bytes.byteLength },
-  new Blob([bytes], { type: "image/png" }),
-  `task-${task.id}-ref-0`);
-references.push({ role: "reference_image", file_id: file.id });
+export async function uploadReference(yir: YirClient, taskId: string, index: number, png: Blob) {
+  const file = await createAndUploadFile(
+    yir,
+    { name: "ref.png", media_type: "image/png", size: png.size },
+    png,
+    `task-${taskId}-ref-${index}`,
+  );
+  return { role: "reference_image", file_id: file.id } as const;
+}
 ```
 
-The upload key makes a retried upload safe too. See [input files](/docs/guides/input-files) for limits.
+Add the returned object to `task.references`. Give each image its own `index` and reuse the same order and bytes on retries. See [input files](/docs/guides/input-files) for limits.
 
 ## 3. Results
 
@@ -82,7 +100,7 @@ Result URLs expire. Copy each file to your own storage when the Job succeeds, th
 Keep your credits exactly as they are, and treat Yir as your cost of goods:
 
 - **Charge your user your own price**, as today: debit credits when the task starts and refund them if it fails.
-- **Yir bills your account after the fact**, at the actual upstream cost of each attempt. An upstream-billed failed attempt is charged; attempts the upstream never billed, and Yir's own delivery failures, are free. See [billing](/docs/concepts/billing).
+- **Yir bills your account after each attempt** at the channel's published rate with your account discount applied. Failed attempts can incur charges if the channel bills them. Unbilled attempts and Yir's own delivery failures cost nothing. See [billing](/docs/concepts/billing).
 - A quote's `expected_amount` is an estimate, not a ceiling. Do not debit users by it. Optionally set `max_cost` with generous headroom as a runaway guard; a tight cap can fail Jobs that need a pricier fallback.
 - Refund from the server-side terminal state (your workflow, or a [Webhook](/docs/production/webhooks)), not only when a browser happens to poll.
 - To track margin, read `job.billing.total_charged_by_yir` once `job.billing.status` is `settled`. Settlement can land shortly after the result.
@@ -121,14 +139,21 @@ Add `end_user` to every image, video, audio and 3D generation request:
 When a Job fails with `YIR_CONTENT_REJECTED`, read [`error.content_rejection`](/docs/production/error-codes#content-rejection) from the Webhook or the Job:
 
 ```ts
-// job: the Webhook body, or the result of yir.getJob(taskId)
-const rejection = job.error?.code === "YIR_CONTENT_REJECTED" ? job.error.content_rejection : undefined;
-if (rejection) {
-  const user = await findUserByEndUser(job.end_user); // or by job.id from your task row
-  if (rejection.category === "sexual_minors") await suspendUser(user);
-  else await recordContentRejection(user, rejection); // ask for a rewrite; act on repeats
+import type { Job } from "@yir-ai/sdk/server";
+
+export function rejectionAction(job: Job) {
+  if (job.error?.code !== "YIR_CONTENT_REJECTED") return;
+  const rejection = job.error.content_rejection;
+  return {
+    jobId: job.id,
+    endUser: job.end_user,
+    action: rejection?.category === "sexual_minors" ? "suspend" : "review",
+    rejection,
+  };
 }
 ```
+
+Use a verified Webhook body or fetch the Job on your server. Apply the returned action in your app once per `jobId`. If `endUser` is missing, look up the task owner by `jobId`.
 
 - `sexual_minors`: suspend or ban the end user, not only the prompt.
 - `sexual`, `real_person`: ask for a rewrite, and act on repeat offenders by your own policy.
@@ -141,21 +166,32 @@ Your obligations for end users are in §6 of the [Terms of Service](https://yir.
 Instead of hard-coding aspect ratios, resolutions, and reference limits per model, read them from the contract. Fetch the catalog on the server with `yir.getModelContracts()`, or commit a snapshot generated at build time:
 
 ```sh
-YIR_API_KEY=your_key pnpm exec yir-models --output src/yir-models.ts
+pnpm exec yir-models --output src/yir-models.ts
 ```
 
-Then derive the form with the pure helpers in `@yir-ai/sdk/frontend`, which make no network calls and need no key:
+Set `YIR_API_KEY` in the build environment before running the command. Pass the generated `models` to `describeForm` below. It runs locally in the browser without a key.
 
 ```ts
 import { findModelOperationContract, describeModelParameters, describeReferences } from "@yir-ai/sdk/frontend";
-import { models } from "./yir-models";
+import type { ModelContractCatalog } from "@yir-ai/sdk/shared";
 
-const roles = form.references.map(reference => reference.role);
-const mode = roles.length ? "image" : "text";
-const operation = findModelOperationContract(models, form.model, "generate_image", mode);
-if (operation) {
-  const fields = describeModelParameters(operation, mode, form.parameters, roles);
-  const references = operation.input_constraints.image && describeReferences(operation.input_constraints.image, roles);
+type Form = {
+  model: string;
+  references: { role: string }[];
+  parameters: Record<string, unknown>;
+};
+
+export function describeForm(models: ModelContractCatalog, form: Form) {
+  const roles = form.references.map(reference => reference.role);
+  const mode = roles.length ? "image" : "text";
+  const operation = findModelOperationContract(models, form.model, "generate_image", mode);
+  if (!operation) return;
+  const image = findModelOperationContract(models, form.model, "generate_image", "image");
+  const constraint = image?.input_constraints.image;
+  return {
+    fields: describeModelParameters(operation, mode, form.parameters, roles),
+    references: constraint && describeReferences(constraint, roles),
+  };
 }
 ```
 

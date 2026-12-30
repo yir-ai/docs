@@ -41,14 +41,15 @@ Text is optional in these input modes on explicitly supported channels: `referen
   "model": "pruna/p-video-replace",
   "input": {
     "type": "reference",
+    "prompt": "Replace the person in the video with the person in the photo.",
     "references": [
       {
         "role": "reference_image",
-        "file_id": "file_..."
+        "file_id": "file_..._1"
       },
       {
         "role": "reference_video",
-        "file_id": "file_..."
+        "file_id": "file_..._2"
       }
     ]
   },

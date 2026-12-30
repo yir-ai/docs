@@ -122,6 +122,8 @@ search:
 - **视频超分：** [Topaz Proteus](/zh/docs/models/topaz/proteus)、[Topaz Starlight Precise 2.6](/zh/docs/models/topaz/starlight-precise-2-6) 与 [ByteDance Video Upscaler](/zh/docs/models/bytedance/video-upscaler) 等超分模型在 `reference` 模式下传入一段 `reference_video`（无需提示词），输出时长、画幅与音轨跟随原片。
 - **数字人口播与对口型：** [HeyGen Avatar 6 Turbo](/zh/docs/models/heygen/heygen-avatar-6-turbo)、[HeyGen Avatar IV](/zh/docs/models/heygen/avatar-iv)、[OmniHuman 2.0](/zh/docs/models/bytedance/omnihuman-2-0) 与 [LongCat Avatar 1.6](/zh/docs/models/meituan/longcat-avatar-1-6) 等模型在 `reference` 模式下传入人像 `reference_image` 与驱动语音（`reference_audio` 或口播文案，视模型合同而定）。
 
+通用 OpenAPI 结构和 TypeScript SDK 0.16.0 要求 `reference` 视频请求带 `input.prompt`，所以模型页示例包含简短的操作说明。若模型合同标明 `prompt_optional: true`，直接请求 `POST /v1/videos/quotes` 和 `POST /v1/videos/generations` 时可省略。
+
 ### 幻术动作迁移与对象替换
 
 通过模型 ID 选择模式——[`higgsfield/genjutsu-1.0-motion-transfer`](/zh/docs/models/higgsfield/genjutsu/motion-transfer)、[`higgsfield/genjutsu-1.0-object-swap`](/zh/docs/models/higgsfield/genjutsu/object-swap) 或 [`higgsfield/genjutsu-light-1.0-object-swap`](/zh/docs/models/higgsfield/genjutsu-light/object-swap)——传入一段 `reference_video` 和 1–10 张 `reference_image`（提示词可省略；对象替换中 `@video_1` 与 `@image_1` 按顺序指代输入）。需带金额报价时请先经 [Files API](/zh/docs/guides/input-files) 上传源 MP4 并传 `file_id`，具体分辨率和渠道上限见各 Genjutsu 模型页。

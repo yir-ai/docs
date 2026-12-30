@@ -18,11 +18,11 @@ Pass `{ "role": "...", "url": "https://..." }` in `input.references`. The submis
 - Up to 100 MiB. The media type is detected from the file contents.
 - If a URL cannot be downloaded or its media does not fit the model, the Job ends `failed` with `YIR_INPUT_REJECTED`, naming the reference in the message, and is not charged. Remote timeouts and 5xx are retried before the Job fails.
 - A failed Job keeps its `Idempotency-Key`. Fix the URL and submit with a new key.
-- With URL video or audio references, `max_cost` and your balance are checked once the files are measured; a Job that exceeds them fails then without charge.
-- With `duration: "auto"`, a URL reference video sets the output duration once it is downloaded and measured. If the measured video does not fit (for example, `task_type: "edit"` needs 4 to 30 seconds), the Job fails without charge.
-- Quotes do not download URLs, so prices that depend on input media are only estimated.
+- Quotes do not download URLs. Some models can estimate cost from `duration_seconds`. If a model requires a measurement to quote a price, submitting a URL with `max_cost` fails. To set a cap, upload the file first and [quote the video request](/docs/guides/video-generation#quote-before-you-submit) using its `file_id`.
+- For accepted Jobs priced by reference duration, Yir checks your balance and any `max_cost` against the measured duration. If either check fails, the Job fails without charge.
+- When editing with `duration: "auto"`, the measured source video sets the output duration. If its length falls outside the model's limits, the Job fails without charge.
 
-Use the Files API for files over 100 MiB, for exact media-dependent quotes, when the source is not publicly reachable, or for batches that reuse the same references: upload once and pass the `file_id` to every Job, which skips URL downloads. Both the TypeScript SDK and the Vercel AI SDK adapter accept `file_id` and public HTTPS `url` references (inline bytes are uploaded through the Files API automatically).
+Use the Files API for files over 100 MiB, for exact media-dependent quotes, when the source is not publicly reachable, or for batches that reuse the same references: upload once and pass the `file_id` to every Job, which skips URL downloads. With the native TypeScript SDK, use the upload helper below to get a `file_id` for local bytes. The Vercel AI SDK adapter uploads inline bytes automatically.
 
 ## Limits
 
@@ -44,68 +44,63 @@ Files are temporary. They expire at `expires_at`, and checking their status does
     Files up to 64 MiB get a single part: `PUT` the whole file to `upload.parts[0].url`. For larger files, `PUT` each byte range to its part `url` in `part_number` order. Do not send your Yir API Key to these URLs.
   </Step>
   <Step title="Complete the file">
-    Call `POST /v1/files/{id}/complete` with an empty JSON body. The file enters `processing`. Poll `GET /v1/files/{id}` until `ready`; stop on `failed` or `expired`.
+    Send `{}` to `POST /v1/files/{id}/complete`. Check the returned File. Poll `GET /v1/files/{id}` if it is still `processing`. Use it only when `ready`. Stop on `failed` or `expired`.
   </Step>
   <Step title="Reference it">
     Use `{ "role": "...", "file_id": "file_..." }` in `input.references` of a quote or generation request.
   </Step>
 </Steps>
 
-### 1. Create an upload plan
+### Upload a single file
+
+Run this in Bash with `curl`, `jq`, and a local `first-frame.png` up to 64 MiB. Set `YIR_API_KEY` on the server and create a key once for this upload. Retry with the same key, metadata, and file bytes. Use a new key for a different file.
 
 ```bash
-curl https://gateway.yir.ai/v1/files \
-  --header "Authorization: Bearer $YIR_API_KEY" \
-  --header "Content-Type: application/json" \
-  --header "Idempotency-Key: upload-first-frame-001" \
-  --data '{ "files": [{ "name": "first-frame.png", "media_type": "image/png", "size": 482133 }] }'
+export YIR_UPLOAD_KEY="upload-$(date +%s)-$RANDOM"
 ```
-
-`size` must be the exact byte count. The response lists one File per entry, in the same order:
-
-```json
-{
-  "files": [{
-    "id": "file_11111111-1111-4111-8111-111111111111",
-    "object": "file",
-    "status": "pending_upload",
-    "name": "first-frame.png",
-    "media_type": "image/png",
-    "size": 482133,
-    "upload": {
-      "type": "multipart",
-      "expires_at": 1790000900,
-      "parts": [{ "part_number": 1, "size": 482133, "url": "https://..." }]
-    }
-  }]
-}
-```
-
-If any entry in a batch is invalid, the whole batch is rejected.
-
-### 2. Upload the content
 
 ```bash
-curl --request PUT --upload-file first-frame.png "$PART_URL"
+(
+  set -euo pipefail
+  size=$(wc -c < first-frame.png)
+  body=$(jq -n --argjson size "$size" \
+    '{files: [{name: "first-frame.png", media_type: "image/png", size: $size}]}')
+  base=https://gateway.yir.ai/v1/files
+  auth="Authorization: Bearer $YIR_API_KEY"
+  file=$(curl -fsS "$base" -H "$auth" -H "Content-Type: application/json" \
+    -H "Idempotency-Key: $YIR_UPLOAD_KEY" --data "$body" | jq -ec '.files[0]')
+  id=$(jq -er '.id' <<< "$file")
+  state=$(jq -er '.status' <<< "$file")
+
+  if [[ $state == pending_upload ]]; then
+    part=$(jq -er '.upload.parts | select(length == 1) | .[0].url' <<< "$file")
+    code=$(curl -fsS --output /dev/null --write-out '%{http_code}' --upload-file first-frame.png "$part")
+    [[ $code == 2?? ]] || exit 1
+    state=$(curl -fsS "$base/$id/complete" -H "$auth" \
+      -H "Content-Type: application/json" --data '{}' | jq -er '.status')
+  fi
+
+  for ((i = 0; i < 60; i++)); do
+    [[ $state == processing ]] || break
+    sleep 2
+    state=$(curl -fsS "$base/$id" -H "$auth" | jq -er '.status')
+  done
+  if [[ $state != ready ]]; then
+    echo "$id $state" >&2
+    exit 1
+  fi
+  echo "$id"
+)
 ```
 
-Images and most short videos get this single part, so one `PUT` uploads the file. Files over 64 MiB are split into several parts: cut the file into consecutive ranges with the listed `size` values and upload each one. Finish all parts before `upload.expires_at`.
-
-### 3. Complete
-
-```bash
-curl --request POST https://gateway.yir.ai/v1/files/$FILE_ID/complete \
-  --header "Authorization: Bearer $YIR_API_KEY" \
-  --header "Content-Type: application/json" \
-  --data '{}'
-```
+The script reads the File and its part URL from `files[0]`. It prints the ready File’s `id` for use as `file_id`, skipping the upload if a replay already returned a ready file. If the local wait ends during `processing`, keep the ID and check again later. For batches, `files` follows request order. One invalid entry rejects the entire batch.
 
 Only `ready` files can be used in requests. A referenced file that is missing, not yet ready, or expired is reported differently by each endpoint:
 
 | Endpoint | Result |
 | --- | --- |
 | Create upload (idempotent replay) | Failed: non-retryable `400 YIR_INVALID_REQUEST`; expired: `410 YIR_FILE_EXPIRED`. Create a new upload with a new idempotency key. For transient errors (`retryable: true`), keep the original key; do not replace it while planning is in progress. |
-| Quote | Missing: `404 YIR_FILE_NOT_FOUND`. Not yet ready: `409 YIR_FILE_NOT_READY`. Failed, expired, or expiring before the quote does: `200` with `supply.available: false` and `issues: ["no_matching_supply"]`. |
+| Quote | Missing: `404 YIR_FILE_NOT_FOUND`. Not yet ready: `409 YIR_FILE_NOT_READY`. A failed file or one that expires at or before quote expiry returns `400 YIR_INVALID_REQUEST`. Check `input.references[i]` in `error.details` and upload the affected file again. |
 | Generation | Not yet ready (`pending_upload` or `processing`): `409 YIR_FILE_NOT_READY`, retryable once the file is `ready`. Missing, failed, or expired: `400 YIR_INVALID_REQUEST`. No Job is created. |
 | `GET /v1/files/{id}` | `200` with the file snapshot; read its `status` (`pending_upload`, `processing`, `ready`, `expired`, or `failed`). An unknown file returns `404 YIR_FILE_NOT_FOUND`. |
 | `POST /v1/files/{id}/complete`, `GET /v1/files/{id}/content` | `404 YIR_FILE_NOT_FOUND`, `409 YIR_FILE_NOT_READY`, or `410 YIR_FILE_EXPIRED`. |
@@ -114,13 +109,27 @@ Only `ready` files can be used in requests. A referenced file that is missing, n
 
 Upload part URLs accept cross-origin `PUT` from any web page, so we recommend letting the browser send the bytes straight to storage instead of relaying them through your server:
 
-1. Your server creates the upload plan with your API Key and passes only the part URLs to the browser.
-2. The browser `PUT`s each part to its URL.
-3. Your server calls `complete` and uses the returned `file_id`.
+1. Create a plan for one file on your server with your API Key. Keep `files[0].id` and pass `files[0].upload.parts` to the browser.
+2. In the browser, call `await uploadParts(file, parts)`. Each part gets exactly its listed byte count. Finish before `upload.expires_at`.
+3. Only after every part succeeds, have the server call `complete`. Once the File is `ready`, use its `id` as `file_id` in the request.
 
 ```ts
-// Browser: partUrl comes from your server, never your API Key.
-await fetch(partUrl, { method: "PUT", body: file });
+type Part = { part_number: number; size: number; url: string };
+
+export async function uploadParts(file: File, parts: Part[]) {
+  if (parts.reduce((sum, part) => sum + part.size, 0) !== file.size) {
+    throw new Error("File size does not match the upload plan");
+  }
+  let offset = 0;
+  for (const part of [...parts].sort((a, b) => a.part_number - b.part_number)) {
+    const end = offset + part.size;
+    const response = await fetch(part.url, {
+      method: "PUT", body: file.slice(offset, end), credentials: "omit", redirect: "error",
+    });
+    if (!response.ok) throw new Error(`Part ${part.part_number} failed (${response.status})`);
+    offset = end;
+  }
+}
 ```
 
 Never expose your API Key in the browser. Each part URL is limited to one file, one part, and `upload.expires_at`.
@@ -137,17 +146,19 @@ The SDKs wrap all three steps. In Go, `CreateAndUploadFile` is a client method. 
 import { readFile } from "node:fs/promises";
 import { createAndUploadFile, createNodeYirClient } from "@yir-ai/sdk/server";
 
+const key = process.env.YIR_REFERENCE_UPLOAD_KEY;
+if (!key) throw new Error("Set a unique YIR_REFERENCE_UPLOAD_KEY for this file");
 const client = createNodeYirClient();
 const bytes = await readFile("reference.png");
 const file = await createAndUploadFile(
   client,
   { name: "reference.png", media_type: "image/png", size: bytes.byteLength },
   new Blob([bytes]),
-  "upload-reference-001",
+  key,
 );
 console.log(file.id, file.status); // "ready": reference it by file.id
 ```
 
-Persist the idempotency key and reuse it to recover after a crash. See [SDKs](/docs/integrations/sdk).
+Generate and save a separate `YIR_REFERENCE_UPLOAD_KEY` for `reference.png`. Reuse it to recover after a crash. See [SDKs](/docs/integrations/sdk).
 
 Since TypeScript SDK 0.4.0 and Go SDK 0.5.0, upload helpers wait for analysis with a five-minute default timeout. Resume with `waitForFileReady` / `WaitForFileReady`; a local timeout does not cancel analysis. To read a ready file back, `getFileContentURL` / `GetFileContentURL` (TypeScript 0.5.0 / Go 0.6.0) return its signed URL without sending your API Key to storage.

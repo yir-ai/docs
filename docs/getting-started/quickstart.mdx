@@ -8,7 +8,7 @@ search:
   keywords: ["getting started", "quick start", "first request", "curl", "hello world", "tutorial", "setup"]
 ---
 
-Generate one image with a single command to confirm your key and balance work, then move to the asynchronous Jobs you will use in production.
+Step 1 checks your key and balance with a single command. Steps 2–4 show the asynchronous workflow for production. **Each example creates a separate Job and can incur a separate charge.** To try only the asynchronous workflow, complete the setup and skip to step 2.
 
 | How you want to start | Go to |
 | --- | --- |
@@ -22,10 +22,11 @@ Generate one image with a single command to confirm your key and balance work, t
 - **API Key.** A default key is created when you sign up. Copy it from [Console → API Keys](https://yir.ai/console/api-keys).
 - **Balance.** New accounts with a verified email may get a one-time trial credit, valid for 30 days: US$0.30 when you sign up with Google, US$0.02 with email, enough for a cheap image job or two. Add funds in [Console → Wallet](https://yir.ai/console/billing) when you need more.
 
-Store the key in a server-side environment variable. Never put it in browser or mobile code, or in a repository:
+In Bash on your server, set the Gateway Key and generate an idempotency key once for step 1. Keep the Gateway Key out of browser and mobile code and out of your repository.
 
 ```bash
 export YIR_API_KEY="your-yir-api-key"
+export YIR_FIRST_IMAGE_KEY="first-image-$(date +%s)-$RANDOM"
 ```
 
 ### Base URLs [#base-urls]
@@ -43,7 +44,8 @@ Generation endpoints all accept the same Gateway Key; the Account API uses a sep
 ## 1. Generate an image with one command [#first-request]
 
 ```bash
-curl https://gateway.yir.ai/openai/v1/images/generations \
+curl --include https://gateway.yir.ai/openai/v1/images/generations \
+  --header "Idempotency-Key: ${YIR_FIRST_IMAGE_KEY:?Set YIR_FIRST_IMAGE_KEY}" \
   --header "Authorization: Bearer $YIR_API_KEY" \
   --header "Content-Type: application/json" \
   --data '{
@@ -53,7 +55,7 @@ curl https://gateway.yir.ai/openai/v1/images/generations \
   }'
 ```
 
-The command returns once the image is ready, usually within tens of seconds. Open `data[0].url` in a browser to see it:
+`--include` prints the response headers. Save the `X-Yir-Job-Id` header. On success, open `data[0].url` from the response body in a browser to see the image.
 
 ```json
 {
@@ -62,7 +64,9 @@ The command returns once the image is ready, usually within tens of seconds. Ope
 }
 ```
 
-This request is charged at its actual cost; see the channel and the charge in [Console → Logs](https://yir.ai/console/logs). On `401`, check the key; on `402`, add funds first; for anything else, see [error codes](/docs/production/error-codes).
+Check the body for `error` even on HTTP `200`. If `error.type` is `yir_wait_timeout`, the 10-minute synchronous wait ended and the Job is still running. Use the ID from the header to query `GET /v1/jobs/{id}`. If you lost the connection before receiving the ID, rerun only the `curl` command with the original idempotency key and request body.
+
+See the channel and the charge in [Console → Logs](https://yir.ai/console/logs). On `401`, check the key. On `402`, add funds. For other errors, see [OpenAI compatibility](/docs/integrations/openai-compatibility).
 
 This is the synchronous OpenAI-compatible endpoint, suited to a first check and to existing OpenAI code. Videos take longer, and production needs safe retries and Webhooks, so use the asynchronous Jobs below or go straight to an [SDK](/docs/integrations/sdk).
 
@@ -70,7 +74,7 @@ This is the synchronous OpenAI-compatible endpoint, suited to a first check and 
 
 Run the examples in Bash with `curl` and `jq`.
 
-Every generation needs an `Idempotency-Key`. Create one and keep it for this request:
+Every Standard API generation needs an `Idempotency-Key`. Create one and keep it for this request:
 
 ```bash
 export YIR_IDEMPOTENCY_KEY="quickstart-$(date +%s)-$RANDOM"
@@ -168,7 +172,7 @@ Read https://yir.ai/llms.txt (overview) and https://yir.ai/docs/llms.txt (full d
 
 Pick one path based on the project:
 - New code: use the Yir SDK on the server (@yir-ai/sdk or the Go SDK) with Base URL https://gateway.yir.ai.
-- Already using an OpenAI SDK or new-api: change only the address. The OpenAI SDK base_url is https://gateway.yir.ai/openai/v1; the new-api channel Base URL is https://gateway.yir.ai/openai.
+- Already using an OpenAI SDK or new-api: switch to the Yir Gateway Key and base URL. The OpenAI SDK base_url is https://gateway.yir.ai/openai/v1; the new-api channel Base URL is https://gateway.yir.ai/openai.
 
 Read the API Key from the server-side YIR_API_KEY environment variable. Never write it to source code, frontend code, or logs, and do not ask me to paste it into the chat.
 

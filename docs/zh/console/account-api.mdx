@@ -32,6 +32,8 @@ search:
 
 ## TypeScript
 
+下面两个示例按模型查询最近 7 天的用量。以 `coverage` 中的实际覆盖区间为准。
+
 使用 `@yir-ai/sdk/server` 中的账户客户端：
 
 ```ts
@@ -39,15 +41,18 @@ import { createAccountClient } from '@yir-ai/sdk/server';
 
 // 读取 YIR_ACCOUNT_API_KEY，不回退到网关 Key。
 const account = createAccountClient();
+const to = new Date();
 const analytics = await account.analytics.get({
-  from: '2026-10-01T00:00:00Z',
-  to: '2026-10-08T00:00:00Z',
+  from: new Date(to.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString(),
+  to: to.toISOString(),
   timezone: 'UTC',
   group_by: 'model',
 });
+console.log(analytics.coverage, analytics.summary?.total_jobs);
 const profiles = await account.routingProfiles.list();
+console.log(profiles.map(profile => profile.id));
 // 需要修改设置权限；先明确要修改的配置。
-async function preferSpeed(profileId: string) {
+export async function preferSpeed(profileId: string) {
   return account.routingProfiles.update(profileId, { default_preference: 'speed' });
 }
 ```
@@ -55,13 +60,30 @@ async function preferSpeed(profileId: string) {
 ## Go
 
 ```go
-account, err := yir.NewAccountClient(os.Getenv("YIR_ACCOUNT_API_KEY"), yir.ClientOptions{})
-if err != nil { return err }
-report, err := account.Analytics(ctx, url.Values{
-    "from": {"2026-10-01T00:00:00Z"},
-    "to": {"2026-10-08T00:00:00Z"},
-    "group_by": {"model"},
-})
+package example
+
+import (
+    "context"
+    "net/url"
+    "os"
+    "time"
+
+    yir "github.com/yir-ai/sdk/go"
+)
+
+func WeeklyUsage(ctx context.Context) (yir.AccountAnalyticsResult, error) {
+    account, err := yir.NewAccountClient(os.Getenv("YIR_ACCOUNT_API_KEY"), yir.ClientOptions{})
+    if err != nil {
+        return yir.AccountAnalyticsResult{}, err
+    }
+    to := time.Now().UTC()
+    return account.Analytics(ctx, url.Values{
+        "from":     {to.AddDate(0, 0, -7).Format(time.RFC3339)},
+        "to":       {to.Format(time.RFC3339)},
+        "timezone": {"UTC"},
+        "group_by": {"model"},
+    })
+}
 ```
 
 ## 接口

@@ -111,6 +111,41 @@ test('hides ignored parameters from the table and the example request', () => {
   }
 })
 
+test('examples meet the minimum when several files share one role', () => {
+  const input = { min_references: 2, max_references: 7, allowed_reference_roles: ['reference_image'] }
+  const op = { ...model.operations[0], input_modes: ['reference'], input_constraints: { reference: input } }
+  for (const lang of ['en', 'zh']) {
+    const page = renderPage({ ...model, operations: [op] }, lang, null)
+    const { references } = JSON.parse(page.split('```json')[1].split('```')[0]).input
+    assert.deepEqual(references.map(ref => ref.role), ['reference_image', 'reference_image'])
+    assert.equal(new Set(references.map(ref => ref.file_id)).size, 2)
+  }
+})
+
+test('speech examples use either a preset voice or a recording', () => {
+  const speech = {
+    ...model,
+    operations: [{
+      operation: 'generate_speech',
+      input_modes: ['text', 'reference'],
+      input_constraints: {
+        text: { min_references: 0, max_references: 0 },
+        reference: { min_references: 1, max_references: 1, allowed_reference_roles: ['reference_audio'] },
+      },
+      parameters: [{
+        name: 'voice', type: 'string', required: false, default: 'Jonah', values: ['Jonah'],
+        locales: { en: { label: 'Voice' }, 'zh-CN': { label: '音色' } },
+      }],
+    }],
+  }
+  for (const lang of ['en', 'zh']) {
+    const examples = renderPage(speech, lang, null).split('```json').slice(1).map(block => JSON.parse(block.split('```')[0]))
+    assert.equal(examples[0].parameters.voice, 'Jonah')
+    assert.equal(examples[1].input.references[0].role, 'reference_audio')
+    assert.ok(!('voice' in examples[1].parameters))
+  }
+})
+
 test('reference-video examples drop the scene prompt', () => {
   const op = model.operations[0]
   const reference = (constraint) => ({ ...model, operations: [{ ...op, input_modes: ['reference'], input_constraints: { reference: constraint } }] })
@@ -122,6 +157,15 @@ test('reference-video examples drop the scene prompt', () => {
   const upscalePage = renderPage(reference(upscale), 'en', null)
   assert.doesNotMatch(upscalePage, /"prompt"/)
   assert.match(upscalePage, /"role": "reference_video"/)
+  for (const lang of ['en', 'zh']) {
+    const upscaler = { ...reference(upscale), id: 'topaz/proteus' }
+    const swap = { ...reference({ ...motion, prompt_optional: true }), id: 'higgsfield/genjutsu-1.0-object-swap' }
+    assert.match(renderPage(upscaler, lang, null), /"prompt": "Upscale the source video\."/)
+    const page = renderPage(swap, lang, null)
+    assert.match(page, /"prompt": "Replace .*@video_1.*@image_1\."/)
+    const { references } = JSON.parse(page.split('```json')[1].split('```')[0]).input
+    assert.notEqual(references[0].file_id, references[1].file_id)
+  }
 })
 
 test('keeps generated model pages in sync with the model contract', async () => {

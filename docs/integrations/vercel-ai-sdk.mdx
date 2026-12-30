@@ -47,7 +47,9 @@ For long video Jobs, start the Job and store the returned operation, then check 
 
 ```ts
 import { experimental_startVideo as startVideo, experimental_getVideoStatus as getVideoStatus } from "ai";
+import { createYirAIProvider } from "@yir-ai/sdk/vercel";
 
+const yir = createYirAIProvider();
 const model = yir.videoModel("bytedance/seedance-2.0");
 
 const { operation } = await startVideo({

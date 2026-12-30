@@ -8,7 +8,7 @@ search:
   keywords: ["pricing", "price", "cost", "charge", "top up", "recharge", "wallet", "balance", "refund", "invoice", "max_cost", "bonus", "auto top-up"]
 ---
 
-Yir passes each channel's actual bill through to you. Every attempt the channel actually billed is charged at its upstream cost after your discount, whether it succeeded, failed, or was followed by a fallback; attempts the channel never billed cost nothing, and Yir absorbs its own delivery failures and outcome timeouts. Yir does not reserve or freeze balance. Before submitting, you can ask for a quote to see an estimate.
+Yir charges for each attempt the channel bills, using the channel's published rate for actual usage and applying your account discount. This includes failed attempts and attempts before a fallback. Unbilled attempts cost nothing. Yir covers its own delivery failures and outcome timeouts. You can request a quote before submitting. Yir does not reserve or freeze your balance.
 
 ## Get a quote
 
@@ -62,7 +62,7 @@ Both `fixed` and `estimate` predict the final charge, which follows the channel'
 
 `max_cost` on a generation request is optional. It caps the whole Job's charge, for example `"0.25"` for US$0.25 (up to six decimal places). No model requires it.
 
-- **Omitted:** every channel-billed attempt is charged its actual cost.
+- **Omitted:** Yir applies the usual per-attempt charges without a per-Job cap.
 - **Set:** Yir only uses channels, including fallback channels, whose estimate fits within what remains of `max_cost` after earlier attempts' charges. The Job's total charge across all attempts never exceeds `max_cost`; if the actual cost is higher, Yir absorbs the difference.
 - **Too low:** if no eligible channel's estimate fits, the submission is rejected with `422 YIR_BUDGET_EXCEEDED`, and the message names the lowest current estimate. If no further attempt fits after a failure, the Job fails with `YIR_BUDGET_EXCEEDED`.
 
@@ -81,7 +81,7 @@ The price of the same request can go up: a cheaper channel goes offline or cools
 ## How a Job is charged
 
 1. **Admission** checks your live available balance against the first channel's estimate plus the estimates of your other running and queued Jobs; if it falls short, the request fails right away with `402`. Nothing is reserved. Before each attempt, the balance is checked again against that channel's estimate. If the balance covers this Job but not your other running Jobs as well, the Job waits in `queued` and rechecks every 10 seconds; if it still cannot start after 30 minutes, it fails with `YIR_INSUFFICIENT_BALANCE`.
-2. **Each attempt the channel billed** is charged when it ends: the channel's actual upstream cost × your discount, rounded up to US$0.000001. This includes the delivered attempt, an attempt that failed before a fallback, and a `YIR_CONTENT_REJECTED` attempt the provider billed, whether it rejected the prompt or generated a result that was not delivered. The Job's total is capped by `max_cost` when set.
+2. **Each billable attempt** is charged when it ends. Yir multiplies the actual upstream charge by the channel factor and your account's rate, then rounds up once to the nearest US$0.000001. The channel factor converts the upstream charge to the channel's published price. Your rate is 100% unless you have a discount. This includes the delivered attempt, an attempt that failed before a fallback, and a `YIR_CONTENT_REJECTED` attempt the provider billed, whether it rejected the prompt or generated a result that was not delivered. The Job's total is capped by `max_cost` when set.
 3. **Attempts the channel never billed** cost nothing. Yir also absorbs its own failures: a result Yir could not deliver (`YIR_RESULT_DELIVERY_FAILED`), an attempt whose outcome the channel never confirmed (`YIR_OUTCOME_TIMEOUT`), and an attempt still running when the Job reaches its maximum run time (`YIR_JOB_TIMEOUT`). A failed attempt is charged only from a confirmed channel bill; if the bill never arrives, Yir absorbs it.
 4. **Stop requested** during an attempt: that attempt may still succeed and be charged. See [cancellation](/docs/concepts/task-lifecycle#cancellation).
 5. **Bills awaiting reconciliation.** Missing or conflicting upstream charges enter billing reconciliation. An unknown charge is never treated as zero or replaced with an estimate.

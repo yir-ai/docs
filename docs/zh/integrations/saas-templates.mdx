@@ -26,31 +26,45 @@ pnpm add @yir-ai/sdk
 多数模板把 Provider 定义为 `submit`（或 `generate`）加 `poll`（或 `query`）。在服务端用 `@yir-ai/sdk/server` 实现这两个函数：
 
 ```ts
-import { createNodeYirClient, isTerminalJobStatus } from "@yir-ai/sdk/server";
+import { createNodeYirClient, pollJob, type StandardReference } from "@yir-ai/sdk/server";
 
-const yir = createNodeYirClient({ apiKey: env.YIR_API_KEY });
+const yir = createNodeYirClient();
 
-export async function submit(task) {
+type Task = {
+  id: string;
+  endUser: string;
+  model: string;
+  prompt: string;
+  references: StandardReference[];
+  parameters: Record<string, unknown>;
+};
+
+export async function submit(task: Task) {
   const job = await yir.submitImage({
-    model: task.model, // 如 "google/nano-banana-pro"
+    model: task.model,
+    end_user: task.endUser,
     input: task.references.length
       ? { type: "image", prompt: task.prompt, references: task.references }
       : { type: "text", prompt: task.prompt },
-    parameters: task.parameters, // 如 { resolution: "2K", aspect_ratio: "16:9" }
-  }, `task-${task.id}`); // 幂等键：每个任务一个，每次重试都复用
+    parameters: task.parameters,
+  }, `task-${task.id}`);
   return { taskId: job.id };
 }
 
-export async function poll(taskId) {
-  const { status } = await yir.getJobStatus(taskId, { waitSeconds: 0 });
-  if (!isTerminalJobStatus(status)) return { status: "pending" };
-  const job = await yir.getJob(taskId);
-  if (job.status === "succeeded" && job.result?.availability === "available") {
+export async function poll(taskId: string) {
+  const result = await pollJob(yir, taskId, { waitSeconds: 0 });
+  if (!result.done) return { status: "pending" };
+  const { job } = result;
+  if (job.status === "failed") return { status: "failed", error: job.error };
+  if (job.status === "cancelled") return { status: "cancelled" };
+  if (job.result?.availability === "available") {
     return { status: "completed", urls: job.result.files.map(file => file.url) };
   }
-  return { status: "failed", error: job.error };
+  return { status: "result_unavailable", taskId: job.id };
 }
 ```
+
+在服务端设置 `YIR_API_KEY`。`endUser` 使用[不含个人信息的稳定标识](#end-users)。上面的返回状态属于模板。`result_unavailable` 表示任务已结束但取不到文件，例如成功后文件已过期。先查自己的存储，不要按生成失败自动退款或重新提交。
 
 - 每个模型只用一个模型 ID，如 `openai/gpt-image-2`，渠道由 Yir 选择。全部 ID 见[模型列表](/zh/docs/models)。
 - **传入由任务 ID 派生的稳定幂等键。** 模板工作流常会重试失败的提交步骤；键不变时，重试返回原来的 Job，不会再开一个。把 `job.id` 存进任务记录。
@@ -62,16 +76,20 @@ export async function poll(taskId) {
 Yir 不接受 `data:` URL。传公网 HTTPS URL，或上传你已存好的文件，例如 R2 或 S3 中的字节：
 
 ```ts
-import { createAndUploadFile } from "@yir-ai/sdk/server";
+import { createAndUploadFile, type YirClient } from "@yir-ai/sdk/server";
 
-const file = await createAndUploadFile(yir,
-  { name: "ref.png", media_type: "image/png", size: bytes.byteLength },
-  new Blob([bytes], { type: "image/png" }),
-  `task-${task.id}-ref-0`);
-references.push({ role: "reference_image", file_id: file.id });
+export async function uploadReference(yir: YirClient, taskId: string, index: number, png: Blob) {
+  const file = await createAndUploadFile(
+    yir,
+    { name: "ref.png", media_type: "image/png", size: png.size },
+    png,
+    `task-${taskId}-ref-${index}`,
+  );
+  return { role: "reference_image", file_id: file.id } as const;
+}
 ```
 
-上传键同样让重试上传变得安全。限制见[输入文件](/zh/docs/guides/input-files)。
+把返回值加入 `task.references`。每个参考图使用独立的 `index`，重试时保持顺序和文件内容不变。限制见[输入文件](/zh/docs/guides/input-files)。
 
 ## 3. 结果
 
@@ -82,7 +100,7 @@ references.push({ role: "reference_image", file_id: file.id });
 积分逻辑保持不变，把 Yir 视为你的进货成本：
 
 - **按你自己的价格向用户收费**，和现在一样：任务开始时扣积分，失败时退回。
-- **Yir 事后向你的账户结算**，按每次尝试的实际上游费用。上游已计费的失败尝试会收费；上游未计费的尝试，以及 Yir 自身的交付失败，不收费。见[计费](/zh/docs/concepts/billing)。
+- **Yir 按尝试事后结算**，费用按渠道公开价应用你的账户折扣后计算。上游已计费的失败尝试会收费；上游未计费的尝试，以及 Yir 自身的交付失败，不收费。见[计费](/zh/docs/concepts/billing)。
 - 报价里的 `expected_amount` 是估算，不是上限，不要按它向用户扣费。可以设一个留足余量的 `max_cost` 防止失控；上限过紧时，需要更贵备用渠道的 Job 会失败。
 - 以服务端的终态退款（工作流或 [Webhook](/zh/docs/production/webhooks)），不要只依赖浏览器碰巧轮询到失败。
 - 核算毛利时，在 `job.billing.status` 变为 `settled` 后读取 `job.billing.total_charged_by_yir`。结算可能比结果稍晚。
@@ -121,14 +139,21 @@ references.push({ role: "reference_image", file_id: file.id });
 Job 以 `YIR_CONTENT_REJECTED` 失败时，从 Webhook 或 Job 中读取 [`error.content_rejection`](/zh/docs/production/error-codes#content-rejection)：
 
 ```ts
-// job：Webhook 请求体，或 yir.getJob(taskId) 的结果
-const rejection = job.error?.code === "YIR_CONTENT_REJECTED" ? job.error.content_rejection : undefined;
-if (rejection) {
-  const user = await findUserByEndUser(job.end_user); // 也可以按 job.id 查你的任务表
-  if (rejection.category === "sexual_minors") await suspendUser(user);
-  else await recordContentRejection(user, rejection); // 提示改写；对屡次违规者累计处置
+import type { Job } from "@yir-ai/sdk/server";
+
+export function rejectionAction(job: Job) {
+  if (job.error?.code !== "YIR_CONTENT_REJECTED") return;
+  const rejection = job.error.content_rejection;
+  return {
+    jobId: job.id,
+    endUser: job.end_user,
+    action: rejection?.category === "sexual_minors" ? "suspend" : "review",
+    rejection,
+  };
 }
 ```
+
+只处理验签通过的 Webhook 或服务端查询到的 Job。根据返回的操作在你的应用中执行处置，按 `jobId` 去重。缺少 `endUser` 时，用 `jobId` 回查任务归属。
 
 - `sexual_minors`：停用或封禁该终端用户，而不只是拦下这条提示词。
 - `sexual`、`real_person`：提示用户改写，并按你自己的政策累计处置屡次违规者。
@@ -141,21 +166,32 @@ if (rejection) {
 不必为每个模型写死比例、分辨率和参考图上限，从合同读取即可。在服务端用 `yir.getModelContracts()` 获取目录，或在构建时生成快照并提交到仓库：
 
 ```sh
-YIR_API_KEY=your_key pnpm exec yir-models --output src/yir-models.ts
+pnpm exec yir-models --output src/yir-models.ts
 ```
 
-再用 `@yir-ai/sdk/frontend` 中的纯函数推导表单，不联网、不需要 Key：
+运行命令前在构建环境中设置 `YIR_API_KEY`。将生成的 `models` 传给下面的 `describeForm`。它在前端本地运行，不需要 Key。
 
 ```ts
 import { findModelOperationContract, describeModelParameters, describeReferences } from "@yir-ai/sdk/frontend";
-import { models } from "./yir-models";
+import type { ModelContractCatalog } from "@yir-ai/sdk/shared";
 
-const roles = form.references.map(reference => reference.role);
-const mode = roles.length ? "image" : "text";
-const operation = findModelOperationContract(models, form.model, "generate_image", mode);
-if (operation) {
-  const fields = describeModelParameters(operation, mode, form.parameters, roles);
-  const references = operation.input_constraints.image && describeReferences(operation.input_constraints.image, roles);
+type Form = {
+  model: string;
+  references: { role: string }[];
+  parameters: Record<string, unknown>;
+};
+
+export function describeForm(models: ModelContractCatalog, form: Form) {
+  const roles = form.references.map(reference => reference.role);
+  const mode = roles.length ? "image" : "text";
+  const operation = findModelOperationContract(models, form.model, "generate_image", mode);
+  if (!operation) return;
+  const image = findModelOperationContract(models, form.model, "generate_image", "image");
+  const constraint = image?.input_constraints.image;
+  return {
+    fields: describeModelParameters(operation, mode, form.parameters, roles),
+    references: constraint && describeReferences(constraint, roles),
+  };
 }
 ```
 

@@ -8,13 +8,13 @@ search:
   keywords: ["models", "all models", "model list", "supported models", "catalog", "parameters", "contract"]
 ---
 
-Model support and parameter rules come from the API, so a new model does not require an SDK upgrade. Prices and current availability come from [quotes](/docs/concepts/billing#get-a-quote), not from the model contract.
+The API lists supported models and their parameter rules. Refreshing the catalog usually covers new models that use existing input modes. For new input modes or fields, check your [SDK version](/docs/integrations/sdk). Prices and current availability come from [quotes](/docs/concepts/billing#get-a-quote), not from the model contract.
 
 Looking for the API? Jump to [List models](#list-models), [Read one model's contract](#read-one-models-contract), or [Validating in your app](#validating-in-your-app).
 
 ## All models
 
-Each page lists the model's input modes, parameters and example requests, generated from the model contract.
+Each page lists the model's input modes, parameters and example requests, generated from the model contract. Replace each `file_...` placeholder with the corresponding ready file's `id` from the [Files API](/docs/guides/input-files).
 
 <include>./_catalog.mdx</include>
 
@@ -56,7 +56,7 @@ A parameter being valid does not mean every channel can run it right now, or tha
 
 ## Validating in your app
 
-The TypeScript SDK can validate requests locally against a catalog you load or generate:
+This TypeScript example loads the catalog on your server and checks parameters with `validateModelParameters`. The Gateway still validates the full request.
 
 ```ts
 import { createNodeYirClient } from "@yir-ai/sdk/server";
@@ -70,4 +70,4 @@ validateModelParameters("openai/gpt-image-2", "generate_image", "text",
 
 To ship a snapshot with your front end, generate it during development with `pnpm exec yir-models --output src/models.ts`. The command fetches the catalog from the Gateway, so `YIR_API_KEY` must be set in its environment. The snapshot contains parameter metadata only, with no prices or credentials. Refresh it when you want to offer new models.
 
-Before refreshing a TypeScript catalog, upgrade `@yir-ai/sdk` to a version that declares `pixel_size`. Older generators can cause TS2353 when compiling a refreshed snapshot. You can keep using an existing snapshot until you upgrade.
+Before refreshing a TypeScript catalog, upgrade `@yir-ai/sdk` to 0.15.1 or later for `pixel_size` support. Older generators can cause TS2353 when compiling a refreshed snapshot. You can keep using an existing snapshot until you upgrade.

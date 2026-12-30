@@ -188,6 +188,18 @@ const EXAMPLE_ROLE = { image: ['first_frame', 'reference_image'], reference: ['r
 const EXAMPLE_PROMPT = { generate_image: 'A watercolor fox reading a map in a pine forest', generate_video: 'A paper boat drifting down a rainy city street, slow tracking shot', generate_music: 'Warm indie folk, acoustic guitar and soft vocals, a quiet morning walk', generate_sound_effect: 'A heavy wooden door creaking open in an empty stone hall', generate_speech: 'Good morning. The city is still waking up.', generate_3d: 'A weathered wooden armchair with a woven seat' }
 const AVATAR_SCRIPT = 'Welcome to the team. Here is what to expect on your first day.'
 const MOTION_PROMPT = 'The character in the photo performs the movement from the reference video.'
+// The REST API accepts these without a prompt, but OpenAPI clients and SDK 0.16 require one.
+const UPSCALE_PROMPT = 'Upscale the source video.'
+const SWAP_PROMPT = 'Replace the red mug in @video_1 with the blue mug from @image_1.'
+const REFERENCE_VIDEO_PROMPTS = {
+  'bytedance/video-upscaler': UPSCALE_PROMPT,
+  'topaz/proteus': UPSCALE_PROMPT,
+  'topaz/starlight-precise-2.6': UPSCALE_PROMPT,
+  'higgsfield/genjutsu-1.0-motion-transfer': MOTION_PROMPT,
+  'higgsfield/genjutsu-1.0-object-swap': SWAP_PROMPT,
+  'higgsfield/genjutsu-light-1.0-object-swap': SWAP_PROMPT,
+  'pruna/p-video-replace': 'Replace the person in the video with the person in the photo.',
+}
 const AVATAR_PROMPTS = {
   'heygen/avatar-iv': AVATAR_SCRIPT,
   'pruna/p-video-avatar': AVATAR_SCRIPT,
@@ -224,6 +236,8 @@ function operationViews(model) {
         // Ignored parameters are still accepted for older requests but change nothing
         // (the output follows the input media), so pages neither list nor send them.
         if (param.ignored) continue
+        // In reference mode the recording supplies the voice.
+        if (op.operation === 'generate_speech' && mode === 'reference' && param.name === 'voice') continue
         const slot = view.params.get(param.name) ?? new Map()
         const key = JSON.stringify({ ...param, locales: undefined })
         const variant = slot.get(key) ?? { param, modes: [] }
@@ -308,11 +322,22 @@ function exampleRequest(model, view, mode) {
       if (picked.length >= (constraint.min_references ?? 0)) break
       if (roles.includes(role) && !picked.includes(role)) picked.push(role)
     }
-    input.references = picked.map(role => ({ role, file_id: 'file_...' }))
-    // A source or driving video decides the shot, so a scene prompt would mislead:
-    // leave the prompt out when it is optional, otherwise describe the motion transfer.
+    // Some modes require several files of the same role (e.g. two Grok reference images).
+    while (picked.length < constraint.min_references) {
+      const next = roles.find(role => picked.filter(r => r === role).length <
+        (constraint.reference_counts_by_role?.[role]?.maximum ?? constraint.max_references))
+      if (!next) throw new Error(`Cannot satisfy reference minimum for ${model.id} (${mode})`)
+      picked.push(next)
+    }
+    input.references = picked.map((role, index) => ({
+      role,
+      file_id: picked.length > 1 ? `file_..._${index + 1}` : 'file_...',
+    }))
+    // Describe the requested operation on the source video.
     if (picked.includes('reference_video')) {
-      if (constraint.prompt_optional) delete input.prompt
+      const instruction = REFERENCE_VIDEO_PROMPTS[model.id]
+      if (instruction) input.prompt = instruction
+      else if (constraint.prompt_optional) delete input.prompt
       else if (picked.includes('reference_image')) input.prompt = MOTION_PROMPT
     }
     const subjects = constraint.subject_references

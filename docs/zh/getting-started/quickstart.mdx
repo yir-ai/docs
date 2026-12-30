@@ -9,7 +9,7 @@ search:
   keywords: ["快速开始", "入门", "教程", "首次调用", "怎么用", "如何调用", "curl", "接入指南", "免费试用"]
 ---
 
-先用一条命令生成一张图片，确认 Key 和余额可用，再换成生产环境使用的异步 Job。
+第 1 步用一条命令验证 Key 和余额，第 2–4 步演示生产环境常用的异步调用。**两种示例会分别创建 Job，可能各收取一次费用。** 只想体验异步调用时，完成准备工作后直接从第 2 步开始。
 
 | 你想怎么开始 | 从这里走 |
 | --- | --- |
@@ -23,10 +23,11 @@ search:
 - **API Key。** 注册后已自动生成一个默认 Key，在 [Console → API Key](https://yir.ai/zh/console/api-keys) 复制。
 - **余额。** 已验证邮箱的新账户可能获得一次性试用额度，30 天内有效：用 Google 注册为 0.30 美元，用邮箱注册为 0.02 美元，够跑一两张低价图片。需要更多时在 [Console → 钱包](https://yir.ai/zh/console/billing) 充值。
 
-把 Key 存为服务端环境变量，不要放进浏览器、移动端代码或代码仓库：
+请在服务端的 Bash 中设置网关 Key，并为第 1 步生成一次幂等键。不要把网关 Key 放进浏览器、移动端代码或代码仓库。
 
 ```bash
 export YIR_API_KEY="your-yir-api-key"
+export YIR_FIRST_IMAGE_KEY="first-image-$(date +%s)-$RANDOM"
 ```
 
 ### 接入地址 [#base-urls]
@@ -44,7 +45,8 @@ export YIR_API_KEY="your-yir-api-key"
 ## 1. 用一条命令生成图片 [#first-request]
 
 ```bash
-curl https://gateway.yir.ai/openai/v1/images/generations \
+curl --include https://gateway.yir.ai/openai/v1/images/generations \
+  --header "Idempotency-Key: ${YIR_FIRST_IMAGE_KEY:?Set YIR_FIRST_IMAGE_KEY}" \
   --header "Authorization: Bearer $YIR_API_KEY" \
   --header "Content-Type: application/json" \
   --data '{
@@ -54,7 +56,7 @@ curl https://gateway.yir.ai/openai/v1/images/generations \
   }'
 ```
 
-命令会等到图片生成完再返回，通常需要几十秒。在浏览器中打开 `data[0].url` 即可看到图片：
+`--include` 会打印响应头，请记下 `X-Yir-Job-Id`。出图成功后，打开响应正文中的 `data[0].url` 即可看到图片。
 
 ```json
 {
@@ -63,7 +65,9 @@ curl https://gateway.yir.ai/openai/v1/images/generations \
 }
 ```
 
-这个请求会按实际费用扣款，在 [Console → 日志](https://yir.ai/zh/console/logs) 可以查看渠道和费用。返回 `401` 时检查 Key，返回 `402` 时先充值，其他情况见[错误码](/zh/docs/production/error-codes)。
+即使返回 HTTP `200`，也要检查正文中是否有 `error`。`error.type` 为 `yir_wait_timeout` 表示同步等待已达 10 分钟，Job 仍在运行。用响应头里的 ID 查询 `GET /v1/jobs/{id}`。连接中断且没有拿到 ID 时，只重跑同一条 `curl` 命令，保留原来的幂等键和请求体。
+
+在 [Console → 日志](https://yir.ai/zh/console/logs) 可以查看渠道和费用。返回 `401` 时检查 Key，返回 `402` 时先充值，其他情况见 [OpenAI 兼容接口排错](/zh/docs/integrations/openai-compatibility)。
 
 这是同步的 OpenAI 兼容接口，适合验证和已有的 OpenAI 代码。视频耗时更长，生产环境也需要安全重试和 Webhook，请使用下面的异步 Job，或直接使用 [SDK](/zh/docs/integrations/sdk)。
 
@@ -71,7 +75,7 @@ curl https://gateway.yir.ai/openai/v1/images/generations \
 
 请在 Bash 中运行以下示例，需安装 `curl` 和 `jq`。
 
-每个生成请求都需要 `Idempotency-Key`。先生成一个键，并在本次请求中一直使用它：
+Standard API 的每个生成请求都需要 `Idempotency-Key`。先生成一个键，并在本次请求中一直使用它：
 
 ```bash
 export YIR_IDEMPOTENCY_KEY="quickstart-$(date +%s)-$RANDOM"
@@ -169,7 +173,7 @@ Job 依次经历 `queued` → `running` → `delivering` → `succeeded`。图�
 
 按项目现状选择一种方式：
 - 新写代码：在服务端使用 Yir SDK（@yir-ai/sdk 或 Go SDK），Base URL 为 https://gateway.yir.ai。
-- 已用 OpenAI SDK 或 new-api：只换地址，OpenAI SDK 的 base_url 为 https://gateway.yir.ai/openai/v1，new-api 渠道的 Base URL 为 https://gateway.yir.ai/openai。
+- 已用 OpenAI SDK 或 new-api：将密钥换成 Yir 网关 Key，OpenAI SDK 的 base_url 为 https://gateway.yir.ai/openai/v1，new-api 渠道的 Base URL 为 https://gateway.yir.ai/openai。
 
 API Key 从服务端环境变量 YIR_API_KEY 读取，不要写入源码、前端或日志，也不要让我贴进对话。
 

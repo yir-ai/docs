@@ -19,11 +19,11 @@ search:
 - 最大 100 MiB，媒体类型按文件内容识别。
 - URL 下载失败或媒体不符合模型要求时，Job 以 `failed` 结束，错误码 `YIR_INPUT_REJECTED`，消息指明对应参考，不收费。远端超时和 5xx 会先重试再判失败。
 - 失败的 Job 占用原 `Idempotency-Key`，修正 URL 后请换新键提交。
-- 含 URL 视频或音频参考时，`max_cost` 与余额在文件测量后检查，超出时 Job 失败、不收费。
-- 使用 `duration: "auto"` 时，URL 参考视频在下载并测量后确定输出时长。测得的视频不符合要求（例如 `task_type: "edit"` 需要 4–30 秒）时，Job 失败且不收费。
-- 报价不下载 URL，依赖输入媒体的价格只是估算。
+- 报价时不下载 URL。部分模型可根据 `duration_seconds` 估价。若模型必须实测才能报价，带 `max_cost` 的请求会在提交时被拒绝。需要封顶时，先上传文件，再用 `file_id` [获取视频报价](/zh/docs/guides/video-generation#提交前先报价)。
+- 对于已受理且按素材时长计价的 Job，Yir 会根据实测时长核对余额和已设置的 `max_cost`。检查未通过时，Job 失败且不收费。
+- 使用 `duration: "auto"` 编辑视频时，输出时长取决于原片的实测时长。原片超出该模型允许的时长范围时，Job 失败且不收费。
 
-文件超过 100 MiB、需要按实际媒体精确报价、源文件不能公开访问，或批量任务复用同一批参考时，请使用 Files API：上传一次后在每个 Job 中传 `file_id`，不再下载 URL。TypeScript SDK 与 Vercel AI SDK 适配器均支持 `file_id` 与公开 HTTPS `url` 参考（传入本地字节时自动经 Files API 上传）。
+文件超过 100 MiB、需要按实际媒体精确报价、源文件不能公开访问，或批量任务复用同一批参考时，请使用 Files API：上传一次后在每个 Job 中传 `file_id`，不再下载 URL。使用原生 TypeScript SDK 时，先用下方的上传函数把本地文件转为 `file_id`。Vercel AI SDK 适配器会自动上传内联字节。
 
 ## 限制
 
@@ -45,68 +45,63 @@ search:
     文件不超过 64 MiB 时只有一个分片，把整个文件 `PUT` 到 `upload.parts[0].url` 即可；更大的文件按 `part_number` 顺序，把对应字节段 `PUT` 到每个分片的 `url`。不要向这些地址发送 Yir API Key。
   </Step>
   <Step title="完成文件">
-    用空 JSON 请求体调用 `POST /v1/files/{id}/complete`，文件进入 `processing`。轮询 `GET /v1/files/{id}`，等到 `ready` 后再引用；遇到 `failed` 或 `expired` 时停止等待。
+    用空 JSON 对象 `{}` 调用 `POST /v1/files/{id}/complete`。检查返回的 File，若为 `processing`，再轮询 `GET /v1/files/{id}`。只有 `ready` 可引用，遇到 `failed` 或 `expired` 时停止。
   </Step>
   <Step title="引用文件">
     在报价或生成请求的 `input.references` 中使用 `{ "role": "...", "file_id": "file_..." }`。
   </Step>
 </Steps>
 
-### 1. 创建上传计划
+### 上传单个文件
+
+用 Bash、`curl` 和 `jq` 上传当前目录的 `first-frame.png`（不超过 64 MiB）。先在服务端设置 `YIR_API_KEY`，再为这次上传生成一个键。重试时复用原键、元数据和文件内容。换文件时生成新键。
 
 ```bash
-curl https://gateway.yir.ai/v1/files \
-  --header "Authorization: Bearer $YIR_API_KEY" \
-  --header "Content-Type: application/json" \
-  --header "Idempotency-Key: upload-first-frame-001" \
-  --data '{ "files": [{ "name": "first-frame.png", "media_type": "image/png", "size": 482133 }] }'
+export YIR_UPLOAD_KEY="upload-$(date +%s)-$RANDOM"
 ```
-
-`size` 必须是准确的字节数。响应按相同顺序为每个条目返回一个 File：
-
-```json
-{
-  "files": [{
-    "id": "file_11111111-1111-4111-8111-111111111111",
-    "object": "file",
-    "status": "pending_upload",
-    "name": "first-frame.png",
-    "media_type": "image/png",
-    "size": 482133,
-    "upload": {
-      "type": "multipart",
-      "expires_at": 1790000900,
-      "parts": [{ "part_number": 1, "size": 482133, "url": "https://..." }]
-    }
-  }]
-}
-```
-
-批量中只要有一个条目无效，整批请求都会被拒绝。
-
-### 2. 上传内容
 
 ```bash
-curl --request PUT --upload-file first-frame.png "$PART_URL"
+(
+  set -euo pipefail
+  size=$(wc -c < first-frame.png)
+  body=$(jq -n --argjson size "$size" \
+    '{files: [{name: "first-frame.png", media_type: "image/png", size: $size}]}')
+  base=https://gateway.yir.ai/v1/files
+  auth="Authorization: Bearer $YIR_API_KEY"
+  file=$(curl -fsS "$base" -H "$auth" -H "Content-Type: application/json" \
+    -H "Idempotency-Key: $YIR_UPLOAD_KEY" --data "$body" | jq -ec '.files[0]')
+  id=$(jq -er '.id' <<< "$file")
+  state=$(jq -er '.status' <<< "$file")
+
+  if [[ $state == pending_upload ]]; then
+    part=$(jq -er '.upload.parts | select(length == 1) | .[0].url' <<< "$file")
+    code=$(curl -fsS --output /dev/null --write-out '%{http_code}' --upload-file first-frame.png "$part")
+    [[ $code == 2?? ]] || exit 1
+    state=$(curl -fsS "$base/$id/complete" -H "$auth" \
+      -H "Content-Type: application/json" --data '{}' | jq -er '.status')
+  fi
+
+  for ((i = 0; i < 60; i++)); do
+    [[ $state == processing ]] || break
+    sleep 2
+    state=$(curl -fsS "$base/$id" -H "$auth" | jq -er '.status')
+  done
+  if [[ $state != ready ]]; then
+    echo "$id $state" >&2
+    exit 1
+  fi
+  echo "$id"
+)
 ```
 
-图片和多数短视频只有这一个分片，一次 `PUT` 就完成上传。超过 64 MiB 的文件会拆成多个分片，需按列出的 `size` 把文件切成连续字节段依次上传。所有分片都要在 `upload.expires_at` 之前传完。
-
-### 3. 完成
-
-```bash
-curl --request POST https://gateway.yir.ai/v1/files/$FILE_ID/complete \
-  --header "Authorization: Bearer $YIR_API_KEY" \
-  --header "Content-Type: application/json" \
-  --data '{}'
-```
+示例从上传计划的 `files[0]` 读取文件和分片地址，只在就绪后输出可用作 `file_id` 的 `id`。如果重试时文件已经就绪，会跳过上传。若本地停止等待时仍为 `processing`，保留文件 ID，稍后继续查询。批量上传时，`files` 与请求顺序相同，任一条目无效会导致整批被拒绝。
 
 只有 `ready` 状态的文件能用于请求。引用的文件不存在、未完成或已过期时，各接口的表现不同：
 
 | 接口 | 结果 |
 | --- | --- |
 | 创建上传（幂等重放） | 已失败：不可重试的 `400 YIR_INVALID_REQUEST`；已过期：`410 YIR_FILE_EXPIRED`。使用新的幂等键创建上传。瞬时错误（`retryable: true`）继续使用原键，规划进行中不要换键。 |
-| 报价 | 不存在：`404 YIR_FILE_NOT_FOUND`。尚未就绪：`409 YIR_FILE_NOT_READY`。处理失败、已过期或会在报价有效期内过期：返回 `200`，报价中 `supply.available: false`、`issues: ["no_matching_supply"]`。 |
+| 报价 | 不存在：`404 YIR_FILE_NOT_FOUND`。尚未就绪：`409 YIR_FILE_NOT_READY`。处理失败、已过期或无法覆盖报价有效期时返回 `400 YIR_INVALID_REQUEST`。按 `error.details` 中的 `input.references[i]` 定位并重新上传对应文件。 |
 | 生成 | 尚未就绪（`pending_upload` 或 `processing`）：`409 YIR_FILE_NOT_READY`，文件变为 `ready` 后可重试。不存在、处理失败或已过期：`400 YIR_INVALID_REQUEST`。不创建 Job。 |
 | `GET /v1/files/{id}` | 返回 `200` 和文件快照，请读取其 `status`（`pending_upload`、`processing`、`ready`、`expired` 或 `failed`）。文件不存在时返回 `404 YIR_FILE_NOT_FOUND`。 |
 | `POST /v1/files/{id}/complete`、`GET /v1/files/{id}/content` | `404 YIR_FILE_NOT_FOUND`、`409 YIR_FILE_NOT_READY` 或 `410 YIR_FILE_EXPIRED`。 |
@@ -115,13 +110,27 @@ curl --request POST https://gateway.yir.ai/v1/files/$FILE_ID/complete \
 
 分片上传地址接受任意网页的跨域 `PUT`，推荐让浏览器把文件直接传到存储，不经你的服务器中转：
 
-1. 你的服务器用 API Key 创建上传计划，只把分片地址交给浏览器。
-2. 浏览器把每个分片 `PUT` 到对应地址。
-3. 你的服务器调用 `complete`，使用返回的 `file_id`。
+1. 服务端用 API Key 为单个文件创建计划，保存 `files[0].id`，把 `files[0].upload.parts` 交给浏览器。
+2. 浏览器调用 `await uploadParts(file, parts)`，按各分片的 `size` 切分文件，在 `upload.expires_at` 前传完。
+3. 所有分片上传成功后，通知服务端调用 `complete`。文件达到 `ready` 后，将其 `id` 用作请求中的 `file_id`。
 
 ```ts
-// 浏览器：partUrl 由你的服务器下发，不是 API Key。
-await fetch(partUrl, { method: "PUT", body: file });
+type Part = { part_number: number; size: number; url: string };
+
+export async function uploadParts(file: File, parts: Part[]) {
+  if (parts.reduce((sum, part) => sum + part.size, 0) !== file.size) {
+    throw new Error("File size does not match the upload plan");
+  }
+  let offset = 0;
+  for (const part of [...parts].sort((a, b) => a.part_number - b.part_number)) {
+    const end = offset + part.size;
+    const response = await fetch(part.url, {
+      method: "PUT", body: file.slice(offset, end), credentials: "omit", redirect: "error",
+    });
+    if (!response.ok) throw new Error(`Part ${part.part_number} failed (${response.status})`);
+    offset = end;
+  }
+}
 ```
 
 不要把 API Key 暴露在浏览器中。每个分片地址只能写入对应文件的对应分片，并在 `upload.expires_at` 后失效。
@@ -138,17 +147,19 @@ SDK 封装了全部三个步骤。Go 中 `CreateAndUploadFile` 是 client 方法
 import { readFile } from "node:fs/promises";
 import { createAndUploadFile, createNodeYirClient } from "@yir-ai/sdk/server";
 
+const key = process.env.YIR_REFERENCE_UPLOAD_KEY;
+if (!key) throw new Error("Set a unique YIR_REFERENCE_UPLOAD_KEY for this file");
 const client = createNodeYirClient();
 const bytes = await readFile("reference.png");
 const file = await createAndUploadFile(
   client,
   { name: "reference.png", media_type: "image/png", size: bytes.byteLength },
   new Blob([bytes]),
-  "upload-reference-001",
+  key,
 );
 console.log(file.id, file.status); // "ready": reference it by file.id
 ```
 
-请持久化该幂等键，崩溃后用同一个键恢复。见 [SDK](/zh/docs/integrations/sdk)。
+请为 `reference.png` 单独生成并保存 `YIR_REFERENCE_UPLOAD_KEY`，崩溃后用原键恢复。见 [SDK](/zh/docs/integrations/sdk)。
 
 自 TypeScript SDK 0.4.0 和 Go SDK 0.5.0 起，上传辅助函数会等待分析，默认超时五分钟。可用 `waitForFileReady` / `WaitForFileReady` 继续等待；本地超时不会取消服务端分析。读取 ready 文件时，`getFileContentURL` / `GetFileContentURL`（TypeScript 0.5.0 / Go 0.6.0）返回其签名 URL，不会把 API Key 发给存储端。

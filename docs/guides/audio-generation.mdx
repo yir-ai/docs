@@ -95,6 +95,8 @@ Suno v6 and v6.1 models can remake an uploaded song in a new style while preserv
 }
 ```
 
+With a model catalog, `validateGeneration` in TypeScript SDK 0.16.0 rejects `reference` for `generate_speech`. You can send the request above directly to `POST /v1/audio/quotes` and `POST /v1/audio/generations`.
+
 About one minute of clear single-speaker speech works best; only the first 3 minutes are used. Yir does not store the voice or return a voice ID, so include the recording with each request. Use only voices you have the right to use.
 
 ## Quote, submit and collect
