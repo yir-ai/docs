@@ -135,7 +135,7 @@ Add `end_user` to every image, video, audio and 3D generation request:
 }
 ```
 
-- Send a stable opaque value, such as a SHA-256 hex digest of your internal user ID. **Never send an email address or other personal data.** It must be 1–128 printable ASCII characters without leading or trailing spaces; an invalid value returns `400 YIR_INVALID_REQUEST` with `details[0].field: "end_user"`. Omitted, `null` and `""` all mean none.
+- Send a stable opaque value, such as a SHA-256 hex digest of your internal user ID. **Never send an email address or other personal data.** It must be 1–128 printable ASCII characters without leading or trailing spaces; an invalid value returns `400 YIR_INVALID_REQUEST` with `error.details[0].field` set to `"end_user"` in the response body. Omitted, `null` and `""` all mean none.
 - Yir only stores and echoes it: on the Job (`end_user`), in Webhooks, and in Console logs, where you can filter by it. It never affects routing, price or billing, and it is not part of the idempotency key: a replay with the same key returns the original Job. Quotes accept and ignore it.
 
 When a Job fails with `YIR_CONTENT_REJECTED`, read [`error.content_rejection`](/docs/production/error-codes#content-rejection) from the Webhook or the Job:
@@ -200,7 +200,7 @@ export function describeForm(models: ModelContractCatalog, form: Form) {
 - Each field has the parameter `name`, a `control` hint (`select`, `aspect_ratio`, `number`, `toggle`), `options`, the current or default `value`, and localized labels. Render a generic input when `type_known` is `false`.
 - `describeReferences` reports how many references each role still accepts and which roles are required.
 - The contract carries no prices. **Show only the options your own price table covers**, so a newly added upstream option never sells at a fallback price.
-- On the server, `validateGeneration("generate_image", request, models)` rejects values outside the snapshot before you debit credits. The Gateway still validates every request, including combinations the contract does not describe; read `error.details` for the field.
+- On the server, `validateGeneration("generate_image", request, models)` rejects values outside the snapshot before you debit credits. The Gateway still validates every request, including combinations the contract does not describe. If it returns `YIR_INVALID_REQUEST`, [find the field in your SDK](/docs/integrations/sdk#request-error-details).
 
 ## Checklist
 

@@ -160,10 +160,21 @@ In TypeScript, `uploadFile`, `createAndUploadFile`, `waitForFileReady`, and `pol
 - **Unknown outcomes.** After `YirSubmissionUncertainError` (TypeScript) or `*SubmissionUncertainError` (Go), a Job may already exist. If you have no Job ID, recover with the original key and request. `isSubmissionNotAccepted` and `SubmissionNotAccepted` describe only the current call. If an earlier call with the same key had an unknown outcome, a later rejection alone is insufficient grounds for releasing a reservation or issuing a refund.
 - **Waiting.** `waitForJob` / `WaitJob` request a 20-second status long poll by default. If the Gateway responds immediately, the default backoff is 5, 10, then 20 seconds. At a terminal state, the SDK fetches the full Job. It can retry reads after temporary network errors or HTTP 502, 503 or 504 within the wait deadline. A timeout or abort stops local waiting only. Resume by ID. For a single check, use `pollJob` / `PollJob`. Calling `cancelJob` / `CancelJob` on a finished Job returns that Job. Check its `status`.
 - **Failed and cancelled Jobs.** TypeScript's `waitForJob` throws a `YirJobError` with the full Job by default. The example uses `throwOnFailure: false` to receive the terminal Job directly. Go's `WaitJob` returns both the full Job and a `*yir.JobError`. The example checks billing before returning the error. A single polling step returns normally for failed and cancelled Jobs. In TypeScript, check `done` before reading `job.status` from `pollJob`. In Go, read `Job.Status` from `PollJob`. Network and API errors still need separate handling.
-- **API errors.** Branch on `code` and `action` and check `retryable`. For field-level `YIR_INVALID_REQUEST` errors, `details` may identify the field, reason and allowed values. See [error codes](/docs/production/error-codes).
+- **API errors.** Branch on `code` and `action` and check `retryable`. See [error codes](/docs/production/error-codes) and [field errors](#request-error-details).
 - **Local validation.** Normal quotes and submissions check the basic request structure. Providing a catalog does not turn on strict parameter checks. To validate a form against the [model contract](/docs/models), call `validateGeneration` or `ValidateGenerationWithCatalog` explicitly with a current catalog. The Gateway still checks the full request.
 - **Job IDs** are opaque strings. Store them as returned and do not parse them.
 - **Demo mode.** Set `demo: true` or `YIR_DEMO=1` in TypeScript, or use `ClientOptions.Demo` in Go. Image, video and audio submissions request a quote and replay a local sample without creating a real Job. Quotes still require an API Key and network access. A 3D submission fails locally with `demo_operation_unsupported`. Demo mode does not simulate admission, idempotent replay, active cancellation, Webhooks or settlement.
+
+### Find field errors [#request-error-details]
+
+For `YIR_INVALID_REQUEST`, the response body may include an `error.details` array with the field, reason and allowed values. For a missing required prompt, `field` is `input.prompt` and `reason` is `required`.
+
+| Call | TypeScript | Go |
+| --- | --- | --- |
+| Individual quote or submission | `YirAPIError.details` holds the entire response body. Check its shape before reading `err.details.error.details`. | Use `errors.As` to get a `*yir.APIError`, then read `apiErr.Details`. |
+| Failed item in a batch quote | Read `batch.data[i].error?.details`. | Check `batch.Data[i].Error != nil` before reading `batch.Data[i].Error.Details`. |
+
+In TypeScript, first check `err instanceof YirAPIError`. Its `details` property has type `unknown`. Verify that the body and its `error` property are non-null objects, then use `Array.isArray` to check the field list. If the list is missing, use the error code.
 
 ## SDK compatibility [#sdk-compatibility]
 

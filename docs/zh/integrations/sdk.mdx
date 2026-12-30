@@ -161,10 +161,21 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 - **结果未知。** 收到 `YirSubmissionUncertainError`（TypeScript）或 `*SubmissionUncertainError`（Go）时，可能已经创建了 Job。若没有 Job ID，请用原键和原请求恢复。`isSubmissionNotAccepted` 和 `SubmissionNotAccepted` 只判断本次调用。若此前用同一键提交的结果仍未知，不能仅凭后一次拒绝就释放预留额度或退款。
 - **等待。** `waitForJob` / `WaitJob` 默认对状态接口发起 20 秒长轮询。若 Gateway 立即返回，默认按 5 秒、10 秒、20 秒退避。到达终态后读取完整 Job。遇到暂时性网络错误或 HTTP 502、503、504，可在等待期限内重试读取。超时或中止只会停止本地等待，请用保存的 ID 恢复。自行调度轮询时，用 `pollJob` / `PollJob` 做一次检查。对已结束的 Job 调用 `cancelJob` / `CancelJob` 会返回该 Job，请读取其 `status`。
 - **失败和取消。** TypeScript 的 `waitForJob` 默认抛出带完整 Job 的 `YirJobError`。示例用 `throwOnFailure: false` 直接取得终态 Job。Go 的 `WaitJob` 同时返回完整 Job 和 `*yir.JobError`，示例在返回错误前先检查账单。单次查询遇到失败或取消会正常返回。TypeScript 在 `pollJob` 返回的 `done` 为 `true` 时读取 `job.status`，Go 读取 `PollJob` 返回的 `Job.Status`。网络和 API 错误仍需单独处理。
-- **API 错误。** 按 `code` 和 `action` 处理，并检查 `retryable`。字段级的 `YIR_INVALID_REQUEST` 可能在 `details` 里提供字段、原因和允许值。见[错误码](/zh/docs/production/error-codes)。
+- **API 错误。** 按 `code` 和 `action` 处理，并检查 `retryable`。见[错误码](/zh/docs/production/error-codes)和[字段错误](#request-error-details)。
 - **本地校验。** 普通报价和提交会检查请求的基本结构。传入目录也不会自动启用严格参数校验。需要按[模型合同](/zh/docs/models)检查表单时，再用当前目录调用 `validateGeneration` 或 `ValidateGenerationWithCatalog`。Gateway 仍会校验完整请求。
 - **Job ID** 是不透明字符串，按返回值保存，不要解析。
 - **演示模式。** TypeScript 用 `demo: true` 或环境变量 `YIR_DEMO=1`，Go 用 `ClientOptions.Demo`。图片、视频和音频会通过网关报价，再在本地回放样例，不创建真实 Job。报价仍需 API Key 和网络。3D 提交不支持演示模式，会在本地返回 `demo_operation_unsupported`。演示模式不模拟准入、幂等重放、主动取消、Webhook 或结算。
+
+### 定位字段错误 [#request-error-details]
+
+收到 `YIR_INVALID_REQUEST` 时，响应体的 `error.details` 数组可能给出 `field`、`reason` 和允许值。例如，必填提示词缺失时，`field` 为 `input.prompt`，`reason` 为 `required`。
+
+| 调用方式 | TypeScript | Go |
+| --- | --- | --- |
+| 单条报价或提交 | `YirAPIError.details` 保存完整响应体。确认结构后读取 `err.details.error.details`。 | 用 `errors.As` 取出 `*yir.APIError`，读取 `apiErr.Details`。 |
+| 批量报价中的失败项 | 读取 `batch.data[i].error?.details`。 | 确认 `batch.Data[i].Error != nil` 后读取 `batch.Data[i].Error.Details`。 |
+
+在 TypeScript 中，先用 `err instanceof YirAPIError` 判断异常类型。`err.details` 的类型是 `unknown`，请先确认响应体和其中的 `error` 都是非 `null` 对象，再用 `Array.isArray` 检查字段列表。缺少列表时按错误码处理。
 
 ## SDK 兼容性 [#sdk-compatibility]
 

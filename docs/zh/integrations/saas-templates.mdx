@@ -135,7 +135,7 @@ export async function uploadReference(yir: YirClient, taskId: string, index: num
 }
 ```
 
-- 传稳定的不透明值，例如你方内部用户 ID 的 SHA-256 十六进制摘要。**不要传邮箱或其他个人信息。** 取值为 1–128 个可打印 ASCII 字符，首尾不能是空格；不合法时返回 `400 YIR_INVALID_REQUEST`，`details[0].field` 为 `"end_user"`。省略、`null` 和 `""` 都视为未提供。
+- 传稳定的不透明值，例如你方内部用户 ID 的 SHA-256 十六进制摘要。**不要传邮箱或其他个人信息。** 取值为 1–128 个可打印 ASCII 字符，首尾不能是空格；不合法时返回 `400 YIR_INVALID_REQUEST`，响应体中的 `error.details[0].field` 为 `"end_user"`。省略、`null` 和 `""` 都视为未提供。
 - Yir 只存储和回显该值：Job 的 `end_user` 字段、Webhook 和 Console 日志中都会显示，日志可按它筛选。它不影响路由、价格或计费，也不属于幂等身份：用同一个幂等键重放会返回原 Job。报价接口接受但忽略它。
 
 Job 以 `YIR_CONTENT_REJECTED` 失败时，从 Webhook 或 Job 中读取 [`error.content_rejection`](/zh/docs/production/error-codes#content-rejection)：
@@ -200,7 +200,7 @@ export function describeForm(models: ModelContractCatalog, form: Form) {
 - 每个字段包含参数 `name`、`control` 控件提示（`select`、`aspect_ratio`、`number`、`toggle`）、`options`、当前值或默认值 `value`，以及多语言文案。`type_known` 为 `false` 时渲染通用输入框。
 - `describeReferences` 给出每种角色还能添加几张、哪些角色必填。
 - 合同不含价格。**只展示你自己的价格表覆盖的选项**，上游新增的选项就不会按兜底价售出。
-- 在服务端，`validateGeneration("generate_image", request, models)` 可以在扣积分前拒绝快照之外的取值。Gateway 仍会校验每个请求，包括合同未描述的组合；字段位置见 `error.details`。
+- 在服务端，`validateGeneration("generate_image", request, models)` 可以在扣积分前拒绝快照之外的取值。Gateway 仍会校验每个请求，包括合同未描述的组合。收到 `YIR_INVALID_REQUEST` 时，按[对应 SDK 的读取方式](/zh/docs/integrations/sdk#request-error-details)定位字段。
 
 ## 上线检查
 
