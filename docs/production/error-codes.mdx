@@ -252,26 +252,30 @@ Content safety rejections never pause your key or account: each one fails only t
 A `YIR_CONTENT_REJECTED` error carries `content_rejection`, which says who rejected the content and what is known about why: the category, the stage and, when a provider named it, which input. It appears on `GET /v1/jobs/{id}`, `GET /v1/jobs/{id}/status`, Webhooks and Console Job details.
 
 ```json
-"error": {
-  "code": "YIR_CONTENT_REJECTED",
-  "message": "Content safety checks rejected the input or generated output.",
-  "retryable": false,
-  "action": "modify_input",
-  "doc_url": "https://yir.ai/docs/production/error-codes#yir_content_rejected",
-  "content_rejection": { "category": "sexual_minors", "stage": "input", "checked_by": "yir" }
+{
+  "error": {
+    "code": "YIR_CONTENT_REJECTED",
+    "message": "Content safety checks rejected the input or generated output.",
+    "retryable": false,
+    "action": "modify_input",
+    "doc_url": "https://yir.ai/docs/production/error-codes#yir_content_rejected",
+    "content_rejection": { "category": "sexual_minors", "stage": "input", "checked_by": "yir" }
+  }
 }
 ```
 
 When the provider rejected it and said why, `message` says so and `content_rejection` carries the same facts:
 
 ```json
-"error": {
-  "code": "YIR_CONTENT_REJECTED",
-  "message": "The provider's content check rejected a reference image for sexual or nude content. Replace that reference image and resubmit; provider_error names it when the provider did.",
-  "retryable": false,
-  "action": "modify_input",
-  "provider_error": { "provider": "apimart", "message": "Reference image #3 did not pass content safety review. Please replace it and try again." },
-  "content_rejection": { "category": "sexual", "stage": "input", "subject": "reference_image", "checked_by": "provider" }
+{
+  "error": {
+    "code": "YIR_CONTENT_REJECTED",
+    "message": "The provider's content check rejected a reference image for sexual or nude content. Replace that reference image and resubmit; provider_error names it when the provider did.",
+    "retryable": false,
+    "action": "modify_input",
+    "provider_error": { "provider": "apimart", "message": "Reference image #3 did not pass content safety review. Please replace it and try again." },
+    "content_rejection": { "category": "sexual", "stage": "input", "subject": "reference_image", "checked_by": "provider" }
+  }
 }
 ```
 

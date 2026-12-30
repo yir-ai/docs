@@ -5,7 +5,7 @@ seo:
   title: "Job Lifecycle: States, Long Polling, Cancellation and Retention"
 search:
   boost: 2.1
-  keywords: ["async", "job", "status", "polling", "cancel", "timeout", "retention", "queued", "running", "delivering", "succeeded", "failed"]
+  keywords: ["async", "job", "status", "polling", "cancel", "cancel a running job", "stop a job", "timeout", "retention", "queued", "running", "delivering", "succeeded", "failed"]
 ---
 
 Every generation request creates one **Job**. The Job keeps the same ID from submission to its final result, even when Yir tries more than one provider channel behind the scenes.
@@ -61,7 +61,7 @@ To avoid polling entirely, set `webhook_url` and receive the terminal Job by [We
 
 ## Cancellation
 
-Request cancellation with `POST /v1/jobs/{id}/cancel`. The effect depends on how far the Job has progressed:
+To cancel a queued or running Job, call `POST /v1/jobs/{id}/cancel`. Whether it stops immediately depends on its progress.
 
 - **Before any provider submission**, the Job becomes `cancelled` immediately and nothing is charged.
 - **While Yir is confirming an unknown attempt outcome**, the Job becomes `cancelled` immediately. That attempt is not charged; earlier attempts the channel billed still are.
@@ -73,7 +73,9 @@ Show "Stop requested" in your UI in the third case (after a provider submission 
 
 Occasionally a provider does not confirm whether an attempt succeeded. Yir keeps the Job active while it reconciles. If the outcome stays unknown for too long, Yir closes the Job as `failed` with `YIR_OUTCOME_TIMEOUT` and does not charge that attempt; earlier attempts the channel billed are still charged. A result that arrives later does not reopen or charge the Job.
 
-Every Job also has a maximum run time: 90 minutes for videos and 30 minutes for everything else, counted from creation. A Job still unfinished then closes as `failed` with `YIR_JOB_TIMEOUT`, charged only for attempts with a confirmed channel bill.
+The generation time limit runs from Job creation: 90 minutes for video, 30 minutes for other Jobs. If Yir closes a Job with `YIR_JOB_TIMEOUT`, the attempt still in progress and any late result are free. Earlier attempts the channel billed still count.
+
+A Job already in `delivering` can continue past this limit. Keep checking the same Job ID until it reaches a terminal state. If delivery fails, see [YIR_RESULT_DELIVERY_FAILED](/docs/production/error-codes#yir_result_delivery_failed).
 
 ## Results and retention
 
@@ -113,4 +115,9 @@ If you offer Yir to your own users, send [`end_user`](/docs/integrations/saas-te
 
 ## Applying terminal results once
 
-The same terminal Job can reach you twice: once from polling and once from a Webhook, or from a Webhook retry. Make your business actions (saving files, updating credits, marking orders complete) idempotent by Job ID so each Job is applied exactly once.
+Polling, [Webhooks](/docs/production/webhooks), and retries can report the same Job multiple times. Track two actions separately by `job.id`:
+
+- **Delivery.** Save the files once when the Job succeeds, even if billing is still pending.
+- **Settlement.** Record `billing.total_charged_by_yir` once when `billing.status` is `settled`, including for failed Jobs. If billing is pending, check `GET /v1/jobs/{id}` again later or handle `job.billing_settled`. The lightweight `/status` response has no billing information.
+
+If the settlement event arrives first, you can handle both actions from its full Job body. A later pending snapshot must never overwrite a settled charge.

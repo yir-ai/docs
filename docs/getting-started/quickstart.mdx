@@ -68,12 +68,12 @@ This is the synchronous OpenAI-compatible endpoint, suited to a first check and 
 
 ## 2. Submit an asynchronous Job
 
-The steps below need `curl` and `jq`.
+Run the examples in Bash with `curl` and `jq`.
 
 Every generation needs an `Idempotency-Key`. Create one and keep it for this request:
 
 ```bash
-export YIR_IDEMPOTENCY_KEY="quickstart-$(date +%s)"
+export YIR_IDEMPOTENCY_KEY="quickstart-$(date +%s)-$RANDOM"
 ```
 
 ```bash
@@ -105,7 +105,7 @@ Yir responds with HTTP `202` and a Job:
 Save the `id`. It is the only handle you need from now on.
 
 ```bash
-export YIR_JOB_ID="$(jq -r '.id' job.json)"
+YIR_JOB_ID="$(jq -er '.id | strings | select(length > 0)' job.json)"
 ```
 
 :::info
@@ -117,30 +117,40 @@ The key makes the submission safe to retry. If the request times out, run the sa
 Query the lightweight status endpoint until the Job reaches a terminal state:
 
 ```bash
-while true; do
-  status="$(curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status \
-    --header "Authorization: Bearer $YIR_API_KEY" | jq -r '.status')"
-  echo "status: $status"
-  case "$status" in
-    succeeded|failed|cancelled) break ;;
-    *) sleep 5 ;;
-  esac
-done
+(
+  set -eo pipefail
+  test -n "$YIR_JOB_ID" || exit 1
+  while true; do
+    job_status="$(curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status?wait=20" \
+      --header "Authorization: Bearer $YIR_API_KEY" | jq -er '.status')"
+    echo "status: $job_status"
+    case "$job_status" in
+      queued|running|delivering) continue ;;
+      succeeded|failed|cancelled) break ;;
+      *) exit 1 ;;
+    esac
+  done
+)
 ```
 
 A Job moves through `queued` → `running` → `delivering` → `succeeded`. Image Jobs usually finish in tens of seconds; videos can take several minutes. See [Job lifecycle](/docs/concepts/task-lifecycle).
 
 ## 4. Download the result
 
-Fetch the complete Job and download the file:
+Fetch the complete Job. Download only on success. If billing is still `pending`, [check the final charge later](/docs/concepts/billing).
 
 ```bash
-curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
-  --header "Authorization: Bearer $YIR_API_KEY" > job.json
-
-jq '{status, error, charged: .billing.total_charged_by_yir, file: .result.files[0]}' job.json
-
-curl --location --output image.png "$(jq -r '.result.files[0].url' job.json)"
+(
+  set -e
+  test -n "$YIR_JOB_ID" || exit 1
+  curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID" \
+    --header "Authorization: Bearer $YIR_API_KEY" > job.json
+  jq '{status, error, billing}' job.json
+  if jq -e '.status == "succeeded"' job.json > /dev/null; then
+    url="$(jq -er '.result.files[0].url | strings | select(length > 0)' job.json)"
+    curl -fL --output image.png --url "$url"
+  fi
+)
 ```
 
 The result URL is a short-lived signed link: do not send your API Key to it. Copy the file to your own storage. Results are kept for 7 days after the Job is created (see [results and retention](/docs/concepts/task-lifecycle#results-and-retention)).

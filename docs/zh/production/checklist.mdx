@@ -59,7 +59,7 @@ search:
 - **轮询：** 用 `GET /v1/jobs/{id}/status?wait=20` 长轮询（不用 `wait` 时按 5 秒、10 秒、20 秒退避），进入终态后读取一次 `GET /v1/jobs/{id}`。见[长轮询](/zh/docs/concepts/task-lifecycle#长轮询)。
 - **Webhook：** 设置 `webhook_url` 并处理终态 Job，见 [Webhook](/zh/docs/production/webhooks)。
 
-常见的稳健做法是以 Webhook 为主信号，并保留低频轮询兜底丢失的回调。无论哪种方式，终态 Job 都要**按 Job ID 只处理一次**。
+常见的稳健做法是以 Webhook 为主信号，并保留低频轮询兜底丢失的回调。结果交付与最终费用入账分别按 Job ID 去重。
 
 ## 恢复对照表
 
@@ -70,9 +70,10 @@ search:
 | 状态查询超时 | 重试状态查询，Job 不受影响。 |
 | 状态为 `queued`、`running` 或 `delivering` | 等待后再查。慢不等于失败。 |
 | 本地等待到达截止时间 | 停止等待，保留 Job ID，稍后继续。不要重新提交。 |
-| 状态为 `succeeded` | 读取完整 Job，复制 `result.files`，记录 `billing.total_charged_by_yir`。 |
-| 状态为 `failed` | 读取完整 Job，处理 `error.code`，并对账 `billing.total_charged_by_yir`：渠道计了费的尝试（如被 `YIR_CONTENT_REJECTED` 拦截的已计费输出）照实收费，多数失败为零。 |
-| 状态为 `cancelled` | 读取完整 Job，`error` 可能为 `null`。通常不收费，除非停止前渠道已对某次尝试计费；记录 `billing.total_charged_by_yir`。 |
+| 状态为 `succeeded` | 读取完整 Job，立即保存 `result.files` 中的文件。 |
+| 状态为 `failed` | 读取完整 Job，处理 `error.code`。渠道已计费的尝试仍可能产生费用，例如已计费的输出被 `YIR_CONTENT_REJECTED` 拦截。 |
+| 状态为 `cancelled` | 读取完整 Job，`error` 可能为 `null`。停止前渠道已计费的尝试仍可能产生费用。 |
+| 任一终态的费用核对 | 仅在 `billing.status` 为 `settled` 时将 `billing.total_charged_by_yir` 入账一次。若为 `pending`，稍后再查完整 Job 或处理 `job.billing_settled` 事件。 |
 | 完整 Job 查询失败 | 重试该查询，不要仅凭状态摘要结算。 |
 | `401`、`403` 或 `404` | 修正 Key、上限或 Job ID，不要盲目重试。 |
 | `429 YIR_RATE_LIMITED` 或 `503` | 稍后退避重试；`429` 至少等待 `Retry-After` 秒。 |
@@ -83,7 +84,7 @@ search:
 
 - 对请求报价查看估价。最终费用以实际成本为准；需要为每个 Job 设硬上限时，设置可选的 `max_cost`。见[报价与计费](/zh/docs/concepts/billing)。
 - 在 Console 为每个 API Key 设置月度支出上限，并开启低余额邮件提醒。
-- 如果更希望只尝试一次而不是自动恢复，可设置 `routing.fallback: false`。
+- 设置 `routing.fallback: false` 可关闭常规故障切换。[未计费的内容拒绝](/zh/docs/concepts/routing#内容拒绝)仍可能触发切换。要限定单一渠道，请在 `routing.only` 中只列该渠道。
 
 ## 安全测试
 
@@ -92,5 +93,3 @@ search:
 ## 联系支持
 
 发邮件到 [support@yir.ai](mailto:support@yir.ai)，或使用 Console 中的支持按钮。请提供 Job ID、接口、大致 UTC 时间、HTTP 状态、`error.code` 以及错误响应中的 `request_id`。不要发送完整 API Key、提示词、源素材或签名密钥。
-
-Job 终态仍可能带有 `billing.status: pending`。先交付已可用文件，再通过轮询或独立 `job.billing_settled` 通知等待费用 `settled` 后完成入账。

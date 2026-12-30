@@ -74,38 +74,50 @@ curl https://gateway.yir.ai/v1/3d/quotes \
   }'
 ```
 
-带 `Idempotency-Key` 提交：
+在 Bash 中为这个 Job 生成一次幂等键。提交超时后，只重跑下面的 `curl` 命令，保留原键和请求体。
+
+```bash
+export YIR_IDEMPOTENCY_KEY="3d-$(date +%s)-$RANDOM"
+```
 
 ```bash
 curl https://gateway.yir.ai/v1/3d/generations \
   --header "Authorization: Bearer $YIR_API_KEY" \
   --header "Content-Type: application/json" \
-  --header "Idempotency-Key: 3d-$(date +%s)" \
+  --header "Idempotency-Key: $YIR_IDEMPOTENCY_KEY" \
   --data '{
     "model": "tripo/tripo-h3.1",
     "input": { "type": "text", "prompt": "A weathered wooden armchair with a woven seat" },
     "parameters": { "texture": "standard", "pbr": true }
   }' | tee job.json
 
-export YIR_JOB_ID="$(jq -r '.id' job.json)"
+YIR_JOB_ID="$(jq -er '.id | strings | select(length > 0)' job.json)"
 ```
 
-轮询直到 Job 进入终态，再下载模型：
+用 `jq` 读取状态。成功后下载首个文件，失败或取消时查看 `job.json` 中的 `error`。
 
 ```bash
-while true; do
-  status="$(curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status \
-    --header "Authorization: Bearer $YIR_API_KEY" | jq -r '.status')"
-  echo "status: $status"
-  case "$status" in
-    succeeded|failed|cancelled) break ;;
-    *) sleep 10 ;;
-  esac
-done
-
-curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
-  --header "Authorization: Bearer $YIR_API_KEY" > job.json
-curl --location --output model.glb "$(jq -r '.result.files[0].url' job.json)"
+(
+  set -eo pipefail
+  test -n "$YIR_JOB_ID" || exit 1
+  while true; do
+    job_status="$(curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status?wait=20" \
+      --header "Authorization: Bearer $YIR_API_KEY" | jq -er '.status')"
+    echo "status: $job_status"
+    case "$job_status" in
+      queued|running|delivering) continue ;;
+      succeeded|failed|cancelled) break ;;
+      *) exit 1 ;;
+    esac
+  done
+  curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID" \
+    --header "Authorization: Bearer $YIR_API_KEY" > job.json
+  jq '{status, error, billing}' job.json
+  if jq -e '.status == "succeeded"' job.json > /dev/null; then
+    url="$(jq -er '.result.files[0].url | strings | select(length > 0)' job.json)"
+    curl -fL --output model.glb --url "$url"
+  fi
+)
 ```
 
 批量报价（`POST /v1/quotes`）接受 `operation: "generate_3d"` 的 3D 请求项，请求体相同。

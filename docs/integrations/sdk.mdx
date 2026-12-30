@@ -65,9 +65,12 @@ const saved = { request, idempotencyKey: crypto.randomUUID() };
 const job = await client.submitImage(saved.request, saved.idempotencyKey);
 const done = await client.waitForJob(job.id, { timeoutMs: 5 * 60_000 });
 
-console.log(done.status, done.billing?.total_charged_by_yir);
+console.log(done.status);
+if (done.billing?.status === "settled") {
+  console.log(done.billing.total_charged_by_yir);
+}
 if (done.result?.availability === "available") {
-  console.log(done.result.files[0].url); // copy to your own storage
+  console.log(done.result.files.length);
 }
 ```
 
@@ -118,15 +121,18 @@ if err != nil {
 	return err // Local timeout: the Job keeps running. Resume with job.ID later.
 }
 fmt.Println(final.Status)
-if final.Billing != nil {
+if final.Billing != nil && final.Billing.Status == "settled" {
 	fmt.Println(final.Billing.TotalChargedByYir)
 }
-if final.Result != nil && final.Result.Availability == "available" && len(final.Result.Files) > 0 {
-	fmt.Println(final.Result.Files[0].URL) // copy to your own storage
+if final.Result != nil && final.Result.Availability == "available" {
+	fmt.Println(len(final.Result.Files))
 }
+return nil
 ```
 
 </CodeGroup>
+
+When the result is available, download each file from `done.result.files` in TypeScript or `final.Result.Files` in Go. Keep signed URLs out of logs. If billing is still pending when the wait ends, call `getJob` or `GetJob` again later with the same ID. Record the final charge only when `billing.status` is `settled`. [Check charges](/docs/concepts/billing) for failed and cancelled Jobs too.
 
 The Go snippet is the body of a function returning `error`, importing `context`, `errors`, `fmt`, `os`, `time`, and `yir "github.com/yir-ai/sdk/go"`. The repository contains a [compile-checked example](https://github.com/yir-ai/sdk/blob/main/go/client_example_test.go).
 

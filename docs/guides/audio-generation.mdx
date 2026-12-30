@@ -115,13 +115,17 @@ curl https://gateway.yir.ai/v1/audio/quotes \
   }'
 ```
 
-Submit it with an `Idempotency-Key`:
+In Bash, create a key once for this Job. If submission times out, rerun only the `curl` command below with the same key and body.
+
+```bash
+export YIR_IDEMPOTENCY_KEY="audio-$(date +%s)-$RANDOM"
+```
 
 ```bash
 curl https://gateway.yir.ai/v1/audio/generations \
   --header "Authorization: Bearer $YIR_API_KEY" \
   --header "Content-Type: application/json" \
-  --header "Idempotency-Key: audio-$(date +%s)" \
+  --header "Idempotency-Key: $YIR_IDEMPOTENCY_KEY" \
   --data '{
     "model": "minimax/music-2.6",
     "input": {
@@ -131,25 +135,33 @@ curl https://gateway.yir.ai/v1/audio/generations \
     }
   }' | tee job.json
 
-export YIR_JOB_ID="$(jq -r '.id' job.json)"
+YIR_JOB_ID="$(jq -er '.id | strings | select(length > 0)' job.json)"
 ```
 
-Poll until the Job reaches a terminal state, then download the track:
+Poll with `jq` and download the first file on success. For failed or cancelled Jobs, check `error` in `job.json`.
 
 ```bash
-while true; do
-  status="$(curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status \
-    --header "Authorization: Bearer $YIR_API_KEY" | jq -r '.status')"
-  echo "status: $status"
-  case "$status" in
-    succeeded|failed|cancelled) break ;;
-    *) sleep 5 ;;
-  esac
-done
-
-curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
-  --header "Authorization: Bearer $YIR_API_KEY" > job.json
-curl --location --output track.mp3 "$(jq -r '.result.files[0].url' job.json)"
+(
+  set -eo pipefail
+  test -n "$YIR_JOB_ID" || exit 1
+  while true; do
+    job_status="$(curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status?wait=20" \
+      --header "Authorization: Bearer $YIR_API_KEY" | jq -er '.status')"
+    echo "status: $job_status"
+    case "$job_status" in
+      queued|running|delivering) continue ;;
+      succeeded|failed|cancelled) break ;;
+      *) exit 1 ;;
+    esac
+  done
+  curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID" \
+    --header "Authorization: Bearer $YIR_API_KEY" > job.json
+  jq '{status, error, billing}' job.json
+  if jq -e '.status == "succeeded"' job.json > /dev/null; then
+    url="$(jq -er '.result.files[0].url | strings | select(length > 0)' job.json)"
+    curl -fL --output track.mp3 --url "$url"
+  fi
+)
 ```
 
 Batch quotes (`POST /v1/quotes`) also accept audio items (`operation: "generate_music"`, `"generate_sound_effect"`, or `"generate_speech"`) with the same request body.

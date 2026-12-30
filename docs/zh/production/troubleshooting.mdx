@@ -43,7 +43,7 @@ API 返回的每个错误都带 `doc_url`，指向解释它的条目；全部错
     必须在任何 JSON 解析或重新序列化之前，用原始请求字节校验。使用 Console → Webhook 中的签名密钥而不是 API Key，签名内容为 `timestamp + "." + id + "." + body`。确认服务器时钟误差在 300 秒以内。
   </AccordionItem>
   <AccordionItem title="同一个 Job 被处理了两次">
-    轮询与 Webhook，或 Webhook 与其重试，可能报告同一个终态 Job。请按 `Yir-Webhook-Id` 对事件去重，并按 `job.id` 只执行一次业务动作。
+    轮询与 Webhook，或 Webhook 与其重试，可能报告同一个终态 Job。按 `Yir-Webhook-Id` 过滤重复投递。后续的 `job.billing_settled` 事件有独立 ID。交付与结算分别按 `job.id` 去重，这样既能记录最终费用，也不会重复交付文件。
   </AccordionItem>
 </Accordion>
 

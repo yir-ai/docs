@@ -66,9 +66,12 @@ const saved = { request, idempotencyKey: crypto.randomUUID() };
 const job = await client.submitImage(saved.request, saved.idempotencyKey);
 const done = await client.waitForJob(job.id, { timeoutMs: 5 * 60_000 });
 
-console.log(done.status, done.billing?.total_charged_by_yir);
+console.log(done.status);
+if (done.billing?.status === "settled") {
+  console.log(done.billing.total_charged_by_yir);
+}
 if (done.result?.availability === "available") {
-  console.log(done.result.files[0].url); // copy to your own storage
+  console.log(done.result.files.length);
 }
 ```
 
@@ -119,15 +122,18 @@ if err != nil {
 	return err // Local timeout: the Job keeps running. Resume with job.ID later.
 }
 fmt.Println(final.Status)
-if final.Billing != nil {
+if final.Billing != nil && final.Billing.Status == "settled" {
 	fmt.Println(final.Billing.TotalChargedByYir)
 }
-if final.Result != nil && final.Result.Availability == "available" && len(final.Result.Files) > 0 {
-	fmt.Println(final.Result.Files[0].URL) // copy to your own storage
+if final.Result != nil && final.Result.Availability == "available" {
+	fmt.Println(len(final.Result.Files))
 }
+return nil
 ```
 
 </CodeGroup>
+
+结果可用时，立即从 TypeScript 的 `done.result.files` 或 Go 的 `final.Result.Files` 逐个下载文件。不要把签名链接写入日志。等待结束时费用可能尚未结清，稍后用 `getJob` 或 `GetJob` 查询同一个 Job，等 `billing.status` 为 `settled` 再入账。失败或取消的 Job 也要[核对费用](/zh/docs/concepts/billing)。
 
 Go 代码片段是一个返回 `error` 的函数体，需要导入 `context`、`errors`、`fmt`、`os`、`time` 和 `yir "github.com/yir-ai/sdk/go"`。仓库中有[经过编译检查的示例](https://github.com/yir-ai/sdk/blob/main/go/client_example_test.go)。
 

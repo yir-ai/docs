@@ -1,6 +1,6 @@
 ---
 title: Webhooks
-description: Receive the terminal Job by HTTPS callback, verify its signature, and process it exactly once.
+description: Receive the terminal Job by HTTPS callback, verify its signature, and deduplicate delivery and settlement separately.
 seo:
   title: "Webhooks: Receive Terminal Jobs and Verify Signatures"
 search:
@@ -54,7 +54,8 @@ app.post("/yir/webhook", express.raw({ type: "application/json" }), (req, res) =
   const timestamp = req.get("Yir-Webhook-Timestamp");
   const signature = req.get("Yir-Webhook-Signature") ?? "";
 
-  if (!id || !timestamp || Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) {
+  if (!id || !Buffer.isBuffer(req.body) || !/^[0-9]{1,12}$/.test(timestamp ?? "") ||
+      Math.abs(Math.floor(Date.now() / 1000) - Number(timestamp)) > 300) {
     return res.sendStatus(400);
   }
   const expected = "v1=" + crypto
@@ -62,12 +63,14 @@ app.post("/yir/webhook", express.raw({ type: "application/json" }), (req, res) =
     .update(`${timestamp}.${id}.`)
     .update(req.body)
     .digest("base64");
-  const valid = expected.length === signature.length &&
-    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+  const received = Buffer.from(signature);
+  const valid = expected.length === received.length &&
+    crypto.timingSafeEqual(Buffer.from(expected), received);
   if (!valid) return res.sendStatus(400);
 
   const job = JSON.parse(req.body.toString("utf8"));
-  // Deduplicate by id, then apply the terminal Job once by job.id.
+  // Persist the event by id before acknowledging it.
+  // Track delivery and settled charges separately by job.id.
   res.sendStatus(204);
 });
 ```
@@ -81,7 +84,11 @@ def verify(headers, raw_body: bytes) -> bool:
     event_id = headers.get("Yir-Webhook-Id")
     timestamp = headers.get("Yir-Webhook-Timestamp")
     signature = headers.get("Yir-Webhook-Signature", "")
-    if not event_id or not timestamp or abs(time.time() - int(timestamp)) > 300:
+    if not event_id or not timestamp or len(timestamp) > 12:
+        return False
+    if not timestamp.isascii() or not timestamp.isdecimal() or not signature.isascii():
+        return False
+    if abs(int(time.time()) - int(timestamp)) > 300:
         return False
     message = f"{timestamp}.{event_id}.".encode() + raw_body
     digest = hmac.new(SECRET, message, hashlib.sha256).digest()

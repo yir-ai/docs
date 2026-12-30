@@ -69,12 +69,12 @@ curl https://gateway.yir.ai/openai/v1/images/generations \
 
 ## 2. 提交异步 Job
 
-以下步骤需要 `curl` 和 `jq`。
+请在 Bash 中运行以下示例，需安装 `curl` 和 `jq`。
 
 每个生成请求都需要 `Idempotency-Key`。先生成一个键，并在本次请求中一直使用它：
 
 ```bash
-export YIR_IDEMPOTENCY_KEY="quickstart-$(date +%s)"
+export YIR_IDEMPOTENCY_KEY="quickstart-$(date +%s)-$RANDOM"
 ```
 
 ```bash
@@ -106,7 +106,7 @@ Yir 返回 HTTP `202` 和一个 Job：
 保存 `id`，之后只需要它。
 
 ```bash
-export YIR_JOB_ID="$(jq -r '.id' job.json)"
+YIR_JOB_ID="$(jq -er '.id | strings | select(length > 0)' job.json)"
 ```
 
 :::info
@@ -118,30 +118,40 @@ export YIR_JOB_ID="$(jq -r '.id' job.json)"
 轮询轻量状态接口，直到 Job 进入终态：
 
 ```bash
-while true; do
-  status="$(curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status \
-    --header "Authorization: Bearer $YIR_API_KEY" | jq -r '.status')"
-  echo "status: $status"
-  case "$status" in
-    succeeded|failed|cancelled) break ;;
-    *) sleep 5 ;;
-  esac
-done
+(
+  set -eo pipefail
+  test -n "$YIR_JOB_ID" || exit 1
+  while true; do
+    job_status="$(curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID/status?wait=20" \
+      --header "Authorization: Bearer $YIR_API_KEY" | jq -er '.status')"
+    echo "status: $job_status"
+    case "$job_status" in
+      queued|running|delivering) continue ;;
+      succeeded|failed|cancelled) break ;;
+      *) exit 1 ;;
+    esac
+  done
+)
 ```
 
 Job 依次经历 `queued` → `running` → `delivering` → `succeeded`。图片通常几十秒完成，视频可能需要数分钟。见 [Job 生命周期](/zh/docs/concepts/task-lifecycle)。
 
 ## 4. 下载结果
 
-读取完整 Job 并下载文件：
+读取完整 Job，仅在成功时下载。若费用仍为 `pending`，请[稍后核对最终金额](/zh/docs/concepts/billing)。
 
 ```bash
-curl --silent https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID \
-  --header "Authorization: Bearer $YIR_API_KEY" > job.json
-
-jq '{status, error, charged: .billing.total_charged_by_yir, file: .result.files[0]}' job.json
-
-curl --location --output image.png "$(jq -r '.result.files[0].url' job.json)"
+(
+  set -e
+  test -n "$YIR_JOB_ID" || exit 1
+  curl -fsS "https://gateway.yir.ai/v1/jobs/$YIR_JOB_ID" \
+    --header "Authorization: Bearer $YIR_API_KEY" > job.json
+  jq '{status, error, billing}' job.json
+  if jq -e '.status == "succeeded"' job.json > /dev/null; then
+    url="$(jq -er '.result.files[0].url | strings | select(length > 0)' job.json)"
+    curl -fL --output image.png --url "$url"
+  fi
+)
 ```
 
 结果地址是短期签名链接，不要向它发送 API Key。请把文件复制到自己的存储。结果自 Job 创建起保留 7 天，见[结果与保留期](/zh/docs/concepts/task-lifecycle#结果与保留期)。

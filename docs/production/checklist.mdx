@@ -58,7 +58,7 @@ Choose one or combine both:
 - **Polling:** long-poll `GET /v1/jobs/{id}/status?wait=20` (or back off at 5 s, 10 s, then 20 s without `wait`), then read `GET /v1/jobs/{id}` once the status is terminal. See [long polling](/docs/concepts/task-lifecycle#long-polling).
 - **Webhooks:** set `webhook_url` and handle the terminal Job. See [Webhooks](/docs/production/webhooks).
 
-A common robust setup uses Webhooks as the primary signal and slow polling as a fallback for lost callbacks. Either way, apply the terminal Job **once per Job ID**.
+A common robust setup uses Webhooks as the primary signal and slow polling as a fallback for lost callbacks. Track result delivery and final settlement separately, each once per Job ID.
 
 ## Recovery table
 
@@ -69,9 +69,10 @@ A common robust setup uses Webhooks as the primary signal and slow polling as a 
 | Status query timed out | Retry the status query. The Job is unaffected. |
 | Status is `queued`, `running`, or `delivering` | Wait and query again. Slow is not failed. |
 | Local wait deadline reached | Stop waiting, keep the Job ID, resume later. Do not resubmit. |
-| Status is `succeeded` | Read the full Job, copy `result.files`, record `billing.total_charged_by_yir`. |
-| Status is `failed` | Read the full Job, handle `error.code`, and record `billing.total_charged_by_yir`: attempts the channel billed (such as billed output rejected as `YIR_CONTENT_REJECTED`) are charged at actual cost; most failures cost nothing. |
-| Status is `cancelled` | Read the full Job. `error` may be `null`. Usually no charge, unless the channel billed an attempt before the stop; record `billing.total_charged_by_yir`. |
+| Status is `succeeded` | Read the full Job and save the files in `result.files` immediately. |
+| Status is `failed` | Read the full Job and handle `error.code`. The channel may have billed an attempt, for example an output rejected as `YIR_CONTENT_REJECTED`. |
+| Status is `cancelled` | Read the full Job. `error` may be `null`. Earlier attempts the channel billed can still incur charges. |
+| Reconciling any terminal Job | Record `billing.total_charged_by_yir` once, only when `billing.status` is `settled`. If it is `pending`, fetch the full Job again later or handle the `job.billing_settled` event. |
 | Full Job query fails | Retry that query. Do not settle from the status summary alone. |
 | `401`, `403`, or `404` | Fix the key, limit, or Job ID. Do not retry blindly. |
 | `429 YIR_RATE_LIMITED` or `503` | Retry later with back-off; for `429`, wait at least `Retry-After` seconds. |
@@ -82,7 +83,7 @@ See [error codes](/docs/production/error-codes) for every code and its recommend
 
 - Quote the request to see an estimate. The final charge follows the actual cost; set the optional `max_cost` when you need a hard cap per Job. See [quotes and billing](/docs/concepts/billing).
 - Set a monthly spend limit on each API Key and a low-balance email alert in Console.
-- Use `routing.fallback: false` if you prefer a single attempt over automatic recovery.
+- Set `routing.fallback: false` to disable ordinary fallback. An [unbilled content rejection](/docs/concepts/routing#content-rejections) can still trigger a switch. To stay on one channel, list only that channel in `routing.only`.
 
 ## Testing safely
 
@@ -91,5 +92,3 @@ Use a single-entry `routing.only` to test one channel, a separate API Key with a
 ## Support requests
 
 Email [support@yir.ai](mailto:support@yir.ai) or use the support button in Console. Include the Job ID, endpoint, approximate UTC time, HTTP status, `error.code`, and the `request_id` from the error response. Never send your full API Key, prompts, source media, or signing secret.
-
-A terminal Job can still have `billing.status: pending`. Deliver available files immediately; finalize financial records only after `settled`, via polling or the separate `job.billing_settled` event.
