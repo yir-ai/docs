@@ -16,7 +16,7 @@ search:
 | TypeScript | `@yir-ai/sdk` | [npm](https://www.npmjs.com/package/@yir-ai/sdk) |
 | Go | `github.com/yir-ai/sdk/go` | [GitHub](https://github.com/yir-ai/sdk/tags) |
 
-两个客户端都从服务端读取 `YIR_API_KEY`，默认地址为 `https://gateway.yir.ai`。请只在服务端使用；TypeScript 包的浏览器入口只包含纯函数和类型。
+两个客户端默认连接 `https://gateway.yir.ai`。TypeScript 的 `createNodeYirClient()` 会读取环境变量 `YIR_API_KEY`。Go 需要显式把密钥传给 `yir.NewClient`。请只在服务端使用密钥。TypeScript 包的浏览器入口只包含纯函数和类型。
 
 ## 安装
 
@@ -64,13 +64,16 @@ if (quote.fallback && !quote.fallback.available) {
 const saved = { request, idempotencyKey: crypto.randomUUID() };
 
 const job = await client.submitImage(saved.request, saved.idempotencyKey);
-const done = await client.waitForJob(job.id, { timeoutMs: 5 * 60_000 });
+const done = await client.waitForJob(job.id, {
+  timeoutMs: 5 * 60_000,
+  throwOnFailure: false,
+});
 
-console.log(done.status);
+console.log(done.id, done.status, done.error?.code);
 if (done.billing?.status === "settled") {
   console.log(done.billing.total_charged_by_yir);
 }
-if (done.result?.availability === "available") {
+if (done.status === "succeeded" && done.result?.availability === "available") {
   console.log(done.result.files.length);
 }
 ```
@@ -110,30 +113,29 @@ key := "order-123-image-1"
 
 job, err := client.SubmitImage(ctx, saved, key)
 if err != nil {
-	return err // An unknown outcome is not a failure: retry with the same saved request and key.
+	return err // If acceptance is uncertain, retry with the same saved request and key.
 }
 
 final, err := client.WaitJob(ctx, job.ID, yir.WaitOptions{})
 var failed *yir.JobError
-if errors.As(err, &failed) {
-	return fmt.Errorf("job %s ended %s", failed.Job.ID, failed.Job.Status)
+if err != nil && !errors.As(err, &failed) {
+	return err // On a local timeout, resume with job.ID later.
 }
-if err != nil {
-	return err // Local timeout: the Job keeps running. Resume with job.ID later.
-}
-fmt.Println(final.Status)
+fmt.Println(final.ID, final.Status)
 if final.Billing != nil && final.Billing.Status == "settled" {
 	fmt.Println(final.Billing.TotalChargedByYir)
 }
-if final.Result != nil && final.Result.Availability == "available" {
+if final.Status == "succeeded" && final.Result != nil && final.Result.Availability == "available" {
 	fmt.Println(len(final.Result.Files))
 }
-return nil
+return err // Preserve the JobError after checking settlement.
 ```
 
 </CodeGroup>
 
-结果可用时，立即从 TypeScript 的 `done.result.files` 或 Go 的 `final.Result.Files` 逐个下载文件。不要把签名链接写入日志。等待结束时费用可能尚未结清，稍后用 `getJob` 或 `GetJob` 查询同一个 Job，等 `billing.status` 为 `settled` 再入账。失败或取消的 Job 也要[核对费用](/zh/docs/concepts/billing)。
+示例中的变量仅保存在内存里。生产中先为每个业务任务保存请求和独立的幂等键，提交成功后立即保存 Job ID。进程重启后，有 ID 就接着查询。若提交结果未知且没有 ID，才用原键和原请求重试。
+
+任务成功且结果可用时，从 TypeScript 的 `done.result.files` 或 Go 的 `final.Result.Files` 下载文件。不要把签名链接写入日志。失败或取消的 Job 也要[核对费用](/zh/docs/concepts/billing)。若账单仍在处理中，稍后用 `getJob` 或 `GetJob` 重新查询，等 `billing.status` 为 `settled` 后按 Job ID 入账一次。
 
 Go 代码片段是一个返回 `error` 的函数体，需要导入 `context`、`errors`、`fmt`、`os`、`time` 和 `yir "github.com/yir-ai/sdk/go"`。仓库中有[经过编译检查的示例](https://github.com/yir-ai/sdk/blob/main/go/client_example_test.go)。
 
@@ -155,24 +157,37 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 
 - **[备用渠道预估](/zh/docs/concepts/routing#提交前检查备用渠道)**。TypeScript 使用 `max_cost` 和 `quote.fallback`，Go 使用 `GenerationRequest.MaxCost` 和 `quote.Fallback`。单条和批量报价都支持。旧服务可能省略该字段，旧 SDK 也可能不展示。Go 原有的 `SubmitRequest.MaxCost` 仍可用，两处都填时字符串必须一致。
 
-- **幂等键。** API 要求每个生成请求都携带幂等键。省略键参数时，SDK 会为这次调用生成随机键，它只能保护这一次 HTTP 调用；再次无键调用可能创建另一笔收费 Job。请传入自己持久化的键，并在进程崩溃或结果未知后与完整请求一起复用。单次调用内，网络失败与 502/503/504 会用同一请求体和同一键最多重试三次；已失败的 Job 不会被重新提交。
-- **结果未知。** 提交在某次尝试结果未知后仍失败时，抛出 `YirSubmissionUncertainError`（TypeScript）或包含 `*SubmissionUncertainError`（Go）：可能已经产生收费 Job，请用原幂等键重新提交完全相同的请求。只有 `isSubmissionNotAccepted` / `SubmissionNotAccepted` 返回 true 时，才能释放你自己的预留额度或给用户退款。
-- **等待。** `waitForJob` / `WaitJob` 长轮询状态接口（每次最多挂起 20 秒；Gateway 不挂起时回退为 5 秒、10 秒、20 秒退避），结束时读取一次完整 Job。超时或中止只停止本地等待，Job 继续运行；用保存的 ID 继续即可。自行调度轮询的应用（如持久化工作流）可用 `pollJob` / `PollJob` 做单次检查。对已结束的 Job 调用 `cancelJob` / `CancelJob` 会返回该 Job，请读取其 `status`。
-- **错误。** API 错误提供 `status`、`code`、`retryable`、`action`；字段级的 `YIR_INVALID_REQUEST` 还带 `details`，给出无效字段、稳定原因码和允许值。失败或取消的 Job 会抛出携带完整 Job 的 `YirJobError`（TypeScript）或 `JobError`（Go）。请按 `code` 分支，不要依赖错误消息。见[错误码](/zh/docs/production/error-codes)。
-- **校验。** SDK 在本地检查基本请求格式。需要校验模型参数时，用 `getModelContracts` / `GetModelContracts` 获取目录，或生成 `models.ts`，再传入校验函数。Gateway 仍会校验请求。新模型的输入方式可能超出旧版 SDK 的支持范围，参见[视频参考](/zh/docs/guides/video-generation)和[语音参考](/zh/docs/guides/audio-generation)。见[模型与参数](/zh/docs/models)。
+- **幂等键。** API 要求每个生成请求都带幂等键。省略键参数时，SDK 为每次调用生成一个随机键。内置传输在网络故障或 HTTP 502、503、504 时最多重试三次，复用本次调用的键和请求体。再次无键调用可能创建另一笔收费 Job。请在提交前保存自己的键和完整请求。
+- **结果未知。** 收到 `YirSubmissionUncertainError`（TypeScript）或 `*SubmissionUncertainError`（Go）时，可能已经创建了 Job。若没有 Job ID，请用原键和原请求恢复。`isSubmissionNotAccepted` 和 `SubmissionNotAccepted` 只判断本次调用。若此前用同一键提交的结果仍未知，不能仅凭后一次拒绝就释放预留额度或退款。
+- **等待。** `waitForJob` / `WaitJob` 默认对状态接口发起 20 秒长轮询。若 Gateway 立即返回，默认按 5 秒、10 秒、20 秒退避。到达终态后读取完整 Job。遇到暂时性网络错误或 HTTP 502、503、504，可在等待期限内重试读取。超时或中止只会停止本地等待，请用保存的 ID 恢复。自行调度轮询时，用 `pollJob` / `PollJob` 做一次检查。对已结束的 Job 调用 `cancelJob` / `CancelJob` 会返回该 Job，请读取其 `status`。
+- **失败和取消。** TypeScript 的 `waitForJob` 默认抛出带完整 Job 的 `YirJobError`。示例用 `throwOnFailure: false` 直接取得终态 Job。Go 的 `WaitJob` 同时返回完整 Job 和 `*yir.JobError`，示例在返回错误前先检查账单。单次查询遇到失败或取消会正常返回。TypeScript 在 `pollJob` 返回的 `done` 为 `true` 时读取 `job.status`，Go 读取 `PollJob` 返回的 `Job.Status`。网络和 API 错误仍需单独处理。
+- **API 错误。** 按 `code` 和 `action` 处理，并检查 `retryable`。字段级的 `YIR_INVALID_REQUEST` 可能在 `details` 里提供字段、原因和允许值。见[错误码](/zh/docs/production/error-codes)。
+- **本地校验。** 普通报价和提交会检查请求的基本结构。传入目录也不会自动启用严格参数校验。需要按[模型合同](/zh/docs/models)检查表单时，再用当前目录调用 `validateGeneration` 或 `ValidateGenerationWithCatalog`。Gateway 仍会校验完整请求。
 - **Job ID** 是不透明字符串，按返回值保存，不要解析。
-- **演示模式。** `demo: true`（TypeScript，或设置 `YIR_DEMO=1`）/ `ClientOptions.Demo`（Go）会免费校验并报价，但从不真正提交；返回的 `demo_` Job 在本地回放固定样例结果。仍需 API Key 和网络，不模拟准入、幂等重放、主动取消、Webhook 或结算。场景说明见 SDK README。
+- **演示模式。** TypeScript 用 `demo: true` 或环境变量 `YIR_DEMO=1`，Go 用 `ClientOptions.Demo`。图片、视频和音频会通过网关报价，再在本地回放样例，不创建真实 Job。报价仍需 API Key 和网络。3D 提交不支持演示模式，会在本地返回 `demo_operation_unsupported`。演示模式不模拟准入、幂等重放、主动取消、Webhook 或结算。
+
+## SDK 兼容性 [#sdk-compatibility]
+
+以下行为已用 Go 和 TypeScript 0.16.0 核对。变更记录中列在「未发布」下的修复尚未包含在已发布的包中。
+
+| 场景 | 处理方式 |
+| --- | --- |
+| 升级到 0.16.0 | 使用图片 `upscale` 或类型化的 `end_user` 时，两个 SDK 都应升级到 0.16.0 或更高版本。Go 将 `Extra["end_user"]` 移到 `SubmitRequest.EndUser`，不要同时保留两处。 |
+| [HeyGen 录音合成语音](/zh/docs/guides/audio-generation) | 0.16.0 的普通 `quoteAudio` / `submitAudio`、`QuoteAudio` / `SubmitAudio` 可以发送。显式按 `generate_speech` 校验会拒绝 `reference`，刷新目录也无法解决。 |
+| [参考视频](/zh/docs/guides/video-generation) | 0.16.0 的单条报价和提交方法要求 `reference` 模式提供文字。批量报价会逐项交给网关校验。升级到支持可选提示词的版本后，按模型的 `input_constraints.reference.prompt_optional` 决定是否省略。读取 TypeScript 的 `StandardVideoReferenceInput.prompt` 时请先判空，例如 `input.prompt?.trim()`。 |
+| 自建 OpenAPI 校验器 | 请用[当前网关规范](https://github.com/yir-ai/docs/blob/main/openapi/gateway-openapi.json)重新生成校验器。SDK 仓库 0.16.0 标签下的旧快照还会拦截无提示词的参考视频、音效小数时长和 `loop`、`prompt_influence`。更新模型目录不会改动生成的校验器。 |
+| Go 0.16.0 接入严格的 OpenAPI 校验器 | 3D 的 `image`、`multiview` 和图片 `upscale` 不接受提示词。将 `Input.Prompt` 留空时，0.16.0 会发送 `"prompt": ""`，Gateway 可以接收。若中间件严格校验 OpenAPI，请在校验前移除这三类输入的空 `prompt`。自动省略空字段的改动尚未发布。 |
 
 ## 近期版本
 
 近期包含行为变化或迁移要点的版本（按发布时间倒序）：
 
-- **TypeScript 0.16.0 / Go 0.16.0。** 单条和批量报价接受 `max_cost` 并返回 `quote.fallback` 预估；可重试的 `422 YIR_NO_EXECUTABLE_ROUTE` 暴露 `retryAfterMs` / `RetryAfter`；`YirAPIError` 与 `YirJobError` 暴露 `docUrl` / `DocURL`；`end_user` 成为正式提交字段（Go 为 `SubmitRequest.EndUser`）；支持图片 `upscale` 输入（1–14 张图、不收提示词）与 `thinking_level`；Go 的 `AccountStandardV1Result.Availability` 由 `*map[string]any` 改为 `*AccountStandardV1ResultAvailability`。
+- **TypeScript 0.16.0 / Go 0.16.0。** 单条和批量报价接受 `max_cost` 并返回 `quote.fallback` 预估；可重试的 `422 YIR_NO_EXECUTABLE_ROUTE` 暴露 `retryAfterMs` / `RetryAfter`；TypeScript 从 `YirAPIError.docUrl` 或 `YirJobError.docUrl` 读取文档链接，Go 从 `APIError.DocURL` 或非空的 `Job.Error.DocURL` 读取；`end_user` 成为正式提交字段（Go 为 `SubmitRequest.EndUser`）；支持图片 `upscale` 输入（1–14 张图、不收提示词）与 `thinking_level`；Go 的 `AccountStandardV1Result.Availability` 由 `*map[string]any` 改为 `*AccountStandardV1ResultAvailability`。
 - **TypeScript 0.15.1 / Go 0.15.1。** 支持模型目录声明的连续 `pixel_size` 像素区间（如 Qwen Image 3.0 Pro 的 `size: "900x1000"`），严格校验对档位与画幅标签忽略大小写。刷新本地 `yir-models` 快照前请先升级到此版本及以上。
 - **TypeScript 0.15.0 / Go 0.15.0（演示模式不兼容）。** 取消未结束的演示 Job 返回 `demo_cancel_unsupported`（测试取消请使用 `cancel` 场景）；演示 Job ID 可能超过 64 字符。新增 `layer_decomposition` 图片输入与 `layer` 结果元数据，以及 URL 参考的 `duration_seconds`（`input_duration_source: "declared"`）。
 - **TypeScript 0.14.0 / Go 0.14.0（行为变化）。** 带键提交结果未知时抛出 `YirSubmissionUncertainError` / `*SubmissionUncertainError`（Go 中不解包，请用其中的幂等键重提）。对已结束的 Job 调用 `cancelJob` / `CancelJob` 直接返回该 Job，不再报 `409 YIR_JOB_NOT_CANCELLABLE`。新增 `isSubmissionNotAccepted` / `SubmissionNotAccepted`、`pollJob` / `PollJob` 与 `usdMicros` / `USDMicros`。
 - **TypeScript 0.13.0 / Go 0.13.0。** 新增 `quoteAudio` / `submitAudio`（`QuoteAudio` / `SubmitAudio`，覆盖音乐、音效和带 `voice` 的语音）、演示模式、`keyframe` 与主体参考，以及 `disposition: "exceeded"` 参数通知。
 
-更早版本（0.1–0.12，包括 TypeScript 0.10 / Go 0.11 移除内置模型目录、TypeScript 0.7 / Go 0.8 默认启用长轮询）请查看完整的 [TypeScript](https://github.com/yir-ai/sdk/blob/main/typescript/CHANGELOG.md) 与 [Go](https://github.com/yir-ai/sdk/blob/main/go/CHANGELOG.md) 更新日志，以及[参数合同迁移指南](https://github.com/yir-ai/sdk/blob/main/typescript/docs/parameter-contracts.md)。
+更早版本（0.1–0.12，包括 TypeScript 0.10 / Go 0.11 移除内置模型目录、TypeScript 0.7 / Go 0.8 默认启用长轮询）请查看完整的 [TypeScript](https://github.com/yir-ai/sdk/blob/main/typescript/docs/zh-CN/CHANGELOG.md) 与 [Go](https://github.com/yir-ai/sdk/blob/main/go/docs/zh-CN/CHANGELOG.md) 更新日志，以及[参数合同迁移指南](https://github.com/yir-ai/sdk/blob/main/typescript/docs/parameter-contracts.md)。
 
 Python 没有官方 SDK，可直接调用 REST；[Webhook 指南](/zh/docs/production/webhooks)提供了 Python 签名校验示例。

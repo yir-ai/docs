@@ -99,7 +99,7 @@ search:
 部分图片模型在 `text` 和 `image` 之外提供专用 `input.type`：
 
 - **图层拆分（`layer_decomposition`）：** 把单张 `reference_image` 拆成底图和若干独立 PNG 图层，通过 `parameters.max_images` 控制总文件数。`result.files` 中每个文件带 `layer` 元数据（`z_index` 0 为底图，按 `z_index` 升序合成到各自 `bounding_box`）。支持模型包括 [Seedream 5.5](/zh/docs/models/bytedance/seedream-5-5#图层拆分) 与 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)。
-- **超分（`upscale`）：** 接收 1–14 张 `reference_image`（不收提示词），逐张放大返回。见 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)。
+- **超分（`upscale`）：** 接收 1–14 张 `reference_image`（不收提示词），逐张放大返回。见 [Nano Banana 3](/zh/docs/models/google/nano-banana-3)。 使用 [TypeScript 或 Go SDK](/zh/docs/integrations/sdk#sdk-compatibility) 时请升级到 0.16.0 或更高版本。
 
 ```json
 {

@@ -30,13 +30,21 @@ Errors use one stable shape, whether they come back from an HTTP request or appe
 - `doc_url` links to the part of these docs that explains the error and how to fix it: this page's entry for the code, or a more specific page, such as the model's page for a parameter it does not accept. Every error response from the Gateway carries it, including a request to an unknown endpoint, which links to the [API reference](/docs/reference). Follow it instead of guessing from `message`; coding agents can fetch it directly.
 - `details` appears on field-level `YIR_INVALID_REQUEST` errors, on `YIR_NO_EXECUTABLE_ROUTE` when your routing settings ruled out the channels that support the request, and on `YIR_MODEL_NOT_FOUND` for a retired model. Each entry names the `field` (for example `parameters.resolution`), a stable `reason` (`unsupported`, `required`, `wrong_type`, `not_allowed`, `invalid`, `unknown_field`, `invalid_body`, `retired` or `unavailable`) and, where the field takes fixed values, the `allowed` values from the model contract; other limits are described in `expected`. Use it to correct the request instead of parsing `message`. Where a rejection has a known fix, `message` ends with a sentence saying what to change, for example which `input.type` to use or which parameter to remove.
 
-On a failed Job, the same `error` object (without `request_id`) is in both `GET /v1/jobs/{id}` and `GET /v1/jobs/{id}/status`.
+For a failed Job, `GET /v1/jobs/{id}/status` returns an error summary. Fetch `GET /v1/jobs/{id}` for the full `error`, including `suggested_voice` when available. Neither Job error includes the HTTP `request_id`.
 
 When the upstream gave a reason for the last failed attempt, a failed Job's `error` usually also carries `provider_error: {provider, message}` with the upstream's own wording, for example a reference video below the model's pixel minimum or an upstream timeout. Failures of Yir's own provider accounts (balance, keys, rate limits, capacity) are not passed through. Links and echoed prompts are removed. Use it to diagnose the failure; its wording is not stable, so keep branching on `code`.
 
 ## Codes at a glance
 
-Request errors come back immediately from an HTTP call. A `4xx` means no Job was created and nothing is charged, with two exceptions on a submission: `409 YIR_IDEMPOTENCY_CONFLICT` (an earlier request already used the key) and `404 YIR_JOB_NOT_FOUND` (the Job was created but could not be read back). A `5xx`, a timeout or a dropped connection on a submission proves nothing: the Job may exist and run, so resend the identical request with the same idempotency key before you refund or submit again with a new key (see the [recovery table](/docs/production/checklist#recovery-table)). Job errors appear in the `error` of a Job whose status is `failed`. Some codes can be either. Each code links to its entry below, which is where `doc_url` points unless a more specific page fits. Quotes never return `YIR_NO_EXECUTABLE_ROUTE` or `YIR_FIDELITY_EXCLUDED`: a quote with no usable channel returns `200` with `supply.available: false`. In a batch quote (`POST /v1/quotes`), each item's error is in `data[i].error` of a `200` response.
+On submission, a `4xx` with a `YIR_` error code usually means this attempt created no Job. Handle these cases separately.
+
+- HTTP `408`, a `5xx`, a dropped connection or an error response without a Yir code can leave the outcome unknown. Recover with the original key and request.
+- `409 YIR_IDEMPOTENCY_CONFLICT` means a different request already used this key. Check your saved request.
+- `404 YIR_JOB_NOT_FOUND` can mean a Job was created but could not be read back. Resend the identical request with the same key.
+
+If an earlier submission with this key had an unknown outcome, a later rejection cannot rule out an existing Job. Check the [recovery table](/docs/production/checklist#recovery-table) before issuing a refund or using a new key.
+
+Job errors appear in the `error` of a Job whose status is `failed`. Some codes can be either. Each code links to its entry below, which is where `doc_url` points unless a more specific page fits. Quotes never return `YIR_NO_EXECUTABLE_ROUTE` or `YIR_FIDELITY_EXCLUDED`: a quote with no usable channel returns `200` with `supply.available: false`. In a batch quote (`POST /v1/quotes`), each item's error is in `data[i].error` of a `200` response.
 
 | Code | Request error | On a failed Job |
 | --- | --- | --- |
@@ -215,7 +223,7 @@ A reference URL could not be downloaded or its media does not fit the model (the
 
 **What to do:** when the download timed out, could not connect, or got HTTP 429 or 5xx, `retryable` is `true` (`action: retry_later`): check that the URL is public and stays reachable, then submit again. Other download failures, such as HTTP 403 or 404, are not retryable. Otherwise (`action: modify_input`) fix the input or parameters named in `message` or `provider_error.message`, then submit a new request. The model's page lists its reference limits; see also [input file limits](/docs/guides/input-files#limits).
 
-If ElevenLabs cannot find the requested voice, `error.suggested_voice` may contain an alternative voice ID. For example, if George is unavailable, Yir suggests Eldrin (`6WwXjDDEMyNmFG95zycZ`). It sounds different. Preview it and confirm the change before setting `parameters.voice` in a new request. Yir never switches voices automatically. If no suggestion is available, check the voice ID or select another voice.
+If ElevenLabs cannot find the requested voice, the full Job from `GET /v1/jobs/{id}` may include an alternative ID in `error.suggested_voice`. The lightweight status response omits this field. For example, if George is unavailable, Yir suggests Eldrin (`6WwXjDDEMyNmFG95zycZ`). It sounds different. Preview it and confirm the change before setting `parameters.voice` and submitting with a new idempotency key. Yir never switches voices automatically. If no suggestion is available, check the voice ID or select another voice.
 
 ### `YIR_CONTENT_REJECTED` [#yir_content_rejected]
 

@@ -64,8 +64,10 @@ A common robust setup uses Webhooks as the primary signal and slow polling as a 
 
 | Situation | What to do |
 | --- | --- |
-| Submission timed out, connection dropped, or returned a `5xx` | Resend the identical request with the same idempotency key. The Job may already have been created, so do not refund or switch to a new key yet. |
-| Submission rejected with a 4xx status and an `error.code` | No Job was created and the idempotency key is still unused, except for `409 YIR_IDEMPOTENCY_CONFLICT` and `404 YIR_JOB_NOT_FOUND` (the Job was created but could not be read back; resend with the same key). It is safe to release your own reservation or refund your user; then follow `error.action`. This holds for that attempt only: an earlier attempt with the same key that timed out may still have created a Job. |
+| Submission timed out, connection dropped, HTTP `408` or `5xx`, or error response without a Yir code | The Job may already exist. Resend the identical request with the same key. Hold off on refunds and new keys. |
+| Submission returned `409 YIR_IDEMPOTENCY_CONFLICT` | A different request already used this key. Compare the request with your saved copy and recover the original Job first. |
+| Submission returned `404 YIR_JOB_NOT_FOUND` | A Job may have been created but could not be read back. Retry the identical request with the same key. |
+| Other `4xx` submission rejection with a `YIR_` error code | This attempt created no Job. Before releasing a reservation or issuing a refund, rule out earlier accepted or unresolved submissions with the same key. Follow `error.action`. |
 | Status query timed out | Retry the status query. The Job is unaffected. |
 | Status is `queued`, `running`, or `delivering` | Wait and query again. Slow is not failed. |
 | Local wait deadline reached | Stop waiting, keep the Job ID, resume later. Do not resubmit. |

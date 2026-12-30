@@ -15,7 +15,7 @@ The official SDKs are open source in [yir-ai/sdk](https://github.com/yir-ai/sdk)
 | TypeScript | `@yir-ai/sdk` | [npm](https://www.npmjs.com/package/@yir-ai/sdk) |
 | Go | `github.com/yir-ai/sdk/go` | [GitHub](https://github.com/yir-ai/sdk/tags) |
 
-Both clients read `YIR_API_KEY` from your server and default to `https://gateway.yir.ai`. Keep them on the server; the browser entry points of the TypeScript package contain only pure helpers and types.
+Both clients default to `https://gateway.yir.ai`. In TypeScript, `createNodeYirClient()` reads `YIR_API_KEY` from the environment. In Go, pass the key explicitly to `yir.NewClient`. Keep keys on the server. The TypeScript browser entry points contain only pure helpers and types.
 
 ## Install
 
@@ -63,13 +63,16 @@ if (quote.fallback && !quote.fallback.available) {
 const saved = { request, idempotencyKey: crypto.randomUUID() };
 
 const job = await client.submitImage(saved.request, saved.idempotencyKey);
-const done = await client.waitForJob(job.id, { timeoutMs: 5 * 60_000 });
+const done = await client.waitForJob(job.id, {
+  timeoutMs: 5 * 60_000,
+  throwOnFailure: false,
+});
 
-console.log(done.status);
+console.log(done.id, done.status, done.error?.code);
 if (done.billing?.status === "settled") {
   console.log(done.billing.total_charged_by_yir);
 }
-if (done.result?.availability === "available") {
+if (done.status === "succeeded" && done.result?.availability === "available") {
   console.log(done.result.files.length);
 }
 ```
@@ -109,30 +112,29 @@ key := "order-123-image-1"
 
 job, err := client.SubmitImage(ctx, saved, key)
 if err != nil {
-	return err // An unknown outcome is not a failure: retry with the same saved request and key.
+	return err // If acceptance is uncertain, retry with the same saved request and key.
 }
 
 final, err := client.WaitJob(ctx, job.ID, yir.WaitOptions{})
 var failed *yir.JobError
-if errors.As(err, &failed) {
-	return fmt.Errorf("job %s ended %s", failed.Job.ID, failed.Job.Status)
+if err != nil && !errors.As(err, &failed) {
+	return err // On a local timeout, resume with job.ID later.
 }
-if err != nil {
-	return err // Local timeout: the Job keeps running. Resume with job.ID later.
-}
-fmt.Println(final.Status)
+fmt.Println(final.ID, final.Status)
 if final.Billing != nil && final.Billing.Status == "settled" {
 	fmt.Println(final.Billing.TotalChargedByYir)
 }
-if final.Result != nil && final.Result.Availability == "available" {
+if final.Status == "succeeded" && final.Result != nil && final.Result.Availability == "available" {
 	fmt.Println(len(final.Result.Files))
 }
-return nil
+return err // Preserve the JobError after checking settlement.
 ```
 
 </CodeGroup>
 
-When the result is available, download each file from `done.result.files` in TypeScript or `final.Result.Files` in Go. Keep signed URLs out of logs. If billing is still pending when the wait ends, call `getJob` or `GetJob` again later with the same ID. Record the final charge only when `billing.status` is `settled`. [Check charges](/docs/concepts/billing) for failed and cancelled Jobs too.
+The example holds the request and key in memory. In production, persist the request and a unique idempotency key for each task before submitting. Save the Job ID as soon as you receive it. After a restart, resume by ID. If acceptance is uncertain and you have no ID, retry with the original key and request.
+
+On success, download the available files from `done.result.files` in TypeScript or `final.Result.Files` in Go. Keep signed URLs out of logs. [Check charges](/docs/concepts/billing) on failed and cancelled Jobs too. If billing is pending, call `getJob` or `GetJob` again later. Record the final charge once per Job ID when `billing.status` is `settled`.
 
 The Go snippet is the body of a function returning `error`, importing `context`, `errors`, `fmt`, `os`, `time`, and `yir "github.com/yir-ai/sdk/go"`. The repository contains a [compile-checked example](https://github.com/yir-ai/sdk/blob/main/go/client_example_test.go).
 
@@ -154,19 +156,32 @@ In TypeScript, `uploadFile`, `createAndUploadFile`, `waitForFileReady`, and `pol
 
 - **[Fallback preview](/docs/concepts/routing#check-fallback-before-submitting)**. Use `max_cost` and `quote.fallback` in TypeScript or `GenerationRequest.MaxCost` and `quote.Fallback` in Go. Single and batch quotes support both. Older servers or clients may omit the preview. The existing Go `SubmitRequest.MaxCost` still works. If both fields are set, use the same string.
 
-- **Idempotency keys.** The API requires a key on every generation request. If you omit the key argument, the SDK generates a random one for that call, which protects only that single HTTP call; calling again without a key can create another billable Job. Pass your own persisted key, and reuse it with the exact request to recover after a crash or an unknown outcome. Within one call, network failures and 502/503/504 are retried up to three times with the same body and key; a Job that ended in failure is never resubmitted.
-- **Unknown outcomes.** A submit that still fails after an attempt with an unknown outcome raises `YirSubmissionUncertainError` (TypeScript) or contains `*SubmissionUncertainError` (Go): a billed Job may exist, so resubmit the exact request with its idempotency key. Only when `isSubmissionNotAccepted` / `SubmissionNotAccepted` returns true is it safe to release your own reservation or refund your user.
-- **Waiting.** `waitForJob` / `WaitJob` long-poll the status endpoint (each query held for up to 20 seconds, falling back to 5 s, 10 s, then 20 s back-off if the Gateway does not hold) and read the full Job once at the end. A timeout or abort only stops local waiting; the Job keeps running. Resume with the saved ID. Applications that schedule their own polling, such as durable workflows, call `pollJob` / `PollJob` for a single check. `cancelJob` / `CancelJob` on a Job that already ended returns that Job; read its `status`.
-- **Errors.** API errors expose `status`, `code`, `retryable`, `action`, and, for field-level `YIR_INVALID_REQUEST`, `details` naming each invalid field, a stable reason and the allowed values. A failed or cancelled Job raises `YirJobError` (TypeScript) or `JobError` (Go) carrying the complete Job. Branch on `code`, not on messages. See [error codes](/docs/production/error-codes).
-- **Validation.** SDKs check the basic request shape locally. For model-specific checks, pass a catalog from `getModelContracts` / `GetModelContracts` or a generated `models.ts` to the validator. The Gateway still validates the request. Older clients may reject new input modes. See [video references](/docs/guides/video-generation) and [voice references](/docs/guides/audio-generation). See [models and parameters](/docs/models).
+- **Idempotency keys.** The API requires a key on every generation request. If you omit it, the SDK generates a random key for each call. The built-in transport retries network failures and HTTP 502, 503 or 504 up to three times with the same body and key. Calling again without a key can create another billable Job. Save your own key and request before submitting.
+- **Unknown outcomes.** After `YirSubmissionUncertainError` (TypeScript) or `*SubmissionUncertainError` (Go), a Job may already exist. If you have no Job ID, recover with the original key and request. `isSubmissionNotAccepted` and `SubmissionNotAccepted` describe only the current call. If an earlier call with the same key had an unknown outcome, a later rejection alone is insufficient grounds for releasing a reservation or issuing a refund.
+- **Waiting.** `waitForJob` / `WaitJob` request a 20-second status long poll by default. If the Gateway responds immediately, the default backoff is 5, 10, then 20 seconds. At a terminal state, the SDK fetches the full Job. It can retry reads after temporary network errors or HTTP 502, 503 or 504 within the wait deadline. A timeout or abort stops local waiting only. Resume by ID. For a single check, use `pollJob` / `PollJob`. Calling `cancelJob` / `CancelJob` on a finished Job returns that Job. Check its `status`.
+- **Failed and cancelled Jobs.** TypeScript's `waitForJob` throws a `YirJobError` with the full Job by default. The example uses `throwOnFailure: false` to receive the terminal Job directly. Go's `WaitJob` returns both the full Job and a `*yir.JobError`. The example checks billing before returning the error. A single polling step returns normally for failed and cancelled Jobs. In TypeScript, check `done` before reading `job.status` from `pollJob`. In Go, read `Job.Status` from `PollJob`. Network and API errors still need separate handling.
+- **API errors.** Branch on `code` and `action` and check `retryable`. For field-level `YIR_INVALID_REQUEST` errors, `details` may identify the field, reason and allowed values. See [error codes](/docs/production/error-codes).
+- **Local validation.** Normal quotes and submissions check the basic request structure. Providing a catalog does not turn on strict parameter checks. To validate a form against the [model contract](/docs/models), call `validateGeneration` or `ValidateGenerationWithCatalog` explicitly with a current catalog. The Gateway still checks the full request.
 - **Job IDs** are opaque strings. Store them as returned and do not parse them.
-- **Demo mode.** `demo: true` (TypeScript, or `YIR_DEMO=1`) / `ClientOptions.Demo` (Go) validates and quotes requests for free but never submits them; the returned `demo_` Job plays back a fixed sample result locally. It still needs an API Key and network, and does not simulate admission, idempotent replay, active cancellation, Webhooks or settlement. See the SDK README for scenarios.
+- **Demo mode.** Set `demo: true` or `YIR_DEMO=1` in TypeScript, or use `ClientOptions.Demo` in Go. Image, video and audio submissions request a quote and replay a local sample without creating a real Job. Quotes still require an API Key and network access. A 3D submission fails locally with `demo_operation_unsupported`. Demo mode does not simulate admission, idempotent replay, active cancellation, Webhooks or settlement.
+
+## SDK compatibility [#sdk-compatibility]
+
+These behaviors were checked against Go and TypeScript 0.16.0. Changes listed under “Unreleased” in the changelogs are not in published packages.
+
+| Scenario | What to do |
+| --- | --- |
+| Upgrading to 0.16.0 | Use 0.16.0 or later for image `upscale` and typed `end_user` in either SDK. In Go, move `Extra["end_user"]` to `SubmitRequest.EndUser` and remove the old entry. |
+| [HeyGen speech from a recording](/docs/guides/audio-generation) | Use the normal `quoteAudio` / `submitAudio` or `QuoteAudio` / `SubmitAudio` methods in 0.16.0. Explicit validation as `generate_speech` rejects `reference` even after you refresh the catalog. |
+| [Reference video](/docs/guides/video-generation) | In 0.16.0 both SDKs require text for individual quotes and submissions in `reference` mode. Batch quotes leave per-item validation to the Gateway. After upgrading to a version with optional prompts, check the model's `input_constraints.reference.prompt_optional` before omitting text. Guard reads of TypeScript's `StandardVideoReferenceInput.prompt` with `input.prompt?.trim()`. |
+| Generated OpenAPI validators | Regenerate from the [current Gateway specification](https://github.com/yir-ai/docs/blob/main/openapi/gateway-openapi.json). The OpenAPI snapshot in the SDK repository at 0.16.0 rejects promptless reference videos, fractional sound effect durations, `loop` and `prompt_influence`. Refreshing the model catalog does not update a generated validator. |
+| Strict OpenAPI middleware with Go 0.16.0 | Leave `Input.Prompt` empty for 3D `image`, 3D `multiview` and image `upscale`. Go 0.16.0 sends `"prompt": ""`, which the Gateway accepts. If your middleware enforces the OpenAPI schema, remove the empty `prompt` before validating these three inputs. The change to omit empty prompts automatically has not yet shipped. |
 
 ## Recent releases
 
 Recent releases with behavior or migration notes (newest first):
 
-- **TypeScript 0.16.0 / Go 0.16.0.** Single and batch quotes accept `max_cost` and return `quote.fallback` previews; retryable `422 YIR_NO_EXECUTABLE_ROUTE` exposes `retryAfterMs` / `RetryAfter`; `YirAPIError` and `YirJobError` expose `docUrl` / `DocURL`; `end_user` is a first-class submission field (`SubmitRequest.EndUser` in Go); supports `upscale` image input (1–14 references, no prompt) and `thinking_level`; Go `AccountStandardV1Result.Availability` changes from `*map[string]any` to `*AccountStandardV1ResultAvailability`.
+- **TypeScript 0.16.0 / Go 0.16.0.** Single and batch quotes accept `max_cost` and return `quote.fallback` previews; retryable `422 YIR_NO_EXECUTABLE_ROUTE` exposes `retryAfterMs` / `RetryAfter`; TypeScript exposes `YirAPIError.docUrl` and `YirJobError.docUrl`, while Go exposes `APIError.DocURL` and `Job.Error.DocURL` when `Job.Error` is non-nil; `end_user` is a first-class submission field (`SubmitRequest.EndUser` in Go); supports `upscale` image input (1–14 references, no prompt) and `thinking_level`; Go `AccountStandardV1Result.Availability` changes from `*map[string]any` to `*AccountStandardV1ResultAvailability`.
 - **TypeScript 0.15.1 / Go 0.15.1.** Supports continuous `pixel_size` ranges (such as `size: "900x1000"` on Qwen Image 3.0 Pro) and case-insensitive tier/ratio matching in strict validation. Upgrade before refreshing local `yir-models` snapshots.
 - **TypeScript 0.15.0 / Go 0.15.0 (breaking for demo mode).** Cancelling an unfinished demo Job returns `demo_cancel_unsupported` (use the `cancel` scenario to test cancellation); demo Job IDs may exceed 64 characters. Adds `layer_decomposition` image input and `layer` result metadata, plus `duration_seconds` on URL references (`input_duration_source: "declared"`).
 - **TypeScript 0.14.0 / Go 0.14.0 (behavior changes).** Keyed submits failing with an unknown outcome raise `YirSubmissionUncertainError` / `*SubmissionUncertainError` (does not unwrap in Go; resubmit with its idempotency key). `cancelJob` / `CancelJob` on a finished Job returns that Job instead of `409 YIR_JOB_NOT_CANCELLABLE`. Adds `isSubmissionNotAccepted` / `SubmissionNotAccepted`, `pollJob` / `PollJob`, and `usdMicros` / `USDMicros`.

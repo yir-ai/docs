@@ -23,6 +23,10 @@ search:
 
 模型支持哪些输入方式、角色和数量由其合同决定。例如 Seedance 2.0 在 `image` 模式下接受一个 `first_frame` 和可选的 `last_frame`，在 `reference` 模式下最多接受 9 张图片、3 段视频和 3 段音频；Kling 4.0 在 `image` 模式下还接受最多 8 个有序 `keyframe`；HappyWan 支持只传一个 `last_frame`。
 
+`text` 输入始终需要 `input.prompt`。对 `image` 或 `reference` 输入，请在 `GET /v1/models?include=parameters` 中找到对应模型的 `generate_video` 操作。只有该模式的 `input_constraints[mode].prompt_optional` 为 `true` 且所选渠道支持时，才可在报价和提交时省略提示词。例如，[ByteDance Video Upscaler](/zh/docs/models/bytedance/video-upscaler) 允许仅传视频，[Seedance 2.0](/zh/docs/models/bytedance/seedance-2-0) 的参考模式仍需文字。
+
+使用 Go 或 TypeScript SDK 0.16.0 时，`reference` 请求仍需一句操作说明。若接入了基于旧 OpenAPI 生成的校验器，也要先更新校验器。见 [SDK 兼容性](/zh/docs/integrations/sdk#sdk-compatibility)。
+
 ## 示例
 
 <Tabs>
@@ -121,8 +125,6 @@ search:
 - **主体参考：** 声明了主体分组的模型（如 [Kling 4.0](/zh/docs/models/klingai/kling-4-0)、[Kling 3.0 Omni](/zh/docs/models/klingai/kling-3-0-omni)、[Kling 3.0](/zh/docs/models/klingai/kling-3-0) 与 [SkyReels V4 Fast](/zh/docs/models/skywork-ai/skyreels-v4-fast)）支持给多份参考素材设置相同的 `references[].subject` 名称，并在提示词中以 `@<subject>` 引用该角色、视频主体或绑定音色。
 - **视频超分：** [Topaz Proteus](/zh/docs/models/topaz/proteus)、[Topaz Starlight Precise 2.6](/zh/docs/models/topaz/starlight-precise-2-6) 与 [ByteDance Video Upscaler](/zh/docs/models/bytedance/video-upscaler) 等超分模型在 `reference` 模式下传入一段 `reference_video`（无需提示词），输出时长、画幅与音轨跟随原片。
 - **数字人口播与对口型：** [HeyGen Avatar 6 Turbo](/zh/docs/models/heygen/heygen-avatar-6-turbo)、[HeyGen Avatar IV](/zh/docs/models/heygen/avatar-iv)、[OmniHuman 2.0](/zh/docs/models/bytedance/omnihuman-2-0) 与 [LongCat Avatar 1.6](/zh/docs/models/meituan/longcat-avatar-1-6) 等模型在 `reference` 模式下传入人像 `reference_image` 与驱动语音（`reference_audio` 或口播文案，视模型合同而定）。
-
-通用 OpenAPI 结构和 TypeScript SDK 0.16.0 要求 `reference` 视频请求带 `input.prompt`，所以模型页示例包含简短的操作说明。若模型合同标明 `prompt_optional: true`，直接请求 `POST /v1/videos/quotes` 和 `POST /v1/videos/generations` 时可省略。
 
 ### 幻术动作迁移与对象替换
 

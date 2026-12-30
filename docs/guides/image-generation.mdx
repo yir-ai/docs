@@ -98,7 +98,7 @@ See each model's page in the [model catalog](/docs/models) for exact values, com
 Some image models expose dedicated `input.type` modes beyond `text` and `image`:
 
 - **Layer decomposition (`layer_decomposition`):** Splits one `reference_image` into a base plus separate PNG layers, capped by `parameters.max_images`. Each file in `result.files` carries `layer` metadata (`z_index` 0 is the base; composite layers in ascending `z_index` at their `bounding_box`). Supported by [Seedream 5.5](/docs/models/bytedance/seedream-5-5#layer-decomposition) and [Nano Banana 3](/docs/models/google/nano-banana-3).
-- **Upscaling (`upscale`):** Enlarges 1–14 `reference_image` inputs without a prompt, returning one image per input. See [Nano Banana 3](/docs/models/google/nano-banana-3).
+- **Upscaling (`upscale`):** Enlarges 1–14 `reference_image` inputs without a prompt, returning one image per input. See [Nano Banana 3](/docs/models/google/nano-banana-3). Use version 0.16.0 or later of the [TypeScript or Go SDK](/docs/integrations/sdk#sdk-compatibility).
 
 ```json
 {

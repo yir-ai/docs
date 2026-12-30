@@ -22,6 +22,10 @@ Reference each image, video, or audio input by `role` plus either a `file_id` fr
 
 Which modes, roles, and counts a model accepts is defined in its contract. For example, Seedance 2.0 accepts `first_frame` plus an optional `last_frame` in `image` mode, and in `reference` mode up to 9 images, 3 videos, and 3 audio clips; Kling 4.0 also accepts up to 8 ordered `keyframe` references in `image` mode; HappyWan can take a `last_frame` alone.
 
+`text` input always requires `input.prompt`. For `image` or `reference` input, find the model's `generate_video` operation in `GET /v1/models?include=parameters`. Omit the prompt from quotes and submissions only when `input_constraints[mode].prompt_optional` is `true` for that mode and the selected channel supports it. For example, [ByteDance Video Upscaler](/docs/models/bytedance/video-upscaler) accepts a video alone. [Seedance 2.0](/docs/models/bytedance/seedance-2-0) still needs text in reference mode.
+
+In version 0.16.0 of either SDK, include a short instruction in `reference` requests. If you generated a validator from an older OpenAPI schema, update it before omitting the prompt. See [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
+
 ## Examples
 
 <Tabs>
@@ -120,8 +124,6 @@ Beyond standard generation, several models support specialized video-to-video wo
 - **Subject references:** Models that declare subject grouping (such as [Kling 4.0](/docs/models/klingai/kling-4-0), [Kling 3.0 Omni](/docs/models/klingai/kling-3-0-omni), [Kling 3.0](/docs/models/klingai/kling-3-0), and [SkyReels V4 Fast](/docs/models/skywork-ai/skyreels-v4-fast)) let you give multiple references the same `references[].subject` name and refer to that character, video subject, or voice in the prompt as `@<subject>`.
 - **Video upscaling:** Upscalers such as [Topaz Proteus](/docs/models/topaz/proteus), [Topaz Starlight Precise 2.6](/docs/models/topaz/starlight-precise-2-6), and [ByteDance Video Upscaler](/docs/models/bytedance/video-upscaler) take one `reference_video` in `reference` mode (no prompt required); output duration, aspect ratio, and audio track follow the source video.
 - **Talking avatars and lip sync:** Avatar models such as [HeyGen Avatar 6 Turbo](/docs/models/heygen/heygen-avatar-6-turbo), [HeyGen Avatar IV](/docs/models/heygen/avatar-iv), [OmniHuman 2.0](/docs/models/bytedance/omnihuman-2-0), and [LongCat Avatar 1.6](/docs/models/meituan/longcat-avatar-1-6) take a portrait `reference_image` with driving speech (`reference_audio` or a text script, depending on the model) in `reference` mode.
-
-The OpenAPI schema and TypeScript SDK 0.16.0 require `input.prompt` for `reference` video requests, so the model examples include a short instruction. If the model declares `prompt_optional: true`, you can omit it in direct requests to `POST /v1/videos/quotes` and `POST /v1/videos/generations`.
 
 ### Genjutsu motion transfer and object swap
 

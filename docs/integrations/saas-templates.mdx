@@ -21,6 +21,8 @@ If your template already calls image or video models through the Vercel AI SDK, 
 pnpm add @yir-ai/sdk
 ```
 
+The examples use `end_user`, which requires [TypeScript SDK 0.16.0 or later](/docs/integrations/sdk#sdk-compatibility) for typed requests.
+
 ## 1. Write the provider
 
 Most templates define a provider as `submit` (or `generate`) plus `poll` (or `query`). Implement both on the server with `@yir-ai/sdk/server`:

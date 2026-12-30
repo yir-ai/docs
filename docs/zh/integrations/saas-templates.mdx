@@ -21,6 +21,8 @@ Yir 负责：
 pnpm add @yir-ai/sdk
 ```
 
+下面示例使用 `end_user`，需要 [TypeScript SDK 0.16.0 或更高版本](/zh/docs/integrations/sdk#sdk-compatibility)。
+
 ## 1. 编写 Provider
 
 多数模板把 Provider 定义为 `submit`（或 `generate`）加 `poll`（或 `query`）。在服务端用 `@yir-ai/sdk/server` 实现这两个函数：

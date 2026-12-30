@@ -23,7 +23,7 @@ Submit audio Jobs (music, sound effects, and text-to-speech) to `POST /v1/audio/
 
 ## Music
 
-Vocal music needs `lyrics`. Set `lyrics_optimizer: true` and omit `lyrics` to have the model write them from the prompt, or set `instrumental: true` and omit both for a track without vocals. Other combinations fail with `400 YIR_INVALID_REQUEST`.
+Choose one option supported by the model. Send `input.lyrics` for your own lyrics, set `parameters.lyrics_optimizer: true` for generated lyrics, or set `parameters.instrumental: true` for an instrumental track. Omit `input.lyrics` for the last two options. Check the table for model-specific support.
 
 | Model family | Lyrics | Length | Tracks per Job |
 | --- | --- | --- | --- |
@@ -70,7 +70,9 @@ Suno v6 and v6.1 models can remake an uploaded song in a new style while preserv
 
 ## Text-to-speech
 
-[MiniMax Speech 2.8 HD](/docs/models/minimax/speech-2-8-hd) (up to 10,000 characters), [ElevenLabs v3 / v4 / v4 Turbo](/docs/models/elevenlabs/eleven-v3) (up to 5,000 characters), and [HeyGen Voice 1 / Voice 1 Turbo](/docs/models/heygen/heygen-voice-1) (up to 5,000 characters) read `input.prompt` aloud. `parameters` take only `n` (`1`) and optional `voice` (a preset voice ID from the model contract; omitting it uses the model default, and the choice of voice does not change the price). Lyrics, `instrumental`, `lyrics_optimizer`, and `duration` are rejected. Speech is priced per prompt character (spaces, punctuation, and audio tags included), and quotes report `operation: "generate_speech"`.
+[MiniMax Speech 2.8 HD](/docs/models/minimax/speech-2-8-hd) (up to 10,000 characters), [ElevenLabs v3 / v4 / v4 Turbo](/docs/models/elevenlabs/eleven-v3) (up to 5,000 characters), and [HeyGen Voice 1 / Voice 1 Turbo](/docs/models/heygen/heygen-voice-1) (up to 5,000 characters) read `input.prompt` aloud. The `parameters` object accepts only `n` (`1`) and an optional `voice` ID. Omit `voice` to use the model default. Voice selection does not affect the price. Lyrics, `instrumental`, `lyrics_optimizer`, and `duration` are rejected. Speech is priced per prompt character (spaces, punctuation, and audio tags included), and quotes report `operation: "generate_speech"`.
+
+The catalog does not enumerate every ElevenLabs voice ID. If the provider cannot find a voice, check the [voice suggestion on the failed Job](/docs/production/error-codes#yir_input_rejected).
 
 ```json
 {
@@ -95,7 +97,7 @@ Suno v6 and v6.1 models can remake an uploaded song in a new style while preserv
 }
 ```
 
-With a model catalog, `validateGeneration` in TypeScript SDK 0.16.0 rejects `reference` for `generate_speech`. You can send the request above directly to `POST /v1/audio/quotes` and `POST /v1/audio/generations`.
+**SDK 0.16.0.** Send the request above through TypeScript's `quoteAudio` / `submitAudio` or Go's `QuoteAudio` / `SubmitAudio`, even on a client configured with a catalog. Calling `validateGeneration`, `ValidateGenerationProtocol` or `ValidateGenerationWithCatalog` separately for `generate_speech` rejects the recording. Use the audio quote endpoint to validate this request. See [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
 
 About one minute of clear single-speaker speech works best; only the first 3 minutes are used. Yir does not store the voice or return a voice ID, so include the recording with each request. Use only voices you have the right to use.
 
