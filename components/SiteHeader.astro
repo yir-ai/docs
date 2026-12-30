@@ -79,19 +79,21 @@ const consoleLabel = consoleTab?.label ?? (isZh ? '控制台' : 'Console');
 
 const searchPlaceholder = isZh ? '搜索文档…' : 'Search docs…';
 const searchAriaLabel = searchStrings?.button ?? (isZh ? '搜索文档' : 'Search documentation');
+const toggleThemeLabel = isZh ? '切换亮暗外观' : (n.toggleTheme ?? 'Toggle theme');
 
 const iconButton =
   'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-[var(--yir-surface)] hover:text-foreground';
 
 const switcherClass = showNavToggle ? 'hidden shrink-0 lg:block' : 'shrink-0';
 
-// yir.ai 与 Docs 通过 Cookie `yir_locale` 共享语言偏好（Cookie 不区分端口，本地也能互通）：
-// 与主站一致，只在英文文档首页按偏好跳到中文首页；语言切换时写回。
-const preferenceSync = `(()=>{const cookie=(n)=>{const m=document.cookie.match(new RegExp("(?:^|;\\\\s*)"+n+"=([^;]*)"));return m?m[1]:null;};const write=(n,v)=>{document.cookie=n+"="+v+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");};if(cookie("yir_locale")==="zh"&&location.pathname.replace(/\\/$/,"")==="/docs"){location.replace("/zh/docs"+location.search+location.hash);return;}if(window.__yirPreferenceSync)return;window.__yirPreferenceSync=true;document.addEventListener("click",(e)=>{const l=e.target.closest("a[hreflang]");if(l&&(l.hreflang==="en"||l.hreflang==="zh")){write("yir_locale",l.hreflang);}});})();`;
+// yir.ai 与 Docs 通过 Cookie 共享偏好（Cookie 不区分端口，本地也能互通）：
+// - `yir-theme`：默认暗色；首屏及切回标签页按 Cookie 同步，点击顶栏按钮写回。旧版 `system` 按暗色处理。
+// - `yir_locale`：与主站一致，只在英文文档首页按偏好跳到中文首页；语言切换时写回。
+const preferenceSync = `(()=>{const d=document.documentElement;const cookie=(n)=>{const m=document.cookie.match(new RegExp("(?:^|;\\\\s*)"+n+"=([^;]*)"));return m?m[1]:null;};const write=(n,v)=>{document.cookie=n+"="+v+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");};if(cookie("yir_locale")==="zh"&&location.pathname.replace(/\\/$/,"")==="/docs"){location.replace("/zh/docs"+location.search+location.hash);return;}const syncTheme=()=>{const p=cookie("yir-theme");if(p==="light"||p==="dark"||p==="system"){const t=p==="light"?"light":"dark";try{localStorage.setItem("blume-theme",t);}catch{}if(d.dataset.theme!==t)d.dataset.theme=t;}};syncTheme();if(window.__yirPreferenceSync)return;window.__yirPreferenceSync=true;document.addEventListener("astro:after-swap",syncTheme);window.addEventListener("focus",syncTheme);document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")syncTheme();});document.addEventListener("click",(e)=>{const l=e.target.closest("a[hreflang]");if(l&&(l.hreflang==="en"||l.hreflang==="zh")){write("yir_locale",l.hreflang);}});})();`;
 
-// Blume's header click handler (drawer toggle, banner dismiss, resize reset)
+// Blume's header click handler (theme toggle, drawer toggle, banner dismiss, resize reset)
 // plus desktop command-bar search trigger wiring and platform shortcut label.
-const headerScript = `(()=>{const dr=()=>{const h=document.querySelector("[data-blume-header]");if(h){document.documentElement.style.setProperty("--blume-drawer-top",h.getBoundingClientRect().bottom+"px");}};const save=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};const syncKbd=()=>{const isApple=/mac|iphone|ipad|ipod/iu.test(navigator.platform||"");document.querySelectorAll("[data-yir-search-kbd]").forEach((el)=>{el.textContent=isApple?"⌘K":"Ctrl K";});};syncKbd();if(window.__yirHeaderInit)return;window.__yirHeaderInit=true;document.addEventListener("astro:after-swap",syncKbd);document.addEventListener("click",(e)=>{const s=e.target.closest("[data-yir-search-trigger]");if(s){const host=s.closest("[data-blume-header]")?.querySelector("blume-search");if(host&&typeof host.open==="function"){host.open();}else{host?.querySelector("[data-blume-search-open]")?.click();}return;}const n=e.target.closest("[data-blume-nav-toggle]");if(n){const d=document.documentElement;const open=d.toggleAttribute("data-blume-nav-open");if(open){dr();}}const b=e.target.closest("[data-blume-banner-dismiss]");if(b){document.documentElement.setAttribute("data-blume-banner-hidden","");requestAnimationFrame(dr);const bar=b.closest("[data-blume-banner]");const k=bar&&bar.getAttribute("data-banner-key");if(k){save("blume-banner:"+k,"1");}}});addEventListener("resize",()=>{const d=document.documentElement;if(!d.hasAttribute("data-blume-nav-open"))return;if(matchMedia("(min-width:64rem)").matches){d.removeAttribute("data-blume-nav-open");}else{dr();}});})();`;
+const headerScript = `(()=>{const dr=()=>{const h=document.querySelector("[data-blume-header]");if(h){document.documentElement.style.setProperty("--blume-drawer-top",h.getBoundingClientRect().bottom+"px");}};const save=(k,v)=>{try{localStorage.setItem(k,v);}catch{}};const writeCookie=(n,v)=>{document.cookie=n+"="+v+"; Path=/; Max-Age=31536000; SameSite=Lax"+(location.protocol==="https:"?"; Secure":"");};const syncKbd=()=>{const isApple=/mac|iphone|ipad|ipod/iu.test(navigator.platform||"");document.querySelectorAll("[data-yir-search-kbd]").forEach((el)=>{el.textContent=isApple?"⌘K":"Ctrl K";});};syncKbd();if(window.__yirHeaderInit)return;window.__yirHeaderInit=true;document.addEventListener("astro:after-swap",syncKbd);document.addEventListener("click",(e)=>{const t=e.target.closest("[data-blume-theme-toggle]");if(t){const d=document.documentElement;const next=d.dataset.theme==="dark"?"light":"dark";const st=document.createElement("style");st.appendChild(document.createTextNode("*,*::before,*::after{transition:none!important}"));document.head.appendChild(st);d.dataset.theme=next;window.getComputedStyle(d).opacity;setTimeout(()=>document.head.removeChild(st),1);save("blume-theme",next);writeCookie("yir-theme",next);return;}const s=e.target.closest("[data-yir-search-trigger]");if(s){const host=s.closest("[data-blume-header]")?.querySelector("blume-search");if(host&&typeof host.open==="function"){host.open();}else{host?.querySelector("[data-blume-search-open]")?.click();}return;}const n=e.target.closest("[data-blume-nav-toggle]");if(n){const d=document.documentElement;const open=d.toggleAttribute("data-blume-nav-open");if(open){dr();}}const b=e.target.closest("[data-blume-banner-dismiss]");if(b){document.documentElement.setAttribute("data-blume-banner-hidden","");requestAnimationFrame(dr);const bar=b.closest("[data-blume-banner]");const k=bar&&bar.getAttribute("data-banner-key");if(k){save("blume-banner:"+k,"1");}}});addEventListener("resize",()=>{const d=document.documentElement;if(!d.hasAttribute("data-blume-nav-open"))return;if(matchMedia("(min-width:64rem)").matches){d.removeAttribute("data-blume-nav-open");}else{dr();}});})();`;
 ---
 
 <script is:inline set:html={preferenceSync} />
@@ -209,6 +211,20 @@ const headerScript = `(()=>{const dr=()=>{const h=document.querySelector("[data-
           </div>
         )
       }
+      <button
+        aria-label={toggleThemeLabel}
+        class={iconButton}
+        data-blume-theme-toggle
+        title={toggleThemeLabel}
+        type="button"
+      >
+        <span class="yir-theme-ico-light">
+          <Icon name="moon" size={17} />
+        </span>
+        <span class="yir-theme-ico-dark">
+          <Icon name="sun" size={17} />
+        </span>
+      </button>
       <a class="yir-console-btn hidden sm:inline-flex" href={consoleHref}>
         <span>{consoleLabel}</span>
         <svg

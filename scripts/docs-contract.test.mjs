@@ -485,6 +485,8 @@ test(
     ]) {
       assert.equal(/\/api\/ask|<blume-ask|data-ask-enabled/i.test(html), false)
       assert.equal(/data-open-in=/i.test(html), false)
+      assert.match(html, /data-blume-theme-toggle/)
+      assert.match(html, /yir-theme/)
     }
   },
 )
