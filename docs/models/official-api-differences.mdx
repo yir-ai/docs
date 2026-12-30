@@ -209,7 +209,7 @@ Model `minimax/minimax-h3-image-highspeed` supports text-to-image and editing wi
 | `spacexai/grok-imagine-image` | Edit references | Up to 5 images. | 1 image. |
 | `spacexai/grok-imagine-image-2.0` | `quality` | `low`, `medium`, `auto` (default). | `low` or `medium`, default `low`; no `auto`. Not available when editing. |
 | `spacexai/grok-imagine-image-2.0` | `aspect_ratio` | 15 ratios plus `auto` (default); edits follow the input image. | 7 ratios, default `1:1`. Edits accept `auto`; set it explicitly to follow the input. |
-| `spacexai/grok-imagine-image-2.0` | Edit references | Up to 5 images. | Up to 3. |
+| `spacexai/grok-imagine-image-2.0` | Edit references | Up to 5 images. | Up to 5 images. [APIMart](/docs/models/spacexai/grok-imagine-image-2-0) accepts up to 3. |
 | `spacexai/grok-imagine-video` | `duration` | Any integer from 1 to 15; default 8. | At 480p or 720p, text and first-frame inputs accept 1–15 or 30 seconds, default 6. Only text supports 1080p via KIE at 6, 10, 15 or 30 seconds. Reference images accept 1–10 seconds, default 8. |
 | `spacexai/grok-imagine-video` | Audio | On by default. | Always on (`generate_audio: true`); native audio cannot be turned off, and `generate_audio: false` is ignored with a parameter notice. |
 | `spacexai/grok-imagine-video` | `aspect_ratio` | Includes `4:3` and `3:4`; with an input image, defaults to its ratio. | Text input: no `4:3` or `3:4`; default `16:9`. Image input: `auto` only, following the input image; other ratios are ignored with a parameter notice. |

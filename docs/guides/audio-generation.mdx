@@ -97,7 +97,7 @@ The catalog does not enumerate every ElevenLabs voice ID. If the provider cannot
 }
 ```
 
-**SDK 0.16.0.** Send the request above through TypeScript's `quoteAudio` / `submitAudio` or Go's `QuoteAudio` / `SubmitAudio`, even on a client configured with a catalog. Calling `validateGeneration`, `ValidateGenerationProtocol` or `ValidateGenerationWithCatalog` separately for `generate_speech` rejects the recording. Use the audio quote endpoint to validate this request. See [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
+**SDK validation.** In 0.16.0, call TypeScript’s `quoteAudio` / `submitAudio` or Go’s `QuoteAudio` / `SubmitAudio` directly, even on a client with a catalog. Explicit `generate_speech` validation rejects the recording in that version. After upgrading to 0.17.0, `validateGeneration`, `ValidateGenerationProtocol` and `ValidateGenerationWithCatalog` also accept the recording above. See [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
 
 About one minute of clear single-speaker speech works best; only the first 3 minutes are used. Yir does not store the voice or return a voice ID, so include the recording with each request. Use only voices you have the right to use.
 

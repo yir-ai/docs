@@ -98,7 +98,7 @@ ElevenLabs 的音色 ID 没有完整的枚举列表。若渠道找不到该音�
 }
 ```
 
-**SDK 0.16.0。** 用 TypeScript 的 `quoteAudio` / `submitAudio` 或 Go 的 `QuoteAudio` / `SubmitAudio` 发送上面的请求，客户端加载目录后也可使用。单独调用 `validateGeneration`、`ValidateGenerationProtocol` 或 `ValidateGenerationWithCatalog` 按 `generate_speech` 校验时，旧规则会拒绝录音输入。可直接用音频报价接口验证该请求。见 [SDK 兼容性](/zh/docs/integrations/sdk#sdk-compatibility)。
+**SDK 校验。** 0.16.0 可直接调用 TypeScript 的 `quoteAudio` / `submitAudio` 或 Go 的 `QuoteAudio` / `SubmitAudio`，即使客户端已加载目录。单独按 `generate_speech` 校验会拒绝录音输入。升级到 0.17.0 后，`validateGeneration`、`ValidateGenerationProtocol` 和 `ValidateGenerationWithCatalog` 也支持上面的录音请求。见 [SDK 兼容性](/zh/docs/integrations/sdk#sdk-compatibility)。
 
 约 1 分钟、单人清晰说话的录音效果最好，模型只取前 3 分钟。Yir 不保存音色也不返回音色 ID，每次请求都需带上录音。请仅使用你有权使用的声音。
 

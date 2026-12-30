@@ -30,7 +30,7 @@ search:
 | `image` | 恰好一张角色为 `reference_image` 的参考图。纯色背景、单个物体占据画面大部分时效果最好。 | 不接受 |
 | `multiview` | 一张 `front_view`，外加 `left_view`、`back_view`、`right_view` 中至少一张，每种角色最多一张（同一物体的 2–4 张图片）。是否支持以模型合同为准（例如 Hi3D V3.0 与 Meshy）。 | 不接受 |
 
-使用 Go SDK 时，单图和多视角输入的 `Input.Prompt` 留空。若请求还经过自建的 OpenAPI 校验器，参见 [Go 0.16.0 兼容说明](/zh/docs/integrations/sdk#sdk-compatibility)。
+Go 的单图和多视角输入请将 `Input.Prompt` 留空。0.17.0 会省略该字段。若使用 0.16.0 和严格的 OpenAPI 校验器，参见 [SDK 兼容性](/zh/docs/integrations/sdk#sdk-compatibility)。
 
 每张参考图使用 [Files API](/zh/docs/guides/input-files) 返回的 `file_id` 或公开的 HTTPS `url`。模型只接受其合同列出的输入方式，其他方式返回 `400 YIR_INVALID_REQUEST`。
 

@@ -1,9 +1,9 @@
 ## 使用说明
 
-文生视频将 `input.type` 设为 `"text"`。APIMart 和 KIE 均支持 720p、1–15 秒，默认画幅为 16:9。
+APIMart 和 KIE 在以下模式均支持 720p（默认）和 1080p。用 `parameters.resolution` 选择分辨率，将 `parameters.generate_audio` 设为 `true` 可生成音轨。
 
-图生视频将 `input.type` 设为 `"image"`，提供一张 `first_frame` 图片，时长 1–15 秒。再加一张 `last_frame` 图片即为转场，最长 8 秒（KIE 支持 1–8 秒，APIMart 仅支持 5 秒或 8 秒）。画幅由输入图片决定。
+- **文生视频**（`text`）支持 1–15 秒，默认画幅为 16:9。
+- **图生视频**（`image`）传入一张 `first_frame` 时支持 1–15 秒。再传一张 `last_frame` 可生成转场，KIE 支持 1–8 秒，APIMart 仅支持 5 秒或 8 秒。画幅由输入图片决定。
+- **参考生视频**（`reference`）传入 1–7 张 `reference_image`，支持 1–15 秒，默认画幅为 16:9。
 
-将 `parameters.generate_audio` 设为 `true` 可生成音轨。报价取决于时长和是否生成音轨，Yir 根据渠道的逐任务费用结算。
-
-参考生将 `input.type` 设为 `"reference"`，传入 1–7 个 `reference_image`。APIMart 和 KIE 均支持 720p、1–15 秒，默认画幅为 16:9。参考图片包含在输出秒价内，秒价随音轨开关变化。
+报价取决于分辨率、时长和是否生成音轨。参考图已计入输出秒价。Yir 按渠道的逐任务费用结算。

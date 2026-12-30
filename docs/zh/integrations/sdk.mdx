@@ -179,15 +179,19 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 
 ## SDK 兼容性 [#sdk-compatibility]
 
-以下行为已用 Go 和 TypeScript 0.16.0 核对。变更记录中列在「未发布」下的修复尚未包含在已发布的包中。
+从 0.16.0 升级到 0.17.0 时，先用 `pnpm list @yir-ai/sdk` 或 `go list -m github.com/yir-ai/sdk/go` 核对项目实际使用的版本。安装前请查看 [npm 版本](https://www.npmjs.com/package/@yir-ai/sdk?activeTab=versions)或 [Go 标签](https://github.com/yir-ai/sdk/tags)。
 
-| 场景 | 处理方式 |
-| --- | --- |
-| 升级到 0.16.0 | 使用图片 `upscale` 或类型化的 `end_user` 时，两个 SDK 都应升级到 0.16.0 或更高版本。Go 将 `Extra["end_user"]` 移到 `SubmitRequest.EndUser`，不要同时保留两处。 |
-| [HeyGen 录音合成语音](/zh/docs/guides/audio-generation) | 0.16.0 的普通 `quoteAudio` / `submitAudio`、`QuoteAudio` / `SubmitAudio` 可以发送。显式按 `generate_speech` 校验会拒绝 `reference`，刷新目录也无法解决。 |
-| [参考视频](/zh/docs/guides/video-generation) | 0.16.0 的单条报价和提交方法要求 `reference` 模式提供文字。批量报价会逐项交给网关校验。升级到支持可选提示词的版本后，按模型的 `input_constraints.reference.prompt_optional` 决定是否省略。读取 TypeScript 的 `StandardVideoReferenceInput.prompt` 时请先判空，例如 `input.prompt?.trim()`。 |
-| 自建 OpenAPI 校验器 | 请用[当前网关规范](https://github.com/yir-ai/docs/blob/main/openapi/gateway-openapi.json)重新生成校验器。SDK 仓库 0.16.0 标签下的旧快照还会拦截无提示词的参考视频、音效小数时长和 `loop`、`prompt_influence`。更新模型目录不会改动生成的校验器。 |
-| Go 0.16.0 接入严格的 OpenAPI 校验器 | 3D 的 `image`、`multiview` 和图片 `upscale` 不接受提示词。将 `Input.Prompt` 留空时，0.16.0 会发送 `"prompt": ""`，Gateway 可以接收。若中间件严格校验 OpenAPI，请在校验前移除这三类输入的空 `prompt`。自动省略空字段的改动尚未发布。 |
+| 场景 | 0.16.0 | 升级到 0.17.0 时 |
+| --- | --- | --- |
+| [参考视频](/zh/docs/guides/video-generation) | `reference` 模式的单条报价和提交需要提示词。批量报价由网关逐项校验。 | 仅当 `input_constraints.reference.prompt_optional` 为 `true` 且渠道支持时才可省略。TypeScript 的 `StandardVideoReferenceInput.prompt` 改为可选，读取时用 `input.prompt?.trim()`。纯文本视频仍需提示词。 |
+| Go 与严格的 OpenAPI 校验 | 3D 单图、多视角和图片 `upscale` 将 `Input.Prompt` 留空。网关接受 `"prompt": ""`，严格校验前需移除该字段。 | 空字符串会在报价、批量报价和提交时自动省略。若依赖请求字节，请更新 JSON 快照或签名。 |
+| Go 结构体 | 用字段名初始化公开结构体，便于升级。 | `ReferenceCountRange`、`ModelInputConstraint`、`APIError` 和部分账户类型新增了字段。请改用 `ReferenceCountRange{Minimum: 1, Maximum: 3}` 这样的写法。 |
+| [HeyGen 录音合成语音](/zh/docs/guides/audio-generation) | 直接调用 `quoteAudio` / `submitAudio` 或 `QuoteAudio` / `SubmitAudio`。显式校验会拒绝录音。 | 显式校验支持一段 `reference_audio`。省略 `voice`，保留要朗读的 `input.prompt`。 |
+| 目录校验与表单 | 保留网关报价步骤，确认渠道能接收请求。 | 刷新目录。更换 [Kling 2.6 首尾帧](/zh/docs/models/klingai/kling-2-6)或增减 [Gemini Omni 1.2 Flash 视频片段](/zh/docs/models/google/gemini-omni-1-2-flash)后，重新检查分辨率、音轨和时长。 |
+
+**自建 OpenAPI 校验器。** 请用[当前网关规范](https://github.com/yir-ai/docs/blob/main/openapi/gateway-openapi.json)重新生成。0.16.0 标签下的快照会拦截无提示词的参考视频、音效小数时长和 `loop`、`prompt_influence`。只更新模型目录无法更新校验器。
+
+如果从更早版本升级，图片 `upscale` 和类型化的 `end_user` 需要 0.16.0 或更高版本。Go 将 `Extra["end_user"]` 移到 `SubmitRequest.EndUser`，并删除旧字段。
 
 ## 近期版本
 

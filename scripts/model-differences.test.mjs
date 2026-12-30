@@ -204,7 +204,7 @@ check('grok-2.0 quality low/medium default low', sameSet(vals(g2, 'quality'), ['
 check('grok-2.0 no quality when editing', !P(g2, 'quality', 'image'), !!P(g2, 'quality', 'image'))
 check('grok-2.0 7 ratios default 1:1', vals(g2, 'aspect_ratio').length === 7 && def(g2, 'aspect_ratio') === '1:1', vals(g2, 'aspect_ratio'))
 check('grok-2.0 edits accept auto', vals(g2, 'aspect_ratio', 'image')?.includes('auto'), vals(g2, 'aspect_ratio', 'image'))
-check('grok-2.0 edit up to 3 refs', C(g2, 'image')?.max_references === 3, C(g2, 'image')?.max_references)
+check('grok-2.0 edit up to 5 refs', C(g2, 'image')?.max_references === 5, C(g2, 'image')?.max_references)
 const gv = 'spacexai/grok-imagine-video'
 check('grok-video default duration 6', def(gv, 'duration') === 6, def(gv, 'duration'))
 check('grok-video text durations 1..15 plus 30', sameSet(vals(gv, 'duration'), [...Array.from({ length: 15 }, (_, i) => i + 1), 30]), vals(gv, 'duration'))

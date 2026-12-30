@@ -25,7 +25,7 @@ search:
 
 `text` 输入始终需要 `input.prompt`。对 `image` 或 `reference` 输入，请在 `GET /v1/models?include=parameters` 中找到对应模型的 `generate_video` 操作。只有该模式的 `input_constraints[mode].prompt_optional` 为 `true` 且所选渠道支持时，才可在报价和提交时省略提示词。例如，[ByteDance Video Upscaler](/zh/docs/models/bytedance/video-upscaler) 允许仅传视频，[Seedance 2.0](/zh/docs/models/bytedance/seedance-2-0) 的参考模式仍需文字。
 
-使用 Go 或 TypeScript SDK 0.16.0 时，`reference` 请求仍需一句操作说明。若接入了基于旧 OpenAPI 生成的校验器，也要先更新校验器。见 [SDK 兼容性](/zh/docs/integrations/sdk#sdk-compatibility)。
+Go 和 TypeScript SDK 0.16.0 的单条 `reference` 报价和提交仍需一句操作说明。升级到 0.17.0 后，按上面的模型和渠道规则决定是否省略。使用旧版 OpenAPI 校验器时请先重新生成。见 [SDK 兼容性](/zh/docs/integrations/sdk#sdk-compatibility)。
 
 ## 示例
 

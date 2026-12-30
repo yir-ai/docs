@@ -118,6 +118,9 @@ const TEXT = {
     promptLimit: (limit, modes) => `Prompt limit: ${limit.toLocaleString('en-US')} characters${modes ? ` (${modes})` : ''}; longer prompts are rejected with 400.`,
     inputModes: 'Input modes', mode: 'Mode', references: 'References', roles: 'Reference roles',
     modeNames: { text: 'Text only', image: 'Image input', reference: 'Reference media', multiview: 'Multi-view images', upscale: 'Upscale (no prompt)', layer_decomposition: 'Layer decomposition' },
+    framePair: (resolution, silent) => resolution
+      ? `Both frames together limit output to ${code(resolution)}${silent ? ' without audio' : ''}`
+      : 'Both frames together require silent video',
     maxClip: s => `up to ${s} s each`,
     maxWithMultiple: s => `with multiple clips, output up to ${s} s`,
     none: '—', atLeastOne: list => `At least one ${list}`, maxDuration: (role, s) => `With \`${role}\`: up to ${s} s`,
@@ -155,6 +158,9 @@ const TEXT = {
     promptLimit: (limit, modes) => `提示词上限：${limit} 个字符${modes ? `（${modes}）` : ''}，超出时返回 400。`,
     inputModes: '输入模式', mode: '模式', references: '参考数量', roles: '参考角色',
     modeNames: { text: '纯文本', image: '图片输入', reference: '参考素材', multiview: '多视角图片', upscale: '超分（不收提示词）', layer_decomposition: '图层拆分' },
+    framePair: (resolution, silent) => resolution
+      ? `同时使用首尾帧时仅支持 ${code(resolution)}${silent ? ' 无声视频' : ''}`
+      : '同时使用首尾帧时仅支持无声视频',
     maxClip: s => `每段最长 ${s} 秒`,
     maxWithMultiple: s => `多段时输出最长 ${s} 秒`,
     none: '—', atLeastOne: list => `至少包含 ${list} 之一`, maxDuration: (role, s) => `带 \`${role}\` 时最长 ${s} 秒`,
@@ -269,6 +275,9 @@ function roleCell(constraint, t) {
     lines.push(t.atLeastOne(constraint.required_any_reference_roles.map(role => `\`${role}\``).join(t.sep)))
   }
   for (const [role, seconds] of Object.entries(constraint.max_duration_by_reference_role ?? {})) lines.push(t.maxDuration(role, seconds))
+  if (constraint.first_last_frame_resolution || constraint.first_last_frame_silent_only) {
+    lines.push(t.framePair(constraint.first_last_frame_resolution, constraint.first_last_frame_silent_only))
+  }
   return lines.join('<br />') || t.none
 }
 

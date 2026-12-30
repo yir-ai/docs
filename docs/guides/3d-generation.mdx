@@ -29,7 +29,7 @@ Submit 3D Jobs to `POST /v1/3d/generations` and quote them with `POST /v1/3d/quo
 | `image` | Exactly one reference with role `reference_image`. A plain background with one object filling most of the frame works best. | Not accepted |
 | `multiview` | One `front_view` plus at least one of `left_view`, `back_view` and `right_view`, each role at most once (2 to 4 images of the same object). Check the model page for availability (for example Hi3D V3.0 and Meshy). | Not accepted |
 
-In Go, leave `Input.Prompt` empty for image and multiview inputs. If you also validate requests with OpenAPI middleware, see [Go 0.16.0 compatibility](/docs/integrations/sdk#sdk-compatibility).
+In Go, leave `Input.Prompt` empty for image and multiview inputs. Version 0.17.0 omits the field. For 0.16.0 with strict OpenAPI middleware, see [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
 
 Each reference is a `file_id` from the [Files API](/docs/guides/input-files) or a public HTTPS `url`. A model accepts only the input types its contract lists; others fail with `400 YIR_INVALID_REQUEST`.
 

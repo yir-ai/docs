@@ -24,7 +24,7 @@ Which modes, roles, and counts a model accepts is defined in its contract. For e
 
 `text` input always requires `input.prompt`. For `image` or `reference` input, find the model's `generate_video` operation in `GET /v1/models?include=parameters`. Omit the prompt from quotes and submissions only when `input_constraints[mode].prompt_optional` is `true` for that mode and the selected channel supports it. For example, [ByteDance Video Upscaler](/docs/models/bytedance/video-upscaler) accepts a video alone. [Seedance 2.0](/docs/models/bytedance/seedance-2-0) still needs text in reference mode.
 
-In version 0.16.0 of either SDK, include a short instruction in `reference` requests. If you generated a validator from an older OpenAPI schema, update it before omitting the prompt. See [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
+In Go and TypeScript 0.16.0, include a short instruction in individual `reference` quotes and submissions. When upgrading to 0.17.0, apply the model and channel rules above. Regenerate any older OpenAPI validator before omitting text. See [SDK compatibility](/docs/integrations/sdk#sdk-compatibility).
 
 ## Examples
 

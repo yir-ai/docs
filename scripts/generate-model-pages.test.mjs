@@ -101,6 +101,21 @@ test('renders modes, per-role counts, ranges and a runnable example per mode', (
   assert.match(renderPage(layers, 'zh', null), /\| `layer_decomposition` 图层拆分 \| 1 \| `reference_image` \|/)
 })
 
+test('shows resolution and audio limits only for a first and last frame together', () => {
+  const paired = structuredClone(model)
+  const image = paired.operations[0].input_constraints.image
+  image.first_last_frame_resolution = '1080p'
+  image.first_last_frame_silent_only = true
+  assert.match(renderPage(paired, 'en', null), /Both frames together limit output to `1080p` without audio/)
+  assert.match(renderPage(paired, 'zh', null), /同时使用首尾帧时仅支持 `1080p` 无声视频/)
+  image.first_last_frame_silent_only = false
+  assert.match(renderPage(paired, 'en', null), /Both frames together limit output to `1080p` \|/)
+  delete image.first_last_frame_resolution
+  image.first_last_frame_silent_only = true
+  assert.match(renderPage(paired, 'zh', null), /同时使用首尾帧时仅支持无声视频/)
+  assert.doesNotMatch(renderPage(model, 'en', null), /Both frames together/)
+})
+
 test('hides ignored parameters from the table and the example request', () => {
   const op = model.operations[0]
   const followsInput = { ...model, operations: [{ ...op, parameters: [{ ...op.parameters[0], ignored: true }, op.parameters[1]] }] }

@@ -1,9 +1,9 @@
 ## Notes
 
-For text-to-video, use `input.type: "text"`. APIMart and KIE support 1–15 seconds at 720p, with 16:9 as the default aspect ratio.
+APIMart and KIE support 720p (default) and 1080p in all three modes. Set `parameters.resolution` to choose the resolution and `parameters.generate_audio` to `true` for native audio.
 
-For image-to-video, use `input.type: "image"` with one `first_frame` image; the video runs 1–15 seconds. Add one `last_frame` image for a transition up to 8 seconds (KIE accepts 1–8 seconds; APIMart accepts only 5 or 8 seconds). The source images determine the aspect ratio.
+- **Text to video** (`text`) supports 1–15 seconds and defaults to 16:9.
+- **Image to video** (`image`) supports 1–15 seconds with one `first_frame`. Add a `last_frame` for a transition of 1–8 seconds on KIE or 5 or 8 seconds on APIMart. The source images determine the aspect ratio.
+- **Fusion** (`reference`) takes 1–7 `reference_image` entries, supports 1–15 seconds and defaults to 16:9.
 
-Set `parameters.generate_audio` to `true` to generate audio. Quote accounts for the audio setting and duration. Yir settles from the provider's task-level charge.
-
-For Fusion, set `input.type` to `"reference"` and pass 1–7 `reference_image` entries. APIMart and KIE support 1–15 seconds at 720p, with 16:9 as the default aspect ratio. The output-second rate includes the reference images and depends on whether audio is enabled.
+The quote depends on resolution, duration and audio. The rate per output second includes reference images. Yir settles from the provider's charge for the task.
