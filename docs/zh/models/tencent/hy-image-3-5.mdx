@@ -1,0 +1,80 @@
+---
+title: "HY Image 3.5"
+description: "腾讯混元图像 3.5 正式版，支持文生图与最多 5 张参考图的局部编辑与风格融合，最高 2K"
+search:
+  keywords: ["tencent/hy-image-3.5", "hy-image-v3.5", "hy-image-3.5", "Tencent", "腾讯", "混元", "图片生成", "生图", "文生图", "图生图"]
+seo:
+  title: "HY Image 3.5 API 文档：参数与调用示例"
+  description: "HY Image 3.5 API 文档：模型 ID tencent/hy-image-3.5、输入模式、参数取值与默认值，附请求示例。腾讯混元图像 3.5 正式版，支持文生图与最多 5 张参考图的局部编辑与风格融合，最高 2K。"
+---
+
+{/* 由 scripts/generate-model-pages.mjs 根据 openapi/model-contracts.json 生成，请勿手改；补充说明写在 docs/zh/models/_notes/tencent/hy-image-3-5.mdx */}
+
+| 模型 ID | 别名 | 接口 |
+| --- | --- | --- |
+| `tencent/hy-image-3.5` | `hy-image-v3.5`、`hy-image-3.5` | [图片生成](/zh/docs/guides/image-generation) |
+
+在[模型市场](https://yir.ai/zh/models/hy-image-3-5)查看各渠道实时价格，在[调试台](https://yir.ai/zh/console/playground?model=tencent%2Fhy-image-3.5)试跑，或前往控制台[获取 API Key](https://yir.ai/zh/console/api-keys)。
+
+## 输入模式
+
+| 模式 | 参考数量 | 参考角色 |
+| --- | --- | --- |
+| `text` 纯文本 | — | — |
+| `image` 图片输入 | 1–5 | `reference_image` |
+
+## 参数
+
+| 参数 | 说明 | 取值 | 默认值 | 必填 |
+| --- | --- | --- | --- | --- |
+| `resolution` | 分辨率：输出内容的分辨率。 | `1K`、`2K` | `2K` | 否 |
+| `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `text` 模式。 | `1:1`、`4:3`、`3:4`、`16:9`、`9:16`、`21:9` | `1:1` | 否 |
+| `aspect_ratio` | 画幅：输出内容的宽高比。 仅 `image` 模式。 | `auto`、`1:1`、`4:3`、`3:4`、`16:9`、`9:16`、`21:9` | `auto` | 否 |
+| `seed` | 随机种子：可选随机种子；不同渠道使用相同种子不保证结果完全一致。 | `1`–`2147483647` | 不设置 | 否 |
+| `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
+
+## 示例
+
+`text` 输入：
+
+```json
+{
+  "model": "tencent/hy-image-3.5",
+  "input": {
+    "type": "text",
+    "prompt": "A watercolor fox reading a map in a pine forest"
+  },
+  "parameters": {
+    "resolution": "2K",
+    "aspect_ratio": "1:1",
+    "n": 1
+  }
+}
+```
+
+`image` 输入：
+
+```json
+{
+  "model": "tencent/hy-image-3.5",
+  "input": {
+    "type": "image",
+    "prompt": "A watercolor fox reading a map in a pine forest",
+    "references": [
+      {
+        "role": "reference_image",
+        "file_id": "file_..."
+      }
+    ]
+  },
+  "parameters": {
+    "resolution": "2K",
+    "aspect_ratio": "auto",
+    "n": 1
+  }
+}
+```
+
+完整合同以 `GET /v1/models/tencent/hy-image-3.5?view=contract` 为准。参数合法不代表每个渠道都能执行，请对完整请求[报价](/zh/docs/concepts/billing#获取报价)。价格与渠道见[模型市场](https://yir.ai/zh/models/hy-image-3-5)。
+
+<include>/zh/models/_notes/tencent/hy-image-3-5.mdx</include>

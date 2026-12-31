@@ -1,0 +1,5 @@
+## Channel limits and billing
+
+HY Image 3.5 GA (`tencent/hy-image-3.5`) runs on APIMart across `1K` and `2K` (default `2K`) and six fixed aspect ratios (`1:1`, `4:3`, `3:4`, `16:9`, `9:16`, `21:9`), plus `auto` (default) for edits. Up to 5 `reference_image` references (up to 10 MB each) are accepted at no extra charge.
+
+Explicit `seed` accepts `1` to `2147483647` (Tencent treats `0` as random; omit `seed` to randomize). Transparent output modes (billed at 1.5x standard image rates upstream) and multi-image sets (`multi`) are not offered yet. For 4K preview output, use `tencent/hy-image-3.5-preview`.

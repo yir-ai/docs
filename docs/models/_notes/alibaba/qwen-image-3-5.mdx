@@ -1,0 +1,5 @@
+## Channel limits and billing
+
+Both fal and KIE support `1K` and `2K` across the eight fixed aspect ratios, transparent backgrounds (`background: "transparent"` at no extra charge), `seed` (`0` to `2147483647`), and 1 to 10 `reference_image` references. Each reference image adds a per-image input charge on top of the output tier.
+
+Exact pixel dimensions (`size`) and automatic edit framing (`aspect_ratio: "auto"`) route through fal only. Editing defaults to `aspect_ratio: "1:1"` so both fal and KIE remain eligible unless you explicitly choose `auto` or `size`. On fal, known reference image dimensions must be between 384 and 2,048 pixels per side (up to 10 MiB decoded); references outside that pixel range route through KIE when using an explicit aspect ratio.

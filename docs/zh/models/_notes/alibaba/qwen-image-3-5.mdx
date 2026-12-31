@@ -1,0 +1,5 @@
+## 渠道限制与计费
+
+fal 与 KIE 均支持 `1K`、`2K` 八种固定画幅、原生透明背景（`background: "transparent"` 不加价）、`seed`（`0`–`2147483647`）以及 1–10 张 `reference_image` 参考图。编辑任务在输出档位之外按每张参考图另计输入费用。
+
+精确像素尺寸（`size`）与编辑自动画幅（`aspect_ratio: "auto"`）仅走 fal。编辑模式默认 `aspect_ratio: "1:1"`，让未指定 `auto` 或 `size` 的请求同时由 fal 与 KIE 承接兜底。fal 要求参考图每边为 384–2048 像素（解码后不超过 10 MiB）；已知尺寸超出该范围且使用显式画幅时自动走 KIE。

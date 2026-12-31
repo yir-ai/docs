@@ -127,6 +127,7 @@ Seedance 2.5 可通过 APIMart、KIE 和 NanoAPI 生成原生 `4K`。文生与�
 | `alibaba/happyhorse-1.1` | 参考生视频 | 1–9 张参考图。 | 1–9 个 `reference_image`，只走 APIMart 渠道；默认值随阿里巴巴（`1080p`、`16:9`、5 秒）。 |
 | `alibaba/qwen-image-2.1` | 尺寸 | 面积 512² 到 2048² 任意，比例 1:8 到 8:1。 | `1K` 或 `2K`，7 种固定比例。编辑时还可用 `auto`。 |
 | `alibaba/qwen-image-3.0-pro` | 图片编辑 | 1–3 张输入图。 | 接收 1–3 张参考图，输出一张 1K 或 2K 图。可选 5 种固定画幅、用 `size` 指定每边 512–2048 像素，单张上传图还可用 `aspect_ratio=auto` 适配原图。 |
+| `alibaba/qwen-image-3.5` | 尺寸、透明背景与编辑 | 面积 512²–2048²（1:8–8:1）、`force_rgba`、`consistent_edit`、1–10 张输入图、`seed` 0–2147483647。 | `1K`（默认）或 `2K`、8 种固定画幅（默认 `1:1`）、`background`（`auto` 或 `transparent`，无 `opaque`）、`seed` 0–2147483647，以及 1–10 张参考图。16 档精确 `size` 与编辑 `aspect_ratio=auto` 仅走 fal；`consistent_edit` 未开放。 |
 | `alibaba/wan-2.6` | `duration` | 2–15 秒（有参考素材时 2–10 秒）。 | 5–15 秒；有参考素材时 `5` 或 `10`。 |
 | `alibaba/wan-2.6` | `resolution`、`aspect_ratio` | 文生视频另有 `480P`、`4:3`、`3:4`。 | `720p` 或 `1080p`；文生视频为 `16:9`、`9:16` 或 `1:1`。 |
 | `alibaba/wan-2.6` | `shot_type`、`audio_url` | 支持。 | 不可用。 |
@@ -227,6 +228,7 @@ BFL 用 `width` 和 `height` 设置输出尺寸；Yir 提供 `resolution` 档位
 | `recraft/recraft-v3` | `style`、自定义风格、`controls`（颜色、背景、艺术程度）、`text_layout`、矢量输出、图片输入 | 支持。 | 不可用。只支持文生位图。 |
 | `meta/muse-image-1.0` | 尺寸、编辑与参考图 | 任意尺寸（默认 `auto`）；支持编辑和多图合成。 | 文生默认 `1:1`，可选九种固定画幅或 `auto`。编辑接收 1–10 张参考图，输出一张 WebP，可选择画幅或由模型自动选择，分辨率由模型决定。 |
 | `meta/muse-image-1.0` | `reasoning_strength`、内置搜索工具开关 | 支持。 | 不可用。 |
+| `tencent/hy-image-3.5` | 分辨率、模式与 `seed` | 最高 2K（`2048x2048`）、自定义尺寸、1–5 张参考图、`seed` 0–2⁶³−1（`0` 为随机）、透明图模式（1.5 倍价）与 `multi` 组图。 | APIMart 提供 `1K` 或 `2K`（默认 `2K`）、6 种固定画幅（1–5 张参考图编辑另支持并默认 `auto`）以及 `seed` 1–2147483647。自定义像素、透明图与组图暂未开放。 |
 | `midjourney/midjourney-v9` | 高清与 Thinking | `--hd` 和 `--thinking` | 设 `resolution=2K` 开启高清，设 `quality=high` 开启 Thinking，可同时使用。每次返回四张图。 |
 | `midjourney/midjourney-v8.2` | 参数 | 写在提示词末尾的 `--` 参数。Midjourney 没有官方 API。 | 在 `parameters` 里单独传：`stylize`（0–1000）、`chaos`（0–100）、`weird`（0–3000）、`raw`、`tile`、`negative_prompt`（即 `--no`）、`style_reference`（1 到 4 个数字 `--sref` 风格码）、`style_weight`（0–1000，需要同时传 `style_reference`）、`image_weight`（即 `--iw`，0–3，可带小数，只在带参考图时可用）和 `seed`（0–4294967295）。不传时按 Midjourney 默认值。提示词里含 `--` 参数会被拒绝。 |
 | `midjourney/midjourney-v8.2` | `--v`、`--niji`、`--repeat`、`--fast`/`--relax`/`--turbo`、`--draft`、`--hd`、`--q`、图片网址形式的 `--sref`、放大、变体、平移与缩放 | 支持。 | 不可用。每次请求返回一组标准分辨率的四张图。 |
