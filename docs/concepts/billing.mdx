@@ -113,27 +113,23 @@ Costs from attempts the channel never billed, and from provider results that arr
 
 ## Top-ups
 
-Top up in [Console → Billing](https://yir.ai/console/billing). The fee and the bonus are both based on the amount of a single top-up; top-ups are not added together:
+Top up in [Console → Billing](https://yir.ai/console/billing). The service fee is based on the amount of a single top-up; top-ups are not added together:
 
-| Single top-up | Service fee | Bonus credit |
-| --- | --- | --- |
-| Under US$100 | 5%, at least US$0.50 | — |
-| From US$100 | None | — |
-| From US$500 | None | 3% |
-| From US$2,000 | None | 5% |
+| Single top-up | Service fee |
+| --- | --- |
+| Under US$100 | 5%, at least US$0.50 |
+| From US$100 | None |
 
-The bonus is a limited-time offer for top-ups created through March 31, 2027 (UTC). We may change it or end it early, which only affects later top-ups.
+Your first top-up can be at most US$100; larger amounts are available once that payment completes. Standard online top-ups do not carry a default bonus. For large business bank transfers with custom bonus terms and business invoices, contact [support@yir.ai](mailto:support@yir.ai) or use the bank transfer option in the Console top-up dialog.
 
-For example, a US$500 top-up adds US$515. Your first top-up can be at most US$100; larger amounts are available once that payment completes. For more than US$5,000 at a time, contact [support@yir.ai](mailto:support@yir.ai) about custom terms.
-
-The bonus is credited with the top-up and does not expire. It is used after the top-up that earned it, and cannot be refunded or withdrawn. If a top-up is refunded, the same share of its bonus is taken back; bonus credit you have already spent is not reclaimed.
+Where custom top-up bonus terms apply to your account, the bonus is credited with the top-up and does not expire. It is used after the top-up that earned it, and cannot be refunded or withdrawn. If a top-up is refunded, the same share of its bonus is taken back; bonus credit you have already spent is not reclaimed.
 
 ### Auto top-up [#auto-top-up]
 
 Eligible accounts with an established payment history (at least 14 days old, US$100+ paid, and no disputes) can enable **auto top-up** on [Console → Billing](https://yir.ai/console/billing).
 
 - **Setup does not charge immediately.** Enabling auto top-up saves a card or Link payment method in Stripe; a charge happens only when available balance drops below your threshold.
-- **Bounds and limits.** You set the trigger threshold, the per-charge amount (at least US$100, so auto top-ups carry no service fee and qualify for active top-up bonus tiers), and a monthly cap. Yir charges at most 3 times in any 24-hour window.
+- **Bounds and limits.** You set the trigger threshold, the per-charge amount (at least US$100, so auto top-ups carry no service fee), and a monthly cap. Yir charges at most 3 times in any 24-hour window.
 - **Stops on failure.** Any failed charge, authentication challenge, refund, or dispute disables auto top-up automatically and emails you. Yir never retries a failed automatic charge on its own. You can disable or change limits anytime on the Billing page.
 
 ## Account and key limits
