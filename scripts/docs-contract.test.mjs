@@ -811,6 +811,162 @@ test('writes first-touch yir_src cookie and forwards utm_* via same-origin Rybbi
   assert.equal(redacted.get('referrer_origin'), null)
 })
 
+test('SiteHeader theme sync shares yir-theme across cookie, localStorage and toggle clicks', async () => {
+  const source = await readFile(path.join(docsRoot, 'components', 'SiteHeader.astro'), 'utf8')
+  const prefMatch = source.match(/const preferenceSync = `([\s\S]*?)`;/)
+  const headerMatch = source.match(/const headerScript = `([\s\S]*?)`;/)
+  assert.ok(prefMatch, 'expected preferenceSync inline script')
+  assert.ok(headerMatch, 'expected headerScript inline script')
+
+  const decodeTemplate = (raw) => raw.replace(/\\\\/g, '\\')
+  const prefCode = decodeTemplate(prefMatch[1])
+  const headerCode = decodeTemplate(headerMatch[1])
+
+  const createEnv = ({ initialCookie = '', initialStorage = {} } = {}) => {
+    let cookieStr = initialCookie
+    const store = new Map(Object.entries(initialStorage))
+    const listeners = new Map()
+    const docListeners = new Map()
+    const toggleAttrs = { 'aria-pressed': 'false' }
+    const toggleButton = {
+      setAttribute: (k, v) => { toggleAttrs[k] = String(v) },
+      getAttribute: (k) => toggleAttrs[k] ?? null,
+      closest: (sel) => (sel === '[data-blume-theme-toggle]' ? toggleButton : null),
+    }
+    let themeColor = '#0b0a09'
+    const metaThemeColor = {
+      setAttribute: (k, v) => { if (k === 'content') themeColor = String(v) },
+    }
+    const root = {
+      dataset: { theme: 'dark' },
+      style: { colorScheme: 'dark' },
+      toggleAttribute: () => false,
+      hasAttribute: () => false,
+      removeAttribute: () => {},
+      setAttribute: () => {},
+    }
+    const win = {
+      location: { pathname: '/docs/overview', search: '', hash: '', protocol: 'https:', replace: () => {} },
+      navigator: { platform: 'Win32' },
+      localStorage: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)) },
+      },
+      addEventListener: (type, fn) => {
+        if (!listeners.has(type)) listeners.set(type, [])
+        listeners.get(type).push(fn)
+      },
+      getComputedStyle: () => ({ opacity: '1' }),
+      matchMedia: () => ({ matches: false }),
+    }
+    const doc = {
+      documentElement: root,
+      visibilityState: 'visible',
+      head: { appendChild: () => {}, removeChild: () => {} },
+      createElement: () => ({ appendChild: () => {} }),
+      createTextNode: () => ({}),
+      querySelector: (sel) => (sel === 'meta[name="theme-color"]' ? metaThemeColor : null),
+      querySelectorAll: (sel) => (sel === '[data-blume-theme-toggle]' ? [toggleButton] : []),
+      addEventListener: (type, fn) => {
+        if (!docListeners.has(type)) docListeners.set(type, [])
+        docListeners.get(type).push(fn)
+      },
+      get cookie() { return cookieStr },
+      set cookie(value) {
+        const pair = String(value).split(';', 1)[0]
+        const eq = pair.indexOf('=')
+        const name = pair.slice(0, eq).trim()
+        const parts = cookieStr ? cookieStr.split(/;\s*/).filter((p) => !p.startsWith(`${name}=`)) : []
+        parts.push(pair)
+        cookieStr = parts.join('; ')
+      },
+    }
+    const run = (code) =>
+      new Function(
+        'window',
+        'document',
+        'localStorage',
+        'location',
+        'navigator',
+        'addEventListener',
+        'matchMedia',
+        'requestAnimationFrame',
+        'setTimeout',
+        code,
+      )(
+        win,
+        doc,
+        win.localStorage,
+        win.location,
+        win.navigator,
+        win.addEventListener,
+        win.matchMedia,
+        (fn) => fn(),
+        (fn) => fn(),
+      )
+
+    return {
+      win,
+      doc,
+      root,
+      store,
+      toggleButton,
+      toggleAttrs,
+      getThemeColor: () => themeColor,
+      run,
+      emitWindow: (type, event = {}) => (listeners.get(type) ?? []).forEach((fn) => fn(event)),
+      emitDocument: (type, event = {}) => (docListeners.get(type) ?? []).forEach((fn) => fn(event)),
+    }
+  }
+
+  // 1. 默认暗色；陈旧 blume-theme=light 在无 yir-theme 时不会漂移为亮色
+  const defEnv = createEnv({ initialStorage: { 'blume-theme': 'light' } })
+  defEnv.root.dataset.theme = 'light'
+  defEnv.run(prefCode)
+  assert.equal(defEnv.root.dataset.theme, 'dark')
+  assert.equal(defEnv.root.style.colorScheme, 'dark')
+  assert.equal(defEnv.store.get('blume-theme'), 'dark')
+  assert.equal(defEnv.toggleAttrs['aria-pressed'], 'false')
+
+  // 2. 无 Cookie 时回退读取 localStorage["yir-theme"]
+  const lsEnv = createEnv({ initialStorage: { 'yir-theme': 'light' } })
+  lsEnv.run(prefCode)
+  assert.equal(lsEnv.root.dataset.theme, 'light')
+  assert.equal(lsEnv.root.style.colorScheme, 'light')
+  assert.equal(lsEnv.getThemeColor(), '#ffffff')
+  assert.equal(lsEnv.store.get('blume-theme'), 'light')
+  assert.equal(lsEnv.toggleAttrs['aria-pressed'], 'true')
+
+  // 3. 旧版 yir-theme=system Cookie 优先于 localStorage["yir-theme"]="light"，按暗色处理
+  const sysEnv = createEnv({
+    initialCookie: 'yir-theme=system',
+    initialStorage: { 'yir-theme': 'light' },
+  })
+  sysEnv.run(prefCode)
+  assert.equal(sysEnv.root.dataset.theme, 'dark')
+  assert.equal(sysEnv.store.get('blume-theme'), 'dark')
+
+  // 4. 点击切换同时写 Cookie yir-theme、localStorage["yir-theme"] 与 blume-theme，并响应 storage 同步
+  const clickEnv = createEnv()
+  clickEnv.run(prefCode)
+  clickEnv.run(headerCode)
+  clickEnv.emitDocument('click', { target: clickEnv.toggleButton })
+  assert.equal(clickEnv.root.dataset.theme, 'light')
+  assert.equal(clickEnv.root.style.colorScheme, 'light')
+  assert.equal(clickEnv.getThemeColor(), '#ffffff')
+  assert.equal(clickEnv.toggleAttrs['aria-pressed'], 'true')
+  assert.equal(clickEnv.store.get('yir-theme'), 'light')
+  assert.equal(clickEnv.store.get('blume-theme'), 'light')
+  assert.match(clickEnv.doc.cookie, /(?:^|;\s*)yir-theme=light(?:;|$)/)
+
+  clickEnv.doc.cookie = 'yir-theme=dark; Path=/'
+  clickEnv.store.set('yir-theme', 'dark')
+  clickEnv.emitWindow('storage', { key: 'yir-theme' })
+  assert.equal(clickEnv.root.dataset.theme, 'dark')
+  assert.equal(clickEnv.getThemeColor(), '#0b0a09')
+  assert.equal(clickEnv.toggleAttrs['aria-pressed'], 'false')
+})
+
 async function readJson(file) {
   return JSON.parse(await readFile(file, 'utf8'))
 }
