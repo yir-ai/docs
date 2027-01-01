@@ -1829,6 +1829,17 @@
             ],
             "description": "交付文件可接受的最低真实性等级，依据厂商的 C2PA 内容签名判断。original：只用已验证为厂商 API 原始输出的路由，以及官方渠道。genuine（默认）：排除已知会放大或改动输出的路由，以及经核实实际模型与标注不符的路由。any：不限制，最便宜。覆盖路由配置的默认值。所有路由都被排除时，请求以 YIR_FIDELITY_EXCLUDED 失败；报价将该规格报告为不可用。"
           },
+          "max_premium": {
+            "type": "string",
+            "enum": [
+              "0",
+              "20",
+              "30",
+              "100",
+              "unlimited"
+            ],
+            "description": "下一次尝试的预估费用相对首次尝试的最大涨幅，单位为百分比。差额不超过 0.10 美元时不受此限制。此限制与 max_cost 和内容审核拒收保护相互独立。省略时继承上级设置，设为 unlimited 可取消此限制。"
+          },
           "accelerate": {
             "type": "boolean",
             "description": "路由加速，默认开启；覆盖路由配置的默认值。低价图片尝试在上游迟迟未出结果、远超该渠道与规格的近期耗时阈值（通常为 1.5 到 13 分钟，渠道变慢时可能更短），且在 only、variants、max_cost 和三次尝试上限内仍有其他可用路由时，Yir 会启动下一条路由（每个 Job 最多加速一次）。原尝试不会取消，可与下一条路由并行执行，谁先完成就交付谁的结果；如果上游对两次尝试都计费，两笔实际费用都会收取并计入 max_cost。需要开启 fallback。只加速图片任务；视频任务不加速，因为被中止的视频尝试仍可能被计费。设为 false 则始终等待第一个渠道。"
@@ -3366,7 +3377,7 @@
           "reason": {
             "type": "string",
             "minLength": 1,
-            "description": "无法切换时返回。已知值包括 fallback_disabled、routing_restricted、no_matching_alternative、temporarily_unavailable、budget_insufficient、balance_insufficient 和 estimate_unavailable。遇到新值按暂不可切换处理。"
+            "description": "无法切换时返回。已知值包括 fallback_disabled、routing_restricted、no_matching_alternative、temporarily_unavailable、budget_insufficient、premium_exceeded、balance_insufficient 和 estimate_unavailable。遇到新值按暂不可切换处理。"
           },
           "minimum_budget": {
             "type": "string",
@@ -3995,6 +4006,8 @@
               "YIR_ROUTING_OVERRIDE_NOT_ALLOWED",
               "YIR_INSUFFICIENT_BALANCE",
               "YIR_BUDGET_EXCEEDED",
+              "YIR_PREMIUM_EXCEEDED",
+              "YIR_PRICE_UNKNOWN",
               "YIR_SPEND_LIMIT_EXCEEDED",
               "YIR_JOB_NOT_FOUND",
               "YIR_FILE_NOT_FOUND",
