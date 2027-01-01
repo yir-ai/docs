@@ -37,8 +37,7 @@ APIMart `ext` 版本和 KIE 以不低于 `medium` 的固定画质出图。`high`
 | `quality: "auto"`（OpenAI 默认值） | 不接受。改用 `low`、`medium`、`high`、`xhigh` 或 `max`，或省略 `quality`。见[画质](#画质)。 |
 | `size`（像素尺寸或 `auto`） | `resolution` 加 `aspect_ratio`。 |
 | `n` 大于 1 | `n` 固定为 `1`；每张图提交一个 Job。 |
-| `background` | 文生与编辑均支持 `auto`（默认，所有渠道可用）、`opaque`、`transparent`。显式 `opaque` 与 `transparent` 由官方渠道（`openai`）、APIMart 标准版本、fal、PackyAPI 全档承接，KIE 仅 1K 承接；APIMart `ext` 与 apireal 不承接。 |
-| `output_format`、`output_compression`、`moderation` | 不可用。 |
+| `background`、`output_format`、`output_compression`、`moderation` | 不可用。 |
 | `stream`、`partial_images` | 不可用；结果在 Job 结束时返回。 |
 | 局部重绘的 `mask` | 不可用；用 `reference_image` 参考图和提示词编辑。 |
 | 图片 URL 或 base64 输入 | 传公开 HTTPS `url`，或通过 [Files API](/zh/docs/guides/input-files) 上传后传 `file_id`；不接受 base64。 |

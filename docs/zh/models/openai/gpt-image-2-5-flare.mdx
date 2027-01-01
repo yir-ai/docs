@@ -30,7 +30,6 @@ seo:
 | `resolution` | 分辨率：输出内容的分辨率。 | `1K`、`2K`、`4K` | `1K` | 否 |
 | `aspect_ratio` | 画幅：输出内容的宽高比。 使用 27:16, 16:27, 9:8, 8:9 时，分辨率限 1K，quality 可省略或设为 low 或 medium。 | `auto`、`1:1`、`3:2`、`2:3`、`4:3`、`3:4`、`5:4`、`4:5`、`16:9`、`9:16`、`2:1`、`1:2`、`3:1`、`1:3`、`21:9`、`9:21`、`27:16`、`16:27`、`9:8`、`8:9` | `auto` | 否 |
 | `quality` | 质量：图片生成质量档位。 使用 27:16, 16:27, 9:8, 8:9 时，分辨率限 1K，quality 可省略或设为 low 或 medium。 | `low`、`medium`、`high`、`xhigh`、`max` | 不设置 | 否 |
-| `background` | 背景：auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。 | `auto`、`opaque`、`transparent` | `auto` | 否 |
 | `n` | 单次请求输出数量：单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。 | `1` | `1` | 否 |
 
 ## 示例
@@ -47,7 +46,6 @@ seo:
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
-    "background": "auto",
     "n": 1
   }
 }
@@ -71,7 +69,6 @@ seo:
   "parameters": {
     "resolution": "1K",
     "aspect_ratio": "auto",
-    "background": "auto",
     "n": 1
   }
 }

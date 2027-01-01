@@ -1187,28 +1187,6 @@
               }
             },
             {
-              "name": "background",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "opaque",
-                "transparent"
-              ],
-              "default": "auto",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Background",
-                  "description": "auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them."
-                },
-                "zh-CN": {
-                  "label": "背景",
-                  "description": "auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。"
-                }
-              }
-            },
-            {
               "name": "n",
               "type": "integer",
               "required": false,
@@ -1292,28 +1270,6 @@
                 "zh-CN": {
                   "label": "画幅",
                   "description": "输出内容的宽高比。"
-                }
-              }
-            },
-            {
-              "name": "background",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "opaque",
-                "transparent"
-              ],
-              "default": "auto",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Background",
-                  "description": "auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them."
-                },
-                "zh-CN": {
-                  "label": "背景",
-                  "description": "auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。"
                 }
               }
             },
@@ -1443,345 +1399,6 @@
                 "zh-CN": {
                   "label": "精确尺寸",
                   "description": "宽x高，每边 512–2048 像素。指定尺寸时可省略 resolution 和 aspect_ratio。单张上传图也可省略 size，用 aspect_ratio=auto 按原图比例适配所选档位。"
-                }
-              }
-            },
-            {
-              "name": "n",
-              "type": "integer",
-              "required": false,
-              "values": [
-                1
-              ],
-              "default": 1,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Outputs per request",
-                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
-                },
-                "zh-CN": {
-                  "label": "单次请求输出数量",
-                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
-                }
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "alibaba/qwen-image-3.5",
-      "aliases": [
-        "qwen-image-3.5"
-      ],
-      "locales": {
-        "en": {
-          "label": "Qwen Image 3.5",
-          "description": "Alibaba's Qwen Image 3.5 model for text-to-image and editing with up to 10 references, transparent backgrounds and up to 2K output"
-        },
-        "zh-CN": {
-          "label": "Qwen Image 3.5",
-          "description": "通义千问新一代生图与编辑模型，支持最多 10 张参考图、原生透明背景和多语种排版，最高 2K"
-        }
-      },
-      "operations": [
-        {
-          "operation": "generate_image",
-          "input_modes": [
-            "text"
-          ],
-          "input_constraints": {
-            "text": {
-              "min_prompt_characters": 1,
-              "max_prompt_characters": 5000,
-              "min_references": 0,
-              "max_references": 0,
-              "allowed_reference_roles": []
-            }
-          },
-          "request_schema": "#/components/schemas/StandardImageGenerationRequest",
-          "parameters": [
-            {
-              "name": "resolution",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1K",
-                "2K"
-              ],
-              "default": "1K",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Resolution",
-                  "description": "Output resolution."
-                },
-                "zh-CN": {
-                  "label": "分辨率",
-                  "description": "输出内容的分辨率。"
-                }
-              }
-            },
-            {
-              "name": "aspect_ratio",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1:1",
-                "3:2",
-                "2:3",
-                "4:3",
-                "3:4",
-                "16:9",
-                "9:16",
-                "21:9"
-              ],
-              "default": "1:1",
-              "control": "aspect_ratio",
-              "locales": {
-                "en": {
-                  "label": "Aspect ratio",
-                  "description": "Output aspect ratio."
-                },
-                "zh-CN": {
-                  "label": "画幅",
-                  "description": "输出内容的宽高比。"
-                }
-              }
-            },
-            {
-              "name": "size",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1024x1024",
-                "1216x832",
-                "832x1216",
-                "1152x864",
-                "864x1152",
-                "1344x768",
-                "768x1344",
-                "1536x640",
-                "2048x2048",
-                "2496x1664",
-                "1664x2496",
-                "2304x1728",
-                "1728x2304",
-                "2688x1536",
-                "1536x2688",
-                "3072x1312"
-              ],
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Exact size",
-                  "description": "Exact output pixels; only explicitly compatible supplies are eligible. Conflicting resolution/aspect ratio is rejected."
-                },
-                "zh-CN": {
-                  "label": "精确尺寸",
-                  "description": "精确输出像素，仅选择明确支持的渠道；与分辨率档位或画幅冲突时拒绝。"
-                }
-              }
-            },
-            {
-              "name": "seed",
-              "type": "integer",
-              "required": false,
-              "minimum": 0,
-              "maximum": 2147483647,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Seed",
-                  "description": "Optional random seed; matching seeds do not guarantee identical results across providers."
-                },
-                "zh-CN": {
-                  "label": "随机种子",
-                  "description": "可选随机种子；不同渠道使用相同种子不保证结果完全一致。"
-                }
-              }
-            },
-            {
-              "name": "background",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "transparent"
-              ],
-              "default": "auto",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Background",
-                  "description": "auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them."
-                },
-                "zh-CN": {
-                  "label": "背景",
-                  "description": "auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。"
-                }
-              }
-            },
-            {
-              "name": "n",
-              "type": "integer",
-              "required": false,
-              "values": [
-                1
-              ],
-              "default": 1,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Outputs per request",
-                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
-                },
-                "zh-CN": {
-                  "label": "单次请求输出数量",
-                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "operation": "generate_image",
-          "input_modes": [
-            "image"
-          ],
-          "input_constraints": {
-            "image": {
-              "min_prompt_characters": 1,
-              "max_prompt_characters": 5000,
-              "min_references": 1,
-              "max_references": 10,
-              "allowed_reference_roles": [
-                "reference_image"
-              ]
-            }
-          },
-          "request_schema": "#/components/schemas/StandardImageGenerationRequest",
-          "parameters": [
-            {
-              "name": "resolution",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1K",
-                "2K"
-              ],
-              "default": "1K",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Resolution",
-                  "description": "Output resolution."
-                },
-                "zh-CN": {
-                  "label": "分辨率",
-                  "description": "输出内容的分辨率。"
-                }
-              }
-            },
-            {
-              "name": "aspect_ratio",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "1:1",
-                "3:2",
-                "2:3",
-                "4:3",
-                "3:4",
-                "16:9",
-                "9:16",
-                "21:9"
-              ],
-              "default": "1:1",
-              "control": "aspect_ratio",
-              "locales": {
-                "en": {
-                  "label": "Aspect ratio",
-                  "description": "Output aspect ratio."
-                },
-                "zh-CN": {
-                  "label": "画幅",
-                  "description": "输出内容的宽高比。"
-                }
-              }
-            },
-            {
-              "name": "size",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1024x1024",
-                "1216x832",
-                "832x1216",
-                "1152x864",
-                "864x1152",
-                "1344x768",
-                "768x1344",
-                "1536x640",
-                "2048x2048",
-                "2496x1664",
-                "1664x2496",
-                "2304x1728",
-                "1728x2304",
-                "2688x1536",
-                "1536x2688",
-                "3072x1312"
-              ],
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Exact size",
-                  "description": "Exact output pixels; only explicitly compatible supplies are eligible. Conflicting resolution/aspect ratio is rejected."
-                },
-                "zh-CN": {
-                  "label": "精确尺寸",
-                  "description": "精确输出像素，仅选择明确支持的渠道；与分辨率档位或画幅冲突时拒绝。"
-                }
-              }
-            },
-            {
-              "name": "seed",
-              "type": "integer",
-              "required": false,
-              "minimum": 0,
-              "maximum": 2147483647,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Seed",
-                  "description": "Optional random seed; matching seeds do not guarantee identical results across providers."
-                },
-                "zh-CN": {
-                  "label": "随机种子",
-                  "description": "可选随机种子；不同渠道使用相同种子不保证结果完全一致。"
-                }
-              }
-            },
-            {
-              "name": "background",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "transparent"
-              ],
-              "default": "auto",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Background",
-                  "description": "auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them."
-                },
-                "zh-CN": {
-                  "label": "背景",
-                  "description": "auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。"
                 }
               }
             },
@@ -11356,23 +10973,10 @@
             },
             "reference": {
               "min_references": 1,
-              "max_references": 9,
+              "max_references": 6,
               "allowed_reference_roles": [
-                "reference_image",
-                "reference_video"
-              ],
-              "reference_counts_by_role": {
-                "reference_image": {
-                  "minimum": 0,
-                  "maximum": 6
-                },
-                "reference_video": {
-                  "minimum": 0,
-                  "maximum": 3,
-                  "max_input_seconds": 3,
-                  "max_duration_with_multiple": 10
-                }
-              }
+                "reference_image"
+              ]
             },
             "text": {
               "min_references": 0,
@@ -12539,11 +12143,7 @@
                 "5:4",
                 "9:16",
                 "16:9",
-                "21:9",
-                "4:1",
-                "1:4",
-                "8:1",
-                "1:8"
+                "21:9"
               ],
               "default": "auto",
               "control": "aspect_ratio",
@@ -15528,20 +15128,13 @@
           "input_constraints": {
             "image": {
               "min_references": 1,
-              "max_references": 2,
+              "max_references": 1,
               "allowed_reference_roles": [
-                "first_frame",
-                "last_frame"
+                "first_frame"
               ],
-              "first_last_frame_resolution": "1080p",
-              "first_last_frame_silent_only": true,
               "reference_counts_by_role": {
                 "first_frame": {
                   "minimum": 1,
-                  "maximum": 1
-                },
-                "last_frame": {
-                  "minimum": 0,
                   "maximum": 1
                 }
               }
@@ -15585,11 +15178,11 @@
               "locales": {
                 "en": {
                   "label": "Resolution",
-                  "description": "Output resolution. With first_frame and last_frame together, only 1080p is available and is used when omitted."
+                  "description": "Output resolution."
                 },
                 "zh-CN": {
                   "label": "分辨率",
-                  "description": "输出内容的分辨率。 同时提供首尾帧时只支持 1080p，省略时自动使用该分辨率。"
+                  "description": "输出内容的分辨率。"
                 }
               }
             },
@@ -15626,11 +15219,11 @@
               "locales": {
                 "en": {
                   "label": "Generate audio",
-                  "description": "Generate native audio with the video. With first_frame and last_frame together, omit generate_audio or set it to false."
+                  "description": "Generate native audio with the video."
                 },
                 "zh-CN": {
                   "label": "生成音频",
-                  "description": "随视频生成原生音频。 同时提供首尾帧时只能生成无声视频，请省略 generate_audio 或设为 false。"
+                  "description": "随视频生成原生音频。"
                 }
               }
             },
@@ -16466,8 +16059,6 @@
                 "16:9",
                 "9:16",
                 "1:1",
-                "4:3",
-                "3:4",
                 "21:9"
               ],
               "default": "16:9",
@@ -16796,8 +16387,6 @@
                 "16:9",
                 "9:16",
                 "1:1",
-                "4:3",
-                "3:4",
                 "21:9"
               ],
               "default": "auto",
@@ -19458,9 +19047,7 @@
                 "2:3",
                 "5:4",
                 "4:5",
-                "21:9",
-                "4:1",
-                "1:4"
+                "21:9"
               ],
               "default": "1:1",
               "control": "aspect_ratio",
@@ -19490,8 +19077,6 @@
                 "1120x896",
                 "896x1120",
                 "1344x576",
-                "2048x512",
-                "512x2048",
                 "2048x2048",
                 "2560x1440",
                 "1440x2560",
@@ -19501,9 +19086,7 @@
                 "1664x2496",
                 "2240x1792",
                 "1792x2240",
-                "3024x1296",
-                "4096x1024",
-                "1024x4096"
+                "3024x1296"
               ],
               "control": "select",
               "locales": {
@@ -19591,9 +19174,7 @@
                 "2:3",
                 "5:4",
                 "4:5",
-                "21:9",
-                "4:1",
-                "1:4"
+                "21:9"
               ],
               "default": "auto",
               "control": "aspect_ratio",
@@ -19623,8 +19204,6 @@
                 "1120x896",
                 "896x1120",
                 "1344x576",
-                "2048x512",
-                "512x2048",
                 "2048x2048",
                 "2560x1440",
                 "1440x2560",
@@ -19634,9 +19213,7 @@
                 "1664x2496",
                 "2240x1792",
                 "1792x2240",
-                "3024x1296",
-                "4096x1024",
-                "1024x4096"
+                "3024x1296"
               ],
               "control": "select",
               "locales": {
@@ -23054,7 +22631,6 @@
               "type": "string",
               "required": false,
               "values": [
-                "480p",
                 "768P"
               ],
               "default": "768P",
@@ -24915,28 +24491,6 @@
               }
             },
             {
-              "name": "background",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "opaque",
-                "transparent"
-              ],
-              "default": "auto",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Background",
-                  "description": "auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them."
-                },
-                "zh-CN": {
-                  "label": "背景",
-                  "description": "auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。"
-                }
-              }
-            },
-            {
               "name": "n",
               "type": "integer",
               "required": false,
@@ -25075,28 +24629,6 @@
                 "zh-CN": {
                   "label": "质量",
                   "description": "图片生成质量档位。"
-                }
-              }
-            },
-            {
-              "name": "background",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "opaque",
-                "transparent"
-              ],
-              "default": "auto",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Background",
-                  "description": "auto lets the model decide. transparent returns a PNG with an alpha channel; opaque always fills the background. opaque and transparent are only served by channels that support them."
-                },
-                "zh-CN": {
-                  "label": "背景",
-                  "description": "auto 由模型决定；transparent 输出带透明通道的 PNG；opaque 一定铺满背景。opaque 与 transparent 只走支持该选项的渠道。"
                 }
               }
             },
@@ -25612,11 +25144,11 @@
       "locales": {
         "en": {
           "label": "PixVerse V6",
-          "description": "Generate 720p or 1080p video from text, a first frame, or start and end frames, or new scenes from reference images, with optional native audio."
+          "description": "Generate 720p video from text, a first frame, or start and end frames, or new scenes from reference images, with optional native audio."
         },
         "zh-CN": {
           "label": "PixVerse V6",
-          "description": "用文字、首帧或首尾帧生成视频，也可用参考图生成新场景。支持 720p/1080p 和可选原生音频。"
+          "description": "用文字、首帧或首尾帧生成视频，也可用参考图生成新场景。支持 720p 和可选原生音频。"
         }
       },
       "operations": [
@@ -25668,8 +25200,7 @@
               "type": "string",
               "required": false,
               "values": [
-                "720p",
-                "1080p"
+                "720p"
               ],
               "default": "720p",
               "control": "select",
@@ -25802,8 +25333,7 @@
               "type": "string",
               "required": false,
               "values": [
-                "720p",
-                "1080p"
+                "720p"
               ],
               "default": "720p",
               "control": "select",
@@ -28632,7 +28162,7 @@
           "input_constraints": {
             "image": {
               "min_references": 1,
-              "max_references": 5,
+              "max_references": 3,
               "allowed_reference_roles": [
                 "reference_image"
               ]
@@ -30819,228 +30349,6 @@
                 "zh-CN": {
                   "label": "拓扑",
                   "description": "网格面类型：triangle 三角面或 quad 四边面（部分模型支持四边面重拓扑）；glb 文件内仍以三角面存储。"
-                }
-              }
-            },
-            {
-              "name": "n",
-              "type": "integer",
-              "required": false,
-              "values": [
-                1
-              ],
-              "default": 1,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Outputs per request",
-                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
-                },
-                "zh-CN": {
-                  "label": "单次请求输出数量",
-                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
-                }
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "tencent/hy-image-3.5",
-      "aliases": [
-        "hy-image-v3.5",
-        "hy-image-3.5"
-      ],
-      "locales": {
-        "en": {
-          "label": "HY Image 3.5",
-          "description": "Tencent Hunyuan Image 3.5 GA model for text-to-image and editing with up to 5 references, up to 2K"
-        },
-        "zh-CN": {
-          "label": "HY Image 3.5",
-          "description": "腾讯混元图像 3.5 正式版，支持文生图与最多 5 张参考图的局部编辑与风格融合，最高 2K"
-        }
-      },
-      "operations": [
-        {
-          "operation": "generate_image",
-          "input_modes": [
-            "text"
-          ],
-          "input_constraints": {
-            "text": {
-              "min_references": 0,
-              "max_references": 0,
-              "allowed_reference_roles": []
-            }
-          },
-          "request_schema": "#/components/schemas/StandardImageGenerationRequest",
-          "parameters": [
-            {
-              "name": "resolution",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1K",
-                "2K"
-              ],
-              "default": "2K",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Resolution",
-                  "description": "Output resolution."
-                },
-                "zh-CN": {
-                  "label": "分辨率",
-                  "description": "输出内容的分辨率。"
-                }
-              }
-            },
-            {
-              "name": "aspect_ratio",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1:1",
-                "4:3",
-                "3:4",
-                "16:9",
-                "9:16",
-                "21:9"
-              ],
-              "default": "1:1",
-              "control": "aspect_ratio",
-              "locales": {
-                "en": {
-                  "label": "Aspect ratio",
-                  "description": "Output aspect ratio."
-                },
-                "zh-CN": {
-                  "label": "画幅",
-                  "description": "输出内容的宽高比。"
-                }
-              }
-            },
-            {
-              "name": "seed",
-              "type": "integer",
-              "required": false,
-              "minimum": 1,
-              "maximum": 2147483647,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Seed",
-                  "description": "Optional random seed; matching seeds do not guarantee identical results across providers."
-                },
-                "zh-CN": {
-                  "label": "随机种子",
-                  "description": "可选随机种子；不同渠道使用相同种子不保证结果完全一致。"
-                }
-              }
-            },
-            {
-              "name": "n",
-              "type": "integer",
-              "required": false,
-              "values": [
-                1
-              ],
-              "default": 1,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Outputs per request",
-                  "description": "Number of outputs from one API request (one Job), not the application batch size. For multiple Jobs, submit separate requests; n=1 does not prevent application-managed batching."
-                },
-                "zh-CN": {
-                  "label": "单次请求输出数量",
-                  "description": "单次 API 请求（一个 Job）的输出数量，不是应用的批量张数。应用可提交多个独立请求组成一批；n=1 不表示应用只能生成一张。"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "operation": "generate_image",
-          "input_modes": [
-            "image"
-          ],
-          "input_constraints": {
-            "image": {
-              "min_references": 1,
-              "max_references": 5,
-              "allowed_reference_roles": [
-                "reference_image"
-              ]
-            }
-          },
-          "request_schema": "#/components/schemas/StandardImageGenerationRequest",
-          "parameters": [
-            {
-              "name": "resolution",
-              "type": "string",
-              "required": false,
-              "values": [
-                "1K",
-                "2K"
-              ],
-              "default": "2K",
-              "control": "select",
-              "locales": {
-                "en": {
-                  "label": "Resolution",
-                  "description": "Output resolution."
-                },
-                "zh-CN": {
-                  "label": "分辨率",
-                  "description": "输出内容的分辨率。"
-                }
-              }
-            },
-            {
-              "name": "aspect_ratio",
-              "type": "string",
-              "required": false,
-              "values": [
-                "auto",
-                "1:1",
-                "4:3",
-                "3:4",
-                "16:9",
-                "9:16",
-                "21:9"
-              ],
-              "default": "auto",
-              "control": "aspect_ratio",
-              "locales": {
-                "en": {
-                  "label": "Aspect ratio",
-                  "description": "Output aspect ratio."
-                },
-                "zh-CN": {
-                  "label": "画幅",
-                  "description": "输出内容的宽高比。"
-                }
-              }
-            },
-            {
-              "name": "seed",
-              "type": "integer",
-              "required": false,
-              "minimum": 1,
-              "maximum": 2147483647,
-              "control": "number",
-              "locales": {
-                "en": {
-                  "label": "Seed",
-                  "description": "Optional random seed; matching seeds do not guarantee identical results across providers."
-                },
-                "zh-CN": {
-                  "label": "随机种子",
-                  "description": "可选随机种子；不同渠道使用相同种子不保证结果完全一致。"
                 }
               }
             },

@@ -395,14 +395,6 @@
             }
           },
           {
-            "name": "slow",
-            "in": "query",
-            "description": "Slow keeps only succeeded jobs that took notably longer than usual: more than twice typical_duration_ms and over 30 seconds longer.",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
             "name": "source",
             "in": "query",
             "schema": {
@@ -1436,10 +1428,6 @@
           "official_savings": {
             "$ref": "#/components/schemas/types.YIRAnalyticsOfficialSavings"
           },
-          "slow_jobs": {
-            "description": "SlowJobs counts succeeded jobs that took more than twice the usual time for the same model and spec and over\n30 seconds longer. Omitted while the usual times are unavailable.",
-            "type": "integer"
-          },
           "status_breakdown": {
             "$ref": "#/components/schemas/types.YIRAnalyticsStatusBreakdown"
           },
@@ -1626,10 +1614,6 @@
           "latency_hint": {
             "$ref": "#/components/schemas/types.YIRLogLatencyHint"
           },
-          "slow": {
-            "description": "Slow is true when the job has taken more than twice TypicalDurationMS and over 30 seconds longer.",
-            "type": "boolean"
-          },
           "source": {
             "type": "string"
           },
@@ -1644,10 +1628,6 @@
           },
           "total_charged_by_yir": {
             "type": "string"
-          },
-          "typical_duration_ms": {
-            "description": "TypicalDurationMS is the median time of succeeded jobs with the same model, operation and spec across Yir over\nthe past 7 days. Omitted for failed and cancelled jobs, and when there are too few comparable jobs.",
-            "type": "integer"
           },
           "updated_at": {
             "type": "string"
@@ -1920,10 +1900,6 @@
           "routing": {
             "$ref": "#/components/schemas/types.YIRLogRoutingView"
           },
-          "slow": {
-            "description": "Slow is true when the job has taken more than twice TypicalDurationMS and over 30 seconds longer.",
-            "type": "boolean"
-          },
           "source": {
             "type": "string"
           },
@@ -1944,10 +1920,6 @@
           },
           "total_charged_by_yir": {
             "type": "string"
-          },
-          "typical_duration_ms": {
-            "description": "TypicalDurationMS is the median time of succeeded jobs with the same model, operation and spec across Yir over\nthe past 7 days. Omitted for failed and cancelled jobs, and when there are too few comparable jobs.",
-            "type": "integer"
           },
           "updated_at": {
             "type": "string"
@@ -2217,10 +2189,6 @@
           },
           "retryable": {
             "type": "boolean"
-          },
-          "suggested_voice": {
-            "description": "SuggestedVoice is an optional alternative voice ID. It is never applied automatically.",
-            "type": "string"
           }
         }
       },
@@ -2249,8 +2217,6 @@
           "YIR_INVALID_ROUTING_OVERRIDE",
           "YIR_ROUTING_OVERRIDE_NOT_ALLOWED",
           "YIR_INSUFFICIENT_BALANCE",
-          "YIR_PREMIUM_EXCEEDED",
-          "YIR_PRICE_UNKNOWN",
           "YIR_BUDGET_EXCEEDED",
           "YIR_SPEND_LIMIT_EXCEEDED",
           "YIR_JOB_NOT_FOUND",
@@ -2278,8 +2244,6 @@
           "YIRStandardV1ErrorCodeInvalidRoutingOverride",
           "YIRStandardV1ErrorCodeRoutingOverrideNotAllowed",
           "YIRStandardV1ErrorCodeInsufficientBalance",
-          "YIRStandardV1ErrorCodePremiumExceeded",
-          "YIRStandardV1ErrorCodePriceUnknown",
           "YIRStandardV1ErrorCodeBudgetExceeded",
           "YIRStandardV1ErrorCodeSpendLimitExceeded",
           "YIRStandardV1ErrorCodeJobNotFound",
@@ -2479,13 +2443,7 @@
           "expires_at": {
             "type": "string"
           },
-          "file_id": {
-            "type": "string"
-          },
           "media_type": {
-            "type": "string"
-          },
-          "reusable_until": {
             "type": "string"
           },
           "role": {
@@ -2530,20 +2488,20 @@
       "aigcprotocol.CanonicalTaskInputModeV2": {
         "type": "string",
         "enum": [
-          "multiview",
           "text",
           "image",
           "layer_decomposition",
           "upscale",
-          "reference"
+          "reference",
+          "multiview"
         ],
         "x-enum-varnames": [
-          "CanonicalTaskInputModeMultiviewV2",
           "CanonicalTaskInputModeTextV2",
           "CanonicalTaskInputModeImageV2",
           "CanonicalTaskInputModeLayerDecompositionV2",
           "CanonicalTaskInputModeUpscaleV2",
-          "CanonicalTaskInputModeReferenceV2"
+          "CanonicalTaskInputModeReferenceV2",
+          "CanonicalTaskInputModeMultiviewV2"
         ]
       },
       "aigcprotocol.CanonicalTaskSpecificationV2": {
@@ -2613,7 +2571,7 @@
             "type": "integer"
           },
           "output_format": {
-            "description": "OutputFormat 取值由模型与操作决定，帧参数只用于 gif；省略格式保持既有任务身份。",
+            "description": "OutputFormat 只接受 gif 或 svg，帧参数只用于 gif；静态图不写入，保持既有任务身份。",
             "type": "string"
           },
           "pbr": {
@@ -3048,17 +3006,6 @@
               "any"
             ]
           },
-          "default_max_premium": {
-            "type": "string",
-            "enum": [
-              "0",
-              "20",
-              "30",
-              "50",
-              "100",
-              "unlimited"
-            ]
-          },
           "default_preference": {
             "type": "string"
           },
@@ -3171,17 +3118,6 @@
               "any"
             ]
           },
-          "default_max_premium": {
-            "type": "string",
-            "enum": [
-              "0",
-              "20",
-              "30",
-              "50",
-              "100",
-              "unlimited"
-            ]
-          },
           "default_preference": {
             "type": "string",
             "enum": [
@@ -3217,17 +3153,6 @@
               "original",
               "genuine",
               "any"
-            ]
-          },
-          "default_max_premium": {
-            "type": "string",
-            "enum": [
-              "0",
-              "20",
-              "30",
-              "50",
-              "100",
-              "unlimited"
             ]
           },
           "default_preference": {

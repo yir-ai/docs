@@ -250,7 +250,7 @@
       "post": {
         "operationId": "quoteBatch",
         "summary": "Quote up to 20 requests",
-        "description": "Quotes up to 20 image, video, audio or 3D requests against the same pricing snapshot. Each request is evaluated with the same rules as the corresponding single-request quote. An invalid request returns an error in its own result entry; pricing-data and infrastructure failures fail the entire call. This endpoint does not enumerate model specifications or infer equivalent quality across models.",
+        "description": "Quotes up to 20 image, video or audio requests against the same pricing snapshot. Each request is evaluated with the same rules as the corresponding single-request quote. An invalid request returns an error in its own result entry; pricing-data and infrastructure failures fail the entire call. This endpoint does not enumerate model specifications or infer equivalent quality across models.",
         "tags": [
           "Images",
           "Videos",
@@ -1803,7 +1803,7 @@
               "cost",
               "speed"
             ],
-            "description": "Overrides the routing profile default for route ordering. cost (the default) orders routes by estimated price, lowest first. speed orders routes by observed upstream median latency for the same model and specification, fastest first; routes with fewer than 5 recent samples follow, ordered by estimated price. max_cost, only and fallback apply unchanged."
+            "description": "Overrides the routing profile default for route ordering. cost (the default) orders routes by estimated price, lowest first. speed orders routes by observed upstream median latency for the same model and specification, fastest first; routes with fewer than 10 recent samples follow, ordered by estimated price. max_cost, only and fallback apply unchanged."
           },
           "only": {
             "type": "array",
@@ -1829,21 +1829,9 @@
             ],
             "description": "Lowest acceptable fidelity of the delivered file, judged from the vendor's C2PA content signature. original: only routes verified as untouched vendor API output, plus the official channel. genuine (the default): excludes routes known to upscale or otherwise alter the output, or found to serve a different model than listed. any: no restriction, cheapest. Overrides the routing profile default. When every route is excluded the request fails with YIR_FIDELITY_EXCLUDED; quotes report the specification as unavailable."
           },
-          "max_premium": {
-            "type": "string",
-            "enum": [
-              "0",
-              "20",
-              "30",
-              "50",
-              "100",
-              "unlimited"
-            ],
-            "description": "Maximum next-attempt estimate increase in percent over the first attempt. Differences up to USD 0.10 are exempt. Independent of max_cost and content rejection protection. Omit to inherit, unlimited disables this limit."
-          },
           "accelerate": {
             "type": "boolean",
-            "description": "Route acceleration, on by default; overrides the routing profile default. When a low-cost image attempt stays unresolved upstream well past its recent timing cutoff (usually 1.5 to 13 minutes, and shorter while a channel is slow) and another eligible route remains within only, variants, max_cost and the three-attempt limit, Yir starts the next route (at most once per Job). The cut-off attempt is not cancelled and can run alongside the next route; whichever finishes first supplies the result. If upstream bills both attempts, both actual costs are charged and count toward max_cost. Requires fallback. Only image jobs are accelerated; video jobs are not, because a cut-off video attempt can still be billed. Set false to always wait for the first channel."
+            "description": "Route acceleration, on by default; overrides the routing profile default. When an image attempt stays unresolved upstream well past that channel's usual completion time (about twice its recent p99, at least 5 minutes) and another eligible route remains within only, max_cost and the three-attempt limit, Yir cuts the attempt off and retries on the next route. The cut-off attempt never supplies the result; if its upstream bills it anyway, that actual cost is charged like any other upstream-billed attempt and counts toward max_cost. Requires fallback. Only image jobs are accelerated; video jobs are not, because a cut-off video attempt can still be billed. Set false to always wait for the first channel."
           }
         }
       },
@@ -2332,6 +2320,7 @@
         "additionalProperties": false,
         "required": [
           "type",
+          "prompt",
           "references"
         ],
         "properties": {
@@ -2341,8 +2330,9 @@
           },
           "prompt": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 20000,
-            "description": "Text may be omitted or blank only when the model input contract declares prompt_optional and the selected channel supports it. Text-only generation still requires a prompt. No text is synthesized."
+            "pattern": "\\S"
           },
           "references": {
             "type": "array",
@@ -2407,7 +2397,7 @@
                   "type": "number",
                   "exclusiveMinimum": 0,
                   "maximum": 600,
-                  "description": "Length in seconds of a URL reference_video or reference_audio, with up to three decimal places. Supported on Wan 3.0 and HappyWan (including Prime), Seedance 2.0 (including Fast and Mini), 2.5, 2.6 (including both Flash variants), Muse Video 2.0, MAGI-2.5 and MiniMax H3 (including Max, Lite and Highspeed). Gemini Omni 1.2 Flash also accepts this field to validate the 3-second limit per reference video without changing the estimate. Omit for file_id. Quotes can use these values without downloading the URLs. Declare every priced URL to get an input duration estimate where available. Submission uses measured durations after import."
+                  "description": "Length in seconds of a URL reference_video or reference_audio, with up to three decimal places. Supported on Wan 3.0 and HappyWan (including Prime), Seedance 2.0 (including Fast and Mini), 2.5, 2.6 (including both Flash variants), Muse Video 2.0 and MiniMax H3 (including Max, Lite and Highspeed). Omit for file_id. Quotes can use these values without downloading the URLs. Declare every priced URL to get an input duration estimate where available. Submission uses measured durations after import."
                 }
               },
               "oneOf": [
@@ -3378,7 +3368,7 @@
           "reason": {
             "type": "string",
             "minLength": 1,
-            "description": "Present when unavailable. Known values include fallback_disabled, routing_restricted, no_matching_alternative, temporarily_unavailable, budget_insufficient, premium_exceeded, balance_insufficient and estimate_unavailable. Handle unknown values as unavailable."
+            "description": "Present when unavailable. Known values include fallback_disabled, routing_restricted, no_matching_alternative, temporarily_unavailable, budget_insufficient, balance_insufficient and estimate_unavailable. Handle unknown values as unavailable."
           },
           "minimum_budget": {
             "type": "string",
@@ -4007,8 +3997,6 @@
               "YIR_ROUTING_OVERRIDE_NOT_ALLOWED",
               "YIR_INSUFFICIENT_BALANCE",
               "YIR_BUDGET_EXCEEDED",
-              "YIR_PREMIUM_EXCEEDED",
-              "YIR_PRICE_UNKNOWN",
               "YIR_SPEND_LIMIT_EXCEEDED",
               "YIR_JOB_NOT_FOUND",
               "YIR_FILE_NOT_FOUND",
@@ -4070,11 +4058,6 @@
           },
           "content_rejection": {
             "$ref": "#/components/schemas/ContentRejection"
-          },
-          "suggested_voice": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9]{20}$",
-            "description": "Optional ElevenLabs alternative voice ID on YIR_INPUT_REJECTED when the requested voice was not found. It sounds different. Preview it and confirm before changing parameters.voice. Yir never substitutes it automatically."
           },
           "doc_url": {
             "type": "string",
@@ -5602,14 +5585,6 @@
               ]
             }
           },
-          "first_last_frame_resolution": {
-            "type": "string",
-            "description": "The only available resolution when first_frame and last_frame are supplied together. Also used if resolution is omitted for that pair."
-          },
-          "first_last_frame_silent_only": {
-            "type": "boolean",
-            "description": "When true, a first_frame and last_frame pair only supports silent video. Omit generate_audio or set it to false."
-          },
           "max_duration_by_reference_role": {
             "type": "object",
             "description": "Maximum generated video duration in seconds when a reference of the keyed role is present; not input media duration.",
@@ -5635,16 +5610,6 @@
                 "maximum": {
                   "type": "integer",
                   "minimum": 0
-                },
-                "max_input_seconds": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "description": "Maximum duration in seconds of each input clip with this role."
-                },
-                "max_duration_with_multiple": {
-                  "type": "integer",
-                  "minimum": 1,
-                  "description": "Maximum output duration in seconds when more than one reference with this role is supplied."
                 }
               }
             }

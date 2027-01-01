@@ -30,7 +30,7 @@ Errors use one stable shape, whether they come back from an HTTP request or appe
 - `doc_url` links to the part of these docs that explains the error and how to fix it: this page's entry for the code, or a more specific page, such as the model's page for a parameter it does not accept. Every error response from the Gateway carries it, including a request to an unknown endpoint, which links to the [API reference](/docs/reference). Follow it instead of guessing from `message`; coding agents can fetch it directly.
 - `details` appears on field-level `YIR_INVALID_REQUEST` errors, on `YIR_NO_EXECUTABLE_ROUTE` when your routing settings ruled out the channels that support the request, and on `YIR_MODEL_NOT_FOUND` for a retired model. Each entry names the `field` (for example `parameters.resolution`), a stable `reason` (`unsupported`, `required`, `wrong_type`, `not_allowed`, `invalid`, `unknown_field`, `invalid_body`, `retired` or `unavailable`) and, where the field takes fixed values, the `allowed` values from the model contract; other limits are described in `expected`. Use it to correct the request instead of parsing `message`. Where a rejection has a known fix, `message` ends with a sentence saying what to change, for example which `input.type` to use or which parameter to remove.
 
-For a failed Job, `GET /v1/jobs/{id}/status` returns an error summary. Fetch `GET /v1/jobs/{id}` for the full `error`, including `suggested_voice` when available. Neither Job error includes the HTTP `request_id`.
+For a failed Job, `GET /v1/jobs/{id}/status` returns an error summary. Fetch `GET /v1/jobs/{id}` for the full `error`. Neither Job error includes the HTTP `request_id`.
 
 When the upstream gave a reason for the last failed attempt, a failed Job's `error` usually also carries `provider_error: {provider, message}` with the upstream's own wording, for example a reference video below the model's pixel minimum or an upstream timeout. Failures of Yir's own provider accounts (balance, keys, rate limits, capacity) are not passed through. Links and echoed prompts are removed. Use it to diagnose the failure; its wording is not stable, so keep branching on `code`.
 
@@ -68,8 +68,6 @@ Job errors appear in the `error` of a Job whose status is `failed`. Some codes c
 | [`YIR_EXECUTION_FAILED`](#yir_execution_failed) | — | Yes |
 | [`YIR_INPUT_REJECTED`](#yir_input_rejected) | — | Yes |
 | [`YIR_CONTENT_REJECTED`](#yir_content_rejected) | — | Yes |
-| [`YIR_PREMIUM_EXCEEDED`](#yir_premium_exceeded) | — | Yes |
-| [`YIR_PRICE_UNKNOWN`](#yir_price_unknown) | — | Yes |
 | [`YIR_OUTCOME_TIMEOUT`](#yir_outcome_timeout) | — | Yes |
 | [`YIR_JOB_TIMEOUT`](#yir_job_timeout) | — | Yes |
 | [`YIR_RESULT_DELIVERY_FAILED`](#yir_result_delivery_failed) | — | Yes |
@@ -225,21 +223,13 @@ A reference URL could not be downloaded or its media does not fit the model (the
 
 **What to do:** when the download timed out, could not connect, or got HTTP 429 or 5xx, `retryable` is `true` (`action: retry_later`): check that the URL is public and stays reachable, then submit again. Other download failures, such as HTTP 403 or 404, are not retryable. Otherwise (`action: modify_input`) fix the input or parameters named in `message` or `provider_error.message`, then submit a new request. The model's page lists its reference limits; see also [input file limits](/docs/guides/input-files#limits).
 
-If ElevenLabs cannot find the requested voice, the full Job from `GET /v1/jobs/{id}` may include an alternative ID in `error.suggested_voice`. The lightweight status response omits this field. For example, if George is unavailable, Yir suggests Eldrin (`6WwXjDDEMyNmFG95zycZ`). It sounds different. Preview it and confirm the change before setting `parameters.voice` and submitting with a new idempotency key. Yir never switches voices automatically. If no suggestion is available, check the voice ID or select another voice.
+If ElevenLabs cannot find the voice, check the voice ID or preview and select another voice. Update `parameters.voice` and submit with a new idempotency key.
 
 ### `YIR_CONTENT_REJECTED` [#yir_content_rejected]
 
 A content safety check rejected the Job: Yir's check of the prompt and reference images before submission, the provider's moderation of the prompt, references or output, or Yir's own check of the output (see [content safety](/docs/concepts/task-lifecycle#content-safety)). A provider rejection it did not bill is first tried on up to two more channels, within a price limit when `fallback` is off (see [content rejections](/docs/concepts/routing#content-rejections)); other rejections end the Job. If the Job was blocked before submission, or the provider did not bill the attempt, nothing is charged. If the provider billed the attempt, whether it rejected the prompt or references or generated and then rejected the result, the usual [per-attempt charge](/docs/concepts/billing) applies and no result is delivered. The Job status is still `failed`; the Console labels it Content rejected and leaves it out of success and failure rates.
 
 **What to do:** with `action: modify_input`, ask the end user to change the prompt or reference images, then submit a new request. With `action: fix_request`, your routing settings (`only`, `variants`, `fidelity` or the Routing Profile), `max_cost` or the 20% price limit that applies when `fallback` is off ruled out channels that might accept it: `message` names the setting to relax or the `max_cost` needed, and `doc_url` links to [content rejections](/docs/concepts/routing#content-rejections). Read [`content_rejection`](#content-rejection) for who rejected it and why; on `sexual_minors`, block the end user.
-
-### `YIR_PREMIUM_EXCEEDED` [#yir_premium_exceeded]
-
-Yir stopped fallback because the estimated price increase over the first attempt exceeded `routing.max_premium`. If your budget allows, raise the limit on a new request. You can also try again later.
-
-### `YIR_PRICE_UNKNOWN` [#yir_price_unknown]
-
-Yir could not get a complete estimate, so price protection blocked the route change. Try again later with a new idempotency key.
 
 ### `YIR_OUTCOME_TIMEOUT` [#yir_outcome_timeout]
 

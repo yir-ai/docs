@@ -39,7 +39,7 @@ Models: `openai/gpt-image-2`, `openai/gpt-image-2.5-flare`, `openai/gpt-image-2.
 | `quality` | `auto` (default, the model picks the tier) or a fixed tier. | Only fixed tiers: `low`, `medium`, `high` for GPT Image 2, and also `xhigh`, `max` for GPT Image 2.5 and 2.6. `auto` is rejected because its cost cannot be quoted. A set tier is a minimum: only channels that serve it run the request. Omitted means any channel may run it, and channels with a quality setting use `medium`. |
 | `size` | Pixel sizes such as `1024x1536`, custom `WIDTHxHEIGHT`, or `auto`. | Use `resolution` (`1K`, `2K`, `4K`) and `aspect_ratio` (including `auto`; on GPT Image 2.6 still images, `auto` is `1K` only). On GPT Image 2.6 `gif` output, `size` sets the per-frame pixels (`512x512` or `768x768`). |
 | `n` | Several images per request. | Always `1`. |
-| `background`, `output_format`, `output_compression` | Transparent backgrounds and PNG, JPEG or WebP output with compression. | On GPT Image 2: not available. On GPT Image 2.5: `background` (`auto`, `opaque`, `transparent`) is available; `output_format` and `output_compression` are not available. On GPT Image 2.6: `background` (`auto`, `opaque`, `transparent`) is available for still images, and `output_format` accepts `gif` (with `frame_count`, `frame_duration_ms`, `size`) or text-to-image `svg` (1K/2K); `output_compression` is not available. |
+| `background`, `output_format`, `output_compression` | Transparent backgrounds and PNG, JPEG or WebP output with compression. | On GPT Image 2 and 2.5: not available. On GPT Image 2.6: `background` (`auto`, `opaque`, `transparent`) is available for still images, and `output_format` accepts `gif` (with `frame_count`, `frame_duration_ms`, `size`) or text-to-image `svg` (1K/2K); `output_compression` is not available. |
 | `moderation` | `auto` or `low`. | Not available. |
 | `stream`, `partial_images` | Streamed partial images. | Not available; results arrive when the Job finishes. |
 | `mask` | Inpainting mask on the edits endpoint. | Not available. Edits use `reference_image` references and the prompt. |
@@ -81,7 +81,7 @@ Model: `google/gemini-omni-1.1-flash`. Set `duration` explicitly to a supported 
 | `google/nano-banana-3` | SVG layering | A layered SVG from text-to-image or editing. | `output_format: svg` on text-to-image and editing, up to 14 reference images, 1K or 2K only; runs on fal and APIMart Ext (`ext-svg`), not the official route, and can't be combined with `background`, a mask or a reference video. Upstream PNG previews are not returned. |
 | `google/nano-banana-3` | Web and image search, `thinking_level`, upscaling, object segmentation, dense perception | Available. | Set `thinking_level` or use `input.type: upscale` for upscaling. Request segmentation or dense perception through an editing prompt, one output at a time. Search is unavailable. |
 | `google/nano-banana-pro` | Google Search grounding | Available. | Not available (`web_search` is not offered for this model). |
-| `google/nano-banana-pro` | `aspect_ratio` | Vertex AI also lists `9:21`. | 14 ratios plus `auto`. Only fal supports `1:4`, `4:1`, `1:8` and `8:1`. |
+| `google/nano-banana-pro` | `aspect_ratio` | Vertex AI also lists `9:21`. | 10 ratios plus `auto`. |
 | `google/veo-3.1-generate-001`, `google/veo-3.1-fast-generate-001` | Last frame | Available. | `image` mode accepts a `first_frame` plus an optional `last_frame`, priced the same as first-frame video. First and last frames run on the official channel and APIMart's official variant, and for Fast also on fal. |
 | `google/veo-3.1-generate-001` | Reference images | Available. | Not available. |
 | `google/veo-3.1-fast-generate-001` | Reference images | Up to 3 images, 8-second output. | Available in `reference` mode with 1–3 `reference_image` items. Output is fixed at 8 seconds. This mode runs only on fal. |
@@ -123,9 +123,8 @@ Where Alibaba defaults to `1080P` (Wan 2.6, Wan 2.7, Wan 3.0, HappyHorse 1.1) Yi
 | `alibaba/happyhorse-1.1` | `duration` | Any integer from 3 to 15. | Any integer from 3 to 15; default `5`. |
 | `alibaba/happyhorse-1.1` | `resolution`, `aspect_ratio` | `480P` to `1080P`; 9 ratios for text-to-video and reference-to-video. | `720p` or `1080p`; text-to-video and reference-to-video offer `16:9`, `9:16`, `1:1`, `4:3`, `3:4`. |
 | `alibaba/happyhorse-1.1` | Reference to video | 1 to 9 reference images. | 1 to 9 `reference_image` references, on the APIMart channel only; defaults follow Alibaba (`1080p`, `16:9`, 5 s). |
-| `alibaba/qwen-image-2.1` | Size, transparent background | Any area from 512² to 2048² (1:8 to 8:1), transparent backgrounds. | `1K` or `2K` with 7 fixed ratios (edits also accept `auto`), plus `background` (`auto`, `opaque`, `transparent`; explicit `opaque` and `transparent` run on KIE). |
+| `alibaba/qwen-image-2.1` | Size | Any area from 512² to 2048², ratios from 1:8 to 8:1. | `1K` or `2K` with 7 fixed ratios. Edits also accept `auto`. |
 | `alibaba/qwen-image-3.0-pro` | Image editing | 1 to 3 input images. | 1 to 3 references and one 1K or 2K output. Choose one of five ratios, specify 512–2048 pixels per side with `size`, or use `aspect_ratio=auto` with one uploaded file. |
-| `alibaba/qwen-image-3.5` | Size, transparency, editing | Any area from 512² to 2048² (1:8 to 8:1), `force_rgba`, `consistent_edit`, 1 to 10 input images, `seed` 0–2147483647. | `1K` (default) or `2K` across 8 fixed ratios (default `1:1`), `background` (`auto` or `transparent`, no `opaque`), `seed` 0–2147483647, and 1 to 10 references. Exact `size` (16 canvases) and `aspect_ratio=auto` for edits run on fal only; `consistent_edit` is unavailable. |
 | `alibaba/wan-2.6` | `duration` | 2 to 15 seconds (2 to 10 with references). | 5 to 15 seconds; `5` or `10` with references. |
 | `alibaba/wan-2.6` | `resolution`, `aspect_ratio` | Text to video also offers `480P`, `4:3` and `3:4`. | `720p` or `1080p`; text to video is `16:9`, `9:16` or `1:1`. |
 | `alibaba/wan-2.6` | `shot_type`, `audio_url` | Available. | Not available. |
@@ -166,7 +165,7 @@ BFL sets output size with `width` and `height`; Yir offers `resolution` tiers an
 
 | Model | Parameter or feature | Official API | Yir |
 | --- | --- | --- | --- |
-| `klingai/kling-2.6` | Image to video, native audio | Available. | Use `aspect_ratio: "auto"`. With just `first_frame`, audio is off by default and requires `1080p`. Adding `last_frame` requires silent `1080p` output. Omit `resolution` and `generate_audio` to use those settings. |
+| `klingai/kling-2.6` | Image to video, native audio | Available. | One `first_frame` with `aspect_ratio: "auto"`. Audio is off by default and requires `1080p`. |
 | `klingai/kling-2.6` | Voices | Available. | Not available. |
 | `klingai/kling-2.6`, `klingai/kling-3.0` | Motion control `character_orientation`, original audio | Choose `image` or `video`; keeps the reference video's sound by default. | Orientation is fixed to the video; keeping the original sound is not offered. |
 | `klingai/kling-3.0` | `multi_shot`, elements, voices | Available. | Not available. |
@@ -210,7 +209,7 @@ Model `minimax/minimax-h3-image-highspeed` supports text-to-image and editing wi
 | `spacexai/grok-imagine-image` | Edit references | Up to 5 images. | 1 image. |
 | `spacexai/grok-imagine-image-2.0` | `quality` | `low`, `medium`, `auto` (default). | `low` or `medium`, default `low`; no `auto`. Not available when editing. |
 | `spacexai/grok-imagine-image-2.0` | `aspect_ratio` | 15 ratios plus `auto` (default); edits follow the input image. | 7 ratios, default `1:1`. Edits accept `auto`; set it explicitly to follow the input. |
-| `spacexai/grok-imagine-image-2.0` | Edit references | Up to 5 images. | Up to 5 images. [APIMart](/docs/models/spacexai/grok-imagine-image-2-0) accepts up to 3. |
+| `spacexai/grok-imagine-image-2.0` | Edit references | Up to 5 images. | Up to 3 images. |
 | `spacexai/grok-imagine-video` | `duration` | Any integer from 1 to 15; default 8. | At 480p or 720p, text and first-frame inputs accept 1–15 or 30 seconds, default 6. Only text supports 1080p via KIE at 6, 10, 15 or 30 seconds. Reference images accept 1–10 seconds, default 8. |
 | `spacexai/grok-imagine-video` | Audio | On by default. | Always on (`generate_audio: true`); native audio cannot be turned off, and `generate_audio: false` is ignored with a parameter notice. |
 | `spacexai/grok-imagine-video` | `aspect_ratio` | Includes `4:3` and `3:4`; with an input image, defaults to its ratio. | Text input: no `4:3` or `3:4`; default `16:9`. Image input: `auto` only, following the input image; other ratios are ignored with a parameter notice. |
@@ -226,7 +225,6 @@ Model `minimax/minimax-h3-image-highspeed` supports text-to-image and editing wi
 | `recraft/recraft-v3` | `style`, custom styles, `controls` (colors, background, artistic level), `text_layout`, vector output, image inputs | Available. | Not available. Text to raster image only. |
 | `meta/muse-image-1.0` | Size, editing and references | Any size (default `auto`); edits and multi-image composition. | Text input defaults to `1:1` and accepts nine fixed ratios or `auto`. Editing accepts 1 to 10 reference images and outputs one WebP, with native resolution and automatic or explicit aspect ratio. |
 | `meta/muse-image-1.0` | `reasoning_strength`, built-in search tool switches | Available. | Not available. |
-| `tencent/hy-image-3.5` | Resolution, modes, `seed` | Up to 2K (`2048x2048`), custom sizes, 1 to 5 reference images, `seed` 0–2⁶³−1 (`0` random), transparent modes (1.5x cost) and `multi` image sets. | `1K` or `2K` (default `2K`), 6 fixed ratios (plus `auto` default for edits with 1 to 5 references) and `seed` 1–2147483647 on APIMart. Custom pixel sizes, transparent modes and image sets are unavailable. |
 | `midjourney/midjourney-v9` | HD and Thinking | `--hd` and `--thinking` | Set `resolution` to `2K` for HD and `quality` to `high` for Thinking. Both can be enabled together. Each request returns four images. |
 | `midjourney/midjourney-v8.2` | Parameters | Written as `--` flags at the end of the prompt. Midjourney has no official API. | Sent as separate fields in `parameters`: `stylize` (0–1000), `chaos` (0–100), `weird` (0–3000), `raw`, `tile`, `negative_prompt` (`--no`), `style_reference` (1 to 4 numeric `--sref` codes), `style_weight` (0–1000, needs `style_reference`), `image_weight` (`--iw`, 0–3, decimals allowed, only with reference images) and `seed` (0–4294967295). Omitted fields use Midjourney's defaults. A prompt containing `--` flags is rejected. |
 | `midjourney/midjourney-v8.2` | `--v`, `--niji`, `--repeat`, `--fast`/`--relax`/`--turbo`, `--draft`, `--hd`, `--q`, `--sref` image URLs, upscale, variations, pan and zoom | Available. | Not available. Each request returns one grid of four images at standard resolution. |

@@ -50,8 +50,8 @@ check('nano-banana-3 background auto/opaque/transparent, default auto', def(nb3,
 check('nano-banana-3 edit takes 14 images, one mask and one video', sameSet(C(nb3, 'image')?.allowed_reference_roles, ['reference_image', 'mask', 'reference_video']) && C(nb3, 'image')?.reference_counts_by_role?.mask?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_video?.maximum === 1 && C(nb3, 'image')?.reference_counts_by_role?.reference_image?.maximum === 14, C(nb3, 'image'))
 const nbp = 'google/nano-banana-pro'
 check('nano-banana-pro no web_search', !P(nbp, 'web_search'), !!P(nbp, 'web_search'))
-check('nano-banana-pro 14 ratios + auto', sameSet(vals(nbp, 'aspect_ratio'), [
-  'auto', '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9', '4:1', '1:4', '8:1', '1:8',
+check('nano-banana-pro 10 ratios + auto', sameSet(vals(nbp, 'aspect_ratio'), [
+  'auto', '1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9',
 ]), vals(nbp, 'aspect_ratio'))
 for (const v of ['google/veo-3.1-generate-001', 'google/veo-3.1-fast-generate-001']) {
   check(`${v} image mode first_frame plus optional last_frame`, sameSet(C(v, 'image')?.allowed_reference_roles, ['first_frame', 'last_frame']), C(v, 'image')?.allowed_reference_roles)
@@ -101,19 +101,11 @@ for (const mode of ['text', 'image']) {
 check('seedream-5.0-pro resolution 1K/2K default 1K', sameSet(vals('bytedance/seedream-5.0-pro', 'resolution'), ['1K', '2K']) && def('bytedance/seedream-5.0-pro', 'resolution') === '1K', [vals('bytedance/seedream-5.0-pro', 'resolution'), def('bytedance/seedream-5.0-pro', 'resolution')])
 // Alibaba
 for (const a of ['wan-2.6', 'wan-2.7', 'wan-3.0', 'happyhorse-1.1']) check(`${a} resolution default 720p`, def('alibaba/' + a, 'resolution') === '720p', def('alibaba/' + a, 'resolution'))
-for (const q of ['qwen-image-2.1', 'qwen-image-3.0-pro', 'qwen-image-3.5']) check(`${q} default 1K 1:1`, def('alibaba/' + q, 'resolution') === '1K' && def('alibaba/' + q, 'aspect_ratio') === '1:1', [def('alibaba/' + q, 'resolution'), def('alibaba/' + q, 'aspect_ratio')])
-const qwen35 = 'alibaba/qwen-image-3.5'
-check('qwen-image-3.5 1K/2K, 8 ratios (+auto on edits), 16 exact sizes, transparent bg and seed', sameSet(modes(qwen35), ['image', 'text']) && sameSet(vals(qwen35, 'resolution'), ['1K', '2K']) && vals(qwen35, 'aspect_ratio', 'text')?.length === 8 && vals(qwen35, 'aspect_ratio', 'image')?.includes('auto') && def(qwen35, 'aspect_ratio', 'image') === '1:1' && vals(qwen35, 'size')?.length === 16 && sameSet(vals(qwen35, 'background'), ['auto', 'transparent']) && P(qwen35, 'seed')?.minimum === 0 && P(qwen35, 'seed')?.maximum === 2147483647 && C(qwen35, 'image')?.min_references === 1 && C(qwen35, 'image')?.max_references === 10, C(qwen35, 'image'))
+for (const q of ['qwen-image-2.1', 'qwen-image-3.0-pro']) check(`${q} default 1K 1:1`, def('alibaba/' + q, 'resolution') === '1K' && def('alibaba/' + q, 'aspect_ratio') === '1:1', [def('alibaba/' + q, 'resolution'), def('alibaba/' + q, 'aspect_ratio')])
 const hh = 'alibaba/happyhorse-1.1'
 check('happyhorse duration 3..15 default 5', P(hh, 'duration')?.minimum === 3 && P(hh, 'duration')?.maximum === 15 && def(hh, 'duration') === 5, P(hh, 'duration'))
 check('happyhorse reference: 1-9 images, 5 ratios, default 1080p', C(hh, 'reference')?.max_references === 9 && sameSet(vals(hh, 'aspect_ratio', 'reference'), ['16:9', '9:16', '1:1', '4:3', '3:4']) && def(hh, 'resolution', 'reference') === '1080p', [C(hh, 'reference'), vals(hh, 'aspect_ratio', 'reference'), def(hh, 'resolution', 'reference')])
 check('happyhorse res 720p/1080p, text 5 ratios', sameSet(vals(hh, 'resolution'), ['720p', '1080p']) && sameSet(vals(hh, 'aspect_ratio'), ['16:9', '9:16', '1:1', '4:3', '3:4']), [vals(hh, 'resolution'), vals(hh, 'aspect_ratio')])
-for (const id of ['openai/gpt-image-2.5-flare', 'openai/gpt-image-2.5-sunburst', 'openai/gpt-image-2.6-flare', 'openai/gpt-image-2.6-sunburst', 'alibaba/qwen-image-2.1', 'bytedance/seedream-5.5']) {
-  for (const mode of ['text', 'image']) {
-    check(`${id} ${mode} background auto/opaque/transparent`, def(id, 'background', mode) === 'auto' && sameSet(vals(id, 'background', mode), ['auto', 'opaque', 'transparent']), vals(id, 'background', mode))
-  }
-}
-check('gpt-image-2 no background', !P('openai/gpt-image-2', 'background'), !!P('openai/gpt-image-2', 'background'))
 check('qwen-image-2.1 1K/2K with 7 ratios', sameSet(vals('alibaba/qwen-image-2.1', 'resolution'), ['1K', '2K']) && vals('alibaba/qwen-image-2.1', 'aspect_ratio').length === 7, [vals('alibaba/qwen-image-2.1', 'resolution'), vals('alibaba/qwen-image-2.1', 'aspect_ratio')?.length])
 const qwen30 = 'alibaba/qwen-image-3.0-pro'
 check('qwen-image-3.0-pro editing preserves five preset ratios and adds automatic fitting', sameSet(modes(qwen30), ['image', 'text']) && C(qwen30, 'image')?.min_references === 1 && C(qwen30, 'image')?.max_references === 3 && sameSet(vals(qwen30, 'aspect_ratio', 'image'), ['1:1', '4:3', '3:4', '16:9', '9:16', 'auto']) && sameSet(vals(qwen30, 'resolution', 'image'), ['1K', '2K']), C(qwen30, 'image'))
@@ -172,10 +164,8 @@ check('flux-pro-1.1-ultra 5 ratios default 1:1, has 2K', vals('bfl/flux-pro-1.1-
 check('prodia 1K with 5 ratios', sameSet(vals('prodia/flux-fast-schnell', 'resolution'), ['1K']) && sameSet(vals('prodia/flux-fast-schnell', 'aspect_ratio'), ['1:1', '4:3', '3:4', '16:9', '9:16']), [vals('prodia/flux-fast-schnell', 'resolution'), vals('prodia/flux-fast-schnell', 'aspect_ratio')])
 // Kling / MiniMax
 const kling26 = C('klingai/kling-2.6', 'image')
-check('kling-2.6 optional last frame, silent 1080p only with the pair', kling26?.first_last_frame_resolution === '1080p' &&
-  kling26.first_last_frame_silent_only === true && kling26.reference_counts_by_role?.first_frame?.minimum === 1 &&
-  kling26.reference_counts_by_role?.last_frame?.minimum === 0 && kling26.reference_counts_by_role?.last_frame?.maximum === 1, kling26)
-check('kling-2.6 frame roles, aspect auto', sameSet(kling26?.allowed_reference_roles, ['first_frame', 'last_frame']) && sameSet(vals('klingai/kling-2.6', 'aspect_ratio', 'image'), ['auto']), [C('klingai/kling-2.6', 'image'), vals('klingai/kling-2.6', 'aspect_ratio', 'image')])
+check('kling-2.6 single first frame, aspect auto', kling26?.min_references === 1 && kling26.max_references === 1 &&
+  sameSet(kling26.allowed_reference_roles, ['first_frame']) && sameSet(vals('klingai/kling-2.6', 'aspect_ratio', 'image'), ['auto']), kling26)
 check('kling-2.6 generate_audio default false', def('klingai/kling-2.6', 'generate_audio') === false && vals('klingai/kling-2.6', 'generate_audio')?.includes(true), [vals('klingai/kling-2.6', 'generate_audio'), def('klingai/kling-2.6', 'generate_audio')])
 check('kling-3.0 duration 3..15', P('klingai/kling-3.0', 'duration')?.minimum === 3 && P('klingai/kling-3.0', 'duration')?.maximum === 15, P('klingai/kling-3.0', 'duration'))
 check('minimax-h3 defaults 768P / 6s', def('minimax/minimax-h3', 'resolution') === '768P' && def('minimax/minimax-h3', 'duration') === 6, [def('minimax/minimax-h3', 'resolution'), def('minimax/minimax-h3', 'duration')])
@@ -212,7 +202,7 @@ check('grok-2.0 quality low/medium default low', sameSet(vals(g2, 'quality'), ['
 check('grok-2.0 no quality when editing', !P(g2, 'quality', 'image'), !!P(g2, 'quality', 'image'))
 check('grok-2.0 7 ratios default 1:1', vals(g2, 'aspect_ratio').length === 7 && def(g2, 'aspect_ratio') === '1:1', vals(g2, 'aspect_ratio'))
 check('grok-2.0 edits accept auto', vals(g2, 'aspect_ratio', 'image')?.includes('auto'), vals(g2, 'aspect_ratio', 'image'))
-check('grok-2.0 edit up to 5 refs', C(g2, 'image')?.max_references === 5, C(g2, 'image')?.max_references)
+check('grok-2.0 edit up to 3 refs', C(g2, 'image')?.max_references === 3, C(g2, 'image')?.max_references)
 const gv = 'spacexai/grok-imagine-video'
 check('grok-video default duration 6', def(gv, 'duration') === 6, def(gv, 'duration'))
 check('grok-video text durations 1..15 plus 30', sameSet(vals(gv, 'duration'), [...Array.from({ length: 15 }, (_, i) => i + 1), 30]), vals(gv, 'duration'))
@@ -224,8 +214,6 @@ check('grok-video no 4:3/3:4, default 16:9', !vals(gv, 'aspect_ratio').includes(
 check('recraft-v3 5 ratios default 1:1, text only', vals('recraft/recraft-v3', 'aspect_ratio').length === 5 && def('recraft/recraft-v3', 'aspect_ratio') === '1:1' && eq(modes('recraft/recraft-v3'), ['text']), [vals('recraft/recraft-v3', 'aspect_ratio'), modes('recraft/recraft-v3')])
 const muse = 'meta/muse-image-1.0'
 check('muse text ratios and native edit size with up to 10 images', def(muse, 'aspect_ratio') === '1:1' && sameSet(vals(muse, 'aspect_ratio'), ['1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '21:9', '9:21', 'auto']) && sameSet(modes(muse), ['image', 'text']) && sameSet(vals(muse, 'resolution', 'image'), ['auto']) && def(muse, 'aspect_ratio', 'image') === 'auto' && sameSet(vals(muse, 'aspect_ratio', 'image'), vals(muse, 'aspect_ratio')) && C(muse, 'image')?.max_references === 10, C(muse, 'image'))
-const hy35 = 'tencent/hy-image-3.5'
-check('hy-image-3.5 1K/2K default 2K, 6 ratios (+auto default on edits), 1-5 refs and seed 1..2147483647', sameSet(modes(hy35), ['image', 'text']) && sameSet(vals(hy35, 'resolution'), ['1K', '2K']) && def(hy35, 'resolution') === '2K' && sameSet(vals(hy35, 'aspect_ratio', 'text'), ['1:1', '4:3', '3:4', '16:9', '9:16', '21:9']) && def(hy35, 'aspect_ratio', 'text') === '1:1' && vals(hy35, 'aspect_ratio', 'image')?.includes('auto') && def(hy35, 'aspect_ratio', 'image') === 'auto' && C(hy35, 'image')?.min_references === 1 && C(hy35, 'image')?.max_references === 5 && P(hy35, 'seed')?.minimum === 1 && P(hy35, 'seed')?.maximum === 2147483647, C(hy35, 'image'))
 // 3D
 const tr = 'tripo/tripo-h3.1', p2 = 'tripo/tripo-p2', hi = 'hitem3d/hi3d-v3.0', me = 'meshy/meshy-7.1'
 const views = ['front_view', 'left_view', 'back_view', 'right_view']

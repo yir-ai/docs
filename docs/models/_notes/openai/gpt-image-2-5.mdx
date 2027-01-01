@@ -37,8 +37,7 @@ Requests use Yir's [common request shape](/docs/models/official-api-differences)
 | `quality: "auto"` (OpenAI's default) | Not accepted. Use `low`, `medium`, `high`, `xhigh` or `max`, or omit `quality`. See [quality](#quality). |
 | `size` (pixel sizes or `auto`) | `resolution` plus `aspect_ratio`. |
 | `n` greater than 1 | `n` is always `1`; submit one Job per image. |
-| `background` | `auto` (default, available on every channel), `opaque`, or `transparent` for text-to-image and editing. Explicit `opaque` and `transparent` are served by the official channel (`openai`), APIMart's standard version, fal, PackyAPI, and KIE (`1K` only on KIE); not served by APIMart `ext` or apireal. |
-| `output_format`, `output_compression`, `moderation` | Not available. |
+| `background`, `output_format`, `output_compression`, `moderation` | Not available. |
 | `stream`, `partial_images` | Not available; the result arrives when the Job finishes. |
 | `mask` for inpainting | Not available; edit with `reference_image` references and the prompt. |
 | Image URLs or base64 inputs | Pass a public HTTPS `url`, or upload with the [Files API](/docs/guides/input-files) and pass `file_id`. Base64 is not accepted. |

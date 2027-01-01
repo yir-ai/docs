@@ -187,7 +187,7 @@ TypeScript 中的 `uploadFile`、`createAndUploadFile`、`waitForFileReady`、`p
 | Go 与严格的 OpenAPI 校验 | 3D 单图、多视角和图片 `upscale` 将 `Input.Prompt` 留空。网关接受 `"prompt": ""`，严格校验前需移除该字段。 | 空字符串会在报价、批量报价和提交时自动省略。若依赖请求字节，请更新 JSON 快照或签名。 |
 | Go 结构体 | 用字段名初始化公开结构体，便于升级。 | `ReferenceCountRange`、`ModelInputConstraint`、`APIError` 和部分账户类型新增了字段。请改用 `ReferenceCountRange{Minimum: 1, Maximum: 3}` 这样的写法。 |
 | [HeyGen 录音合成语音](/zh/docs/guides/audio-generation) | 直接调用 `quoteAudio` / `submitAudio` 或 `QuoteAudio` / `SubmitAudio`。显式校验会拒绝录音。 | 显式校验支持一段 `reference_audio`。省略 `voice`，保留要朗读的 `input.prompt`。 |
-| 目录校验与表单 | 保留网关报价步骤，确认渠道能接收请求。 | 刷新目录。更换 [Kling 2.6 首尾帧](/zh/docs/models/klingai/kling-2-6)或增减 [Gemini Omni 1.2 Flash 视频片段](/zh/docs/models/google/gemini-omni-1-2-flash)后，重新检查分辨率、音轨和时长。 |
+| 目录校验与表单 | 保留网关报价步骤，确认渠道能接收请求。 | 刷新目录，变更参考素材后重新核对分辨率、音频和时长。 |
 
 **自建 OpenAPI 校验器。** 请用[当前网关规范](https://github.com/yir-ai/docs/blob/main/openapi/gateway-openapi.json)重新生成。0.16.0 标签下的快照会拦截无提示词的参考视频、音效小数时长和 `loop`、`prompt_influence`。只更新模型目录无法更新校验器。
 
