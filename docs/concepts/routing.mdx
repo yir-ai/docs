@@ -33,6 +33,7 @@ You influence this with the optional `routing` object on quote and generation re
 | `fallback` | `true`, `false` | `false` allows only one provider attempt, except after an unbilled content rejection, within a price limit (see [below](#content-rejections)). Defaults to the key's Routing Profile. |
 | `fidelity` | `original`, `genuine`, `any` | Minimum faithfulness of the channel's output to the model's native output. See [Fidelity](#fidelity). Defaults to the key's Routing Profile. |
 | `accelerate` | `true`, `false` | Starts the next route when an image attempt runs well past its usual time with no result. See [Acceleration](#acceleration). Defaults to the key's Routing Profile. |
+| `max_premium` | `"0"`, `"20"`, `"30"`, `"100"`, `"unlimited"` | Caps the estimated percentage increase over the first attempt. Differences up to USD 0.10 are exempt. Omit to inherit the routing profile setting. `"unlimited"` disables only this limit. `max_cost` and content rejection protection still apply. |
 
 Custom ordering (`order`) is not supported. Invalid routing values fail with `400 YIR_INVALID_ROUTING_OVERRIDE`.
 

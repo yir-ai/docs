@@ -68,6 +68,8 @@ Job errors appear in the `error` of a Job whose status is `failed`. Some codes c
 | [`YIR_EXECUTION_FAILED`](#yir_execution_failed) | — | Yes |
 | [`YIR_INPUT_REJECTED`](#yir_input_rejected) | — | Yes |
 | [`YIR_CONTENT_REJECTED`](#yir_content_rejected) | — | Yes |
+| [`YIR_PREMIUM_EXCEEDED`](#yir_premium_exceeded) | — | Yes |
+| [`YIR_PRICE_UNKNOWN`](#yir_price_unknown) | — | Yes |
 | [`YIR_OUTCOME_TIMEOUT`](#yir_outcome_timeout) | — | Yes |
 | [`YIR_JOB_TIMEOUT`](#yir_job_timeout) | — | Yes |
 | [`YIR_RESULT_DELIVERY_FAILED`](#yir_result_delivery_failed) | — | Yes |
@@ -230,6 +232,14 @@ If ElevenLabs cannot find the requested voice, the full Job from `GET /v1/jobs/{
 A content safety check rejected the Job: Yir's check of the prompt and reference images before submission, the provider's moderation of the prompt, references or output, or Yir's own check of the output (see [content safety](/docs/concepts/task-lifecycle#content-safety)). A provider rejection it did not bill is first tried on up to two more channels, within a price limit when `fallback` is off (see [content rejections](/docs/concepts/routing#content-rejections)); other rejections end the Job. If the Job was blocked before submission, or the provider did not bill the attempt, nothing is charged. If the provider billed the attempt, whether it rejected the prompt or references or generated and then rejected the result, the usual [per-attempt charge](/docs/concepts/billing) applies and no result is delivered. The Job status is still `failed`; the Console labels it Content rejected and leaves it out of success and failure rates.
 
 **What to do:** with `action: modify_input`, ask the end user to change the prompt or reference images, then submit a new request. With `action: fix_request`, your routing settings (`only`, `variants`, `fidelity` or the Routing Profile), `max_cost` or the 20% price limit that applies when `fallback` is off ruled out channels that might accept it: `message` names the setting to relax or the `max_cost` needed, and `doc_url` links to [content rejections](/docs/concepts/routing#content-rejections). Read [`content_rejection`](#content-rejection) for who rejected it and why; on `sexual_minors`, block the end user.
+
+### `YIR_PREMIUM_EXCEEDED` [#yir_premium_exceeded]
+
+Yir stopped fallback because the estimated price increase over the first attempt exceeded `routing.max_premium`. If your budget allows, raise the limit on a new request. You can also try again later.
+
+### `YIR_PRICE_UNKNOWN` [#yir_price_unknown]
+
+Yir could not get a complete estimate, so price protection blocked the route change. Try again later with a new idempotency key.
 
 ### `YIR_OUTCOME_TIMEOUT` [#yir_outcome_timeout]
 

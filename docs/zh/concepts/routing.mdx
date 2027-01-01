@@ -34,6 +34,7 @@ Yir 上的一个模型可能由多个**渠道**提供：模型厂商的官方 AP
 | `fallback` | `true`、`false` | `false` 表示只允许一次渠道尝试，未计费的内容拒绝除外，且有价格上限（见[内容拒绝](#内容拒绝)）。默认取 Key 的 Routing Profile。 |
 | `fidelity` | `original`、`genuine`、`any` | 渠道输出与模型原生输出一致程度的下限，见[规格真实性](#规格真实性)。默认取 Key 的 Routing Profile。 |
 | `accelerate` | `true`、`false` | 图片尝试明显超过常规耗时仍无结果时，启动下一条路线，见[路由加速](#路由加速)。默认取 Key 的 Routing Profile。 |
+| `max_premium` | `"0"`, `"20"`, `"30"`, `"100"`, `"unlimited"` | 限制下一次尝试相对首次尝试的预估涨幅（百分比）。差价不超过 0.10 美元时豁免。省略时沿用路由配置，`"unlimited"` 仅关闭此限制，`max_cost` 和内容拒绝保护仍生效。 |
 
 不支持自定义顺序（`order`）。无效的路由参数返回 `400 YIR_INVALID_ROUTING_OVERRIDE`。
 
