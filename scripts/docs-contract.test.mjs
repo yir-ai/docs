@@ -822,11 +822,13 @@ test('SiteHeader theme sync shares yir-theme across cookie, localStorage and tog
   const prefCode = decodeTemplate(prefMatch[1])
   const headerCode = decodeTemplate(headerMatch[1])
 
-  const createEnv = ({ initialCookie = '', initialStorage = {} } = {}) => {
+  const createEnv = ({ initialCookie = '', initialStorage = {}, systemDark = true } = {}) => {
     let cookieStr = initialCookie
+    let dark = systemDark
     const store = new Map(Object.entries(initialStorage))
     const listeners = new Map()
     const docListeners = new Map()
+    const mediaListeners = []
     const toggleAttrs = { 'aria-pressed': 'false' }
     const toggleButton = {
       setAttribute: (k, v) => { toggleAttrs[k] = String(v) },
@@ -845,19 +847,25 @@ test('SiteHeader theme sync shares yir-theme across cookie, localStorage and tog
       removeAttribute: () => {},
       setAttribute: () => {},
     }
+    const matchMedia = (query) => ({
+      matches: query === '(prefers-color-scheme: dark)' ? dark : false,
+      addEventListener: (_type, fn) => mediaListeners.push(fn),
+      removeEventListener: () => {},
+    })
     const win = {
       location: { pathname: '/docs/overview', search: '', hash: '', protocol: 'https:', replace: () => {} },
       navigator: { platform: 'Win32' },
       localStorage: {
         getItem: (k) => (store.has(k) ? store.get(k) : null),
         setItem: (k, v) => { store.set(k, String(v)) },
+        removeItem: (k) => { store.delete(k) },
       },
       addEventListener: (type, fn) => {
         if (!listeners.has(type)) listeners.set(type, [])
         listeners.get(type).push(fn)
       },
       getComputedStyle: () => ({ opacity: '1' }),
-      matchMedia: () => ({ matches: false }),
+      matchMedia,
     }
     const doc = {
       documentElement: root,
@@ -914,22 +922,29 @@ test('SiteHeader theme sync shares yir-theme across cookie, localStorage and tog
       toggleAttrs,
       getThemeColor: () => themeColor,
       run,
+      setSystemDark: (next) => {
+        dark = next
+        mediaListeners.forEach((fn) => fn())
+      },
       emitWindow: (type, event = {}) => (listeners.get(type) ?? []).forEach((fn) => fn(event)),
       emitDocument: (type, event = {}) => (docListeners.get(type) ?? []).forEach((fn) => fn(event)),
     }
   }
 
-  // 1. 默认暗色；陈旧 blume-theme=light 在无 yir-theme 时不会漂移为亮色
-  const defEnv = createEnv({ initialStorage: { 'blume-theme': 'light' } })
-  defEnv.root.dataset.theme = 'light'
+  // 1. 未手动设置时默认跟随系统偏好，移除陈旧 blume-theme，并响应系统变化
+  const defEnv = createEnv({ initialStorage: { 'blume-theme': 'dark' }, systemDark: false })
   defEnv.run(prefCode)
+  assert.equal(defEnv.root.dataset.theme, 'light')
+  assert.equal(defEnv.root.style.colorScheme, 'light')
+  assert.equal(defEnv.store.has('blume-theme'), false)
+  assert.equal(defEnv.toggleAttrs['aria-pressed'], 'true')
+
+  defEnv.setSystemDark(true)
   assert.equal(defEnv.root.dataset.theme, 'dark')
-  assert.equal(defEnv.root.style.colorScheme, 'dark')
-  assert.equal(defEnv.store.get('blume-theme'), 'dark')
   assert.equal(defEnv.toggleAttrs['aria-pressed'], 'false')
 
-  // 2. 无 Cookie 时回退读取 localStorage["yir-theme"]
-  const lsEnv = createEnv({ initialStorage: { 'yir-theme': 'light' } })
+  // 2. 无 Cookie 时回退读取 localStorage["yir-theme"] 作为长期偏好
+  const lsEnv = createEnv({ initialStorage: { 'yir-theme': 'light' }, systemDark: true })
   lsEnv.run(prefCode)
   assert.equal(lsEnv.root.dataset.theme, 'light')
   assert.equal(lsEnv.root.style.colorScheme, 'light')
@@ -937,17 +952,21 @@ test('SiteHeader theme sync shares yir-theme across cookie, localStorage and tog
   assert.equal(lsEnv.store.get('blume-theme'), 'light')
   assert.equal(lsEnv.toggleAttrs['aria-pressed'], 'true')
 
-  // 3. 旧版 yir-theme=system Cookie 优先于 localStorage["yir-theme"]="light"，按暗色处理
+  // 3. 旧版 yir-theme=system Cookie 视为未锁定（跟随系统，不回退读 localStorage）
   const sysEnv = createEnv({
     initialCookie: 'yir-theme=system',
     initialStorage: { 'yir-theme': 'light' },
+    systemDark: true,
   })
   sysEnv.run(prefCode)
   assert.equal(sysEnv.root.dataset.theme, 'dark')
-  assert.equal(sysEnv.store.get('blume-theme'), 'dark')
+  assert.equal(sysEnv.store.has('blume-theme'), false)
 
-  // 4. 点击切换同时写 Cookie yir-theme、localStorage["yir-theme"] 与 blume-theme，并响应 storage 同步
-  const clickEnv = createEnv()
+  sysEnv.setSystemDark(false)
+  assert.equal(sysEnv.root.dataset.theme, 'light')
+
+  // 4. 手动点击切换写入 Cookie yir-theme + localStorage["yir-theme"] + blume-theme 锁定长期偏好
+  const clickEnv = createEnv({ systemDark: true })
   clickEnv.run(prefCode)
   clickEnv.run(headerCode)
   clickEnv.emitDocument('click', { target: clickEnv.toggleButton })
@@ -959,6 +978,12 @@ test('SiteHeader theme sync shares yir-theme across cookie, localStorage and tog
   assert.equal(clickEnv.store.get('blume-theme'), 'light')
   assert.match(clickEnv.doc.cookie, /(?:^|;\s*)yir-theme=light(?:;|$)/)
 
+  // 手动锁定后，系统再变化也不覆盖用户偏好
+  clickEnv.setSystemDark(false)
+  clickEnv.setSystemDark(true)
+  assert.equal(clickEnv.root.dataset.theme, 'light')
+
+  // 跨标签页 storage 事件同步
   clickEnv.doc.cookie = 'yir-theme=dark; Path=/'
   clickEnv.store.set('yir-theme', 'dark')
   clickEnv.emitWindow('storage', { key: 'yir-theme' })
